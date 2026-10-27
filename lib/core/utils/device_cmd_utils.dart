@@ -430,6 +430,11 @@ class DeviceCmdUtils {
     return _buildCommand([prefixHigh, prefixLow, 0xFD, 1, 1]);
   }
 
+  /// Slim requires an empty 0xFA request; Screen uses the legacy payload.
+  static Uint8List slimFactoryReset() {
+    return _buildCommand([prefixHigh, prefixLow, 0xFA, 0]);
+  }
+
   static Uint8List factoryReset() {
     return _buildCommand([prefixHigh, prefixLow, 0xFA, 1, 1]);
   }

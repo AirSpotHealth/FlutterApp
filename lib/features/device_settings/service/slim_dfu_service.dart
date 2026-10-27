@@ -1,3 +1,4 @@
+import 'firmware_update_log.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -39,6 +40,7 @@ class SlimDfuService {
     required void Function(String) onStatus,
     // Recovery reads image state only; it must never upload or reboot.
     bool verifyOnly = false,
+    void Function(String, Map<String, Object?>)? onDiagnostic,
     UpdateManagerFactory? factory,
     Duration timeout = const Duration(minutes: 10),
     Duration confirmationTimeout = const Duration(seconds: 150),
@@ -53,6 +55,22 @@ class SlimDfuService {
     Completer<void>? pendingResult;
     try {
       final states = manager.setup();
+      void logImages(List<ImageSlot>? slots) =>
+          onDiagnostic?.call('image_state', {
+            'images': slots
+                ?.map((s) => {
+                      'image': s.image,
+                      'slot': s.slot,
+                      'version': s.version,
+                      'active': s.active,
+                      'confirmed': s.confirmed,
+                      'pending': s.pending,
+                      'hash': s.hash
+                          .map((b) => b.toRadixString(16).padLeft(2, '0'))
+                          .join(),
+                    })
+                .toList(),
+          });
       bool matches(ImageSlot slot) =>
           slot.image == 0 &&
           slot.active &&
@@ -62,6 +80,7 @@ class SlimDfuService {
       final before = verifyOnly
           ? null
           : await manager.readImageList().timeout(const Duration(seconds: 20));
+      if (before != null) logImages(before);
       if (before?.any(matches) == true) {
         completed = true;
         return true; // Already current: do not claim an upload occurred.
@@ -80,6 +99,7 @@ class SlimDfuService {
           if (!result.isCompleted) result.completeError(error);
         }));
         subscriptions.add(states.listen((state) {
+          onDiagnostic?.call('native_state', {'state': state.toString()});
           switch (state) {
             case FirmwareUpgradeState.upload:
               onStatus('Uploading firmware...');
@@ -118,7 +138,9 @@ class SlimDfuService {
             ),
           ).timeout(timeout);
           await finished;
-        } catch (_) {
+        } catch (error) {
+          onDiagnostic?.call(
+              'native_error', FirmwareUpdateLog.errorDetails(error));
           // A native reconnect can time out while Slim is still starting.
           // Only after reset may read-only verification recover the update;
           // upload/validation errors must still fail immediately.
@@ -138,6 +160,7 @@ class SlimDfuService {
             Duration(milliseconds: remaining.inMilliseconds.clamp(1, 20000));
         try {
           final slots = await manager.readImageList().timeout(readBudget);
+          logImages(slots);
           readSucceeded = true;
           lastActive = slots
               ?.where((slot) => slot.image == 0 && slot.active)
@@ -151,6 +174,8 @@ class SlimDfuService {
         } catch (error) {
           // BLE may disappear during image swap, startup, or rollback.
           // A failed read is never proof of success.
+          onDiagnostic?.call(
+              'image_read_error', FirmwareUpdateLog.errorDetails(error));
           debugPrint("Slim post-reboot image check: $error");
           onStatus('Reconnecting to Slim… Keep it powered and nearby.');
         }

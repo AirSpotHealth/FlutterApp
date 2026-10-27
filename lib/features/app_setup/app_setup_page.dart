@@ -1,3 +1,4 @@
+import '../device_settings/widgets/firmware_update_log_share.dart';
 import 'package:airspothealth/core/providers/app_notification_preferences_provider.dart';
 import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/core/utils/assets.dart';
@@ -62,6 +63,9 @@ class AppSetupPage extends ConsumerWidget {
             ),
           ),
 
+          const SizedBox(height: 16),
+
+          const FirmwareUpdateLogShare(),
           const SizedBox(height: 16),
 
           // Notification Preferences Section Header

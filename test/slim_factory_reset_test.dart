@@ -1,12 +1,26 @@
+import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'dart:async';
 import 'package:airspothealth/features/device_settings/service/slim_factory_reset.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'slim_test_helpers.dart';
 
 void main() {
+  test('Slim reset request matches the firmware empty-payload gate', () {
+    final request = DeviceCmdUtils.slimFactoryReset();
+    expect(request, [0xff, 0xaa, 0xfa, 0, 0xa3]);
+    expect(request.length, request[3] + 5);
+    expect(DeviceCmdUtils.factoryReset(), [0xff, 0xaa, 0xfa, 1, 1, 0xa5]);
+  });
   test('complete factory reset requires firmware that erases sensor history',
       () {
-    for (final version in ['0.18.8', '0.18.9', '0.19.0', '0.19.1', '-.-.-', '0.17.12']) {
+    for (final version in [
+      '0.18.8',
+      '0.18.9',
+      '0.19.0',
+      '0.19.1',
+      '-.-.-',
+      '0.17.12'
+    ]) {
       expect(SlimFactoryReset.supported(version), false);
     }
     for (final version in ['0.19.2', '0.20.0', '1.0.0']) {

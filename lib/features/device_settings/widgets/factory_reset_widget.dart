@@ -1,3 +1,4 @@
+import 'firmware_update_log_share.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
@@ -34,6 +35,7 @@ class FactoryResetWidget extends ConsumerWidget {
         showModalBottomSheet(
           context: context,
           isDismissible: false,
+          isScrollControlled: true,
           backgroundColor: Colors.white,
           builder: (context) => _FactoryResetSheet(deviceId: deviceId),
         );
@@ -69,7 +71,8 @@ class _FactoryResetSheet extends ConsumerWidget {
       canBeDismissed: resetProgress is! AsyncInProgress,
       child: Padding(
         padding: const EdgeInsets.only(left: 16, right: 16, bottom: 24, top: 6),
-        child: Column(
+        child: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -99,6 +102,10 @@ class _FactoryResetSheet extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 16),
+            if (resetProgress is AsyncFailure) ...[
+              FirmwareUpdateLogShare(deviceId: deviceId),
+              const SizedBox(height: 12),
+            ],
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
@@ -137,7 +144,7 @@ class _FactoryResetSheet extends ConsumerWidget {
               ],
             ),
           ],
-        ),
+        )),
       ),
     );
   }

@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shorebird_code_push/shorebird_code_push.dart';
+import '../service/firmware_update_log.dart';
 import 'package:airspothealth/features/device_settings/service/firmware_update_error.dart';
 import 'dart:io';
 
@@ -29,6 +33,33 @@ final dfuUpdateProvider =
 
 class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
   ({String deviceId, SlimFirmwareImage firmware})? _recoveryTarget;
+  String? _logId;
+  String? _lastLoggedProgress;
+
+  void _log(String event, [Map<String, Object?> data = const {}]) {
+    if (_logId != null) FirmwareUpdateLog.instance.record(_logId!, event, data);
+  }
+
+  void _startLog(String deviceId, {String? version, bool recheck = false}) {
+    _lastLoggedProgress = null;
+    _logId = FirmwareUpdateLog.instance.start(deviceId, {
+      'target_version': version,
+      'recheck_only': recheck,
+      'platform': Platform.operatingSystem,
+      'os': Platform.operatingSystemVersion,
+    });
+    final id = _logId!;
+    unawaited(() async {
+      try {
+        final info = await PackageInfo.fromPlatform();
+        final patch = await ShorebirdUpdater().readCurrentPatch();
+        FirmwareUpdateLog.instance.record(id, 'app', {
+          'release': '${info.version}+${info.buildNumber}',
+          'patch': patch?.number,
+        });
+      } catch (_) {/* App metadata is optional; update logging still works. */}
+    }());
+  }
 
   bool canRecheck(String deviceId) =>
       _recoveryTarget?.deviceId == deviceId && state is AsyncFailure;
@@ -37,6 +68,7 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
     final target = _recoveryTarget;
     if (target == null || !canRecheck(deviceId)) return;
     final keepAlive = ref.keepAlive();
+    _startLog(deviceId, version: target.firmware.version, recheck: true);
     state = const AsyncInProgress(0, message: 'Reconnecting to Slim...');
     try {
       await _runSlimUpdate(deviceId, target.firmware, verifyOnly: true);
@@ -49,6 +81,20 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
 
   @override
   AsyncProgressValue build() {
+    listenSelf((previous, next) {
+      if (next is AsyncInProgress) {
+        final stage = (next.message ?? '').replaceAll(RegExp(r'\d+%'), '');
+        final bucket = (next.progress * 10).floor();
+        final key = '$stage:$bucket';
+        if (key == _lastLoggedProgress) return;
+        _lastLoggedProgress = key;
+        _log('progress', {'stage': stage, 'percent': bucket * 10});
+      } else if (next is AsyncFailure) {
+        _log('failed', FirmwareUpdateLog.errorDetails(next.error));
+      } else if (next is AsyncSuccess) {
+        _log('success', {'message': next.data.toString()});
+      }
+    });
     return const AsyncNone();
   }
 
@@ -61,6 +107,7 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
     if (state is AsyncInProgress) return;
     final keepAlive = ref.keepAlive();
     _recoveryTarget = null;
+    _startLog(deviceId, version: release?.versionName);
     try {
       if (isLocal) {
         state = const AsyncInProgress(0.0, message: 'Updating firmware...');
@@ -170,6 +217,11 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
   Future<void> _runSlimUpdate(String deviceId, SlimFirmwareImage firmware,
       {bool verifyOnly = false}) async {
     _recoveryTarget = (deviceId: deviceId, firmware: firmware);
+    _log('validated_image', {
+      'version': firmware.version,
+      'hash':
+          firmware.hash.map((b) => b.toRadixString(16).padLeft(2, '0')).join()
+    });
     final communicator = BleCommunicatorService.instance.communicator(deviceId);
     final bluetoothDevice = BluetoothDevice.fromId(deviceId);
     final history =
@@ -177,6 +229,7 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
     var installationConfirmed = false;
     final alreadyCurrent = await SlimUpdateSession.run(
       suspend: () async {
+        _log('suspend_app_bluetooth');
         await communicator.suspend();
         history.pauseForUpdate();
         await ref
@@ -189,6 +242,7 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
             deviceId: deviceId,
             firmware: firmware,
             verifyOnly: verifyOnly,
+            onDiagnostic: _log,
             onProgress: (progress) => state = AsyncInProgress(progress,
                 message: 'Uploading firmware... ${(progress * 100).round()}%'),
             onStatus: (message) => state = AsyncInProgress(
@@ -198,13 +252,15 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
                 message: message),
           );
           installationConfirmed = true;
+          _log('image_confirmed');
           state = const AsyncInProgress(1,
               message: 'Reconnecting and checking live readings...');
           await bluetoothDevice.connect(
               license: License.nonprofit,
               autoConnect: false,
               timeout: const Duration(seconds: 30));
-          await SlimUpdateVerification.verify(communicator, firmware.version);
+          await SlimUpdateVerification.verify(communicator, firmware.version,
+              onDiagnostic: _log);
           return current;
         } catch (error) {
           throw firmwareUpdateError(error,
@@ -212,6 +268,7 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
         }
       },
       restore: () async {
+        _log('restore_app_bluetooth');
         communicator.resume();
         try {
           await ref

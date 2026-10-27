@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fix Slim factory reset timing out because the app sent Screen's payload instead of Slim's empty request. Screen reset behavior is unchanged.
+- Save bounded update and reset diagnostics locally, including image state, reconnect checks, app version/patch, and outcomes. Share logs from Settings or a failed update/reset even when the device is disconnected. Logs begin with this patch; earlier attempts cannot be reconstructed.
+
 - Slim firmware updates now offer **Reconnect and check** after a failed verification. This checks the original image hash, device confirmation, firmware version, and live readings without downloading, uploading, or rebooting again. Release notes are hidden once an update starts so progress and recovery controls stay visible.
 
 - Add Continuous, Single shot, and Single shot with sleep choices for Slim. Sleep requires firmware 0.22.7; all modes report every ten seconds. Match the existing settings cards and distinguish each mode in CSV exports without relabelling legacy history.

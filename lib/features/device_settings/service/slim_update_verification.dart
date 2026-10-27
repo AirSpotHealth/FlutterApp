@@ -42,8 +42,8 @@ class SlimUpdateVerification {
     }
   }
 
-  static Future<void> verify(
-      BleDeviceCommunicator communicator, String version) async {
+  static Future<void> verify(BleDeviceCommunicator communicator, String version,
+      {void Function(String, Map<String, Object?>)? onDiagnostic}) async {
     if (!await communicator.initialize(duringUpdate: true)) {
       throw StateError('Could not rediscover the device after update');
     }
@@ -57,6 +57,12 @@ class SlimUpdateVerification {
         await communicator.sendCommand(DeviceCmdUtils.getCO2(),
             duringUpdate: true);
         await Future<void>.delayed(const Duration(seconds: 2));
+        onDiagnostic?.call('live_check', {
+          'expected_version': version,
+          'observed_version': evidence.version,
+          'has_live_reading': evidence.hasLiveReading,
+          'connected': communicator.device.isConnected
+        });
         if (evidence.complete && communicator.device.isConnected) return;
       } while (DateTime.now().isBefore(deadline));
       throw SlimUpdateHealthException(

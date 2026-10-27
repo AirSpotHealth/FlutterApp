@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../service/firmware_update_log.dart';
 import 'package:airspothealth/core/utils/user_facing_error.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/core/services/history_coverage_service.dart';
@@ -32,8 +34,11 @@ class _DeviceFactoryResetNotifier
   Future<void> factoryResetDevice() async {
     if (state is AsyncInProgress) return;
     state = AsyncInProgress(0.0, message: 'Resetting device....');
+    final log = FirmwareUpdateLog.instance;
+    final logId = log.start(deviceId, {'operation': 'factory_reset'});
 
     if (!ref.read(bleDeviceConnectionProvider(deviceId).notifier).isConnected) {
+      log.record(logId, 'failed', {'detail': 'Device is not connected'});
       state = AsyncFailure('Device is not connected');
       return;
     }
@@ -51,13 +56,18 @@ class _DeviceFactoryResetNotifier
                 .getDeviceById(deviceId)
                 ?.firmwareVersion ??
             '';
+        log.record(logId, 'device', {'firmware_version': version});
         if (!SlimFactoryReset.supported(version)) {
           throw StateError(
               'Update Slim firmware to 0.19.2 or later for a complete factory reset and power-off.');
         }
         await SlimFactoryReset.run(
           responses: communicator.dataStream,
-          send: () => communicator.sendCommand(DeviceCmdUtils.factoryReset()),
+          send: () {
+            log.record(
+                logId, 'reset_request', {'command': 'FA', 'payload_length': 0});
+            return communicator.sendCommand(DeviceCmdUtils.slimFactoryReset());
+          },
         );
       } else if (model == DeviceModel.airspotScreen) {
         // Screen retains its existing write-completion reset flow.
@@ -78,11 +88,15 @@ class _DeviceFactoryResetNotifier
         isar.deviceDatas.where().deviceIdEqualTo(deviceId).deleteAll();
         HistoryCoverageService.clearDevice(isar, deviceId);
       });
+      log.record(logId, 'success');
       state = AsyncSuccess(true);
     } catch (error) {
-      state = AsyncFailure(userErrorMessage(error,
-          fallback:
-              'Device settings could not be reset. Reconnect to your device and try again.'));
+      log.record(logId, 'failed', FirmwareUpdateLog.errorDetails(error));
+      state = AsyncFailure(error is TimeoutException
+          ? 'Reset was not confirmed. Keep your saved readings until we can check the device. Reconnect and share the log with support before trying again.'
+          : userErrorMessage(error,
+              fallback:
+                  'Device settings could not be reset. Reconnect to your device and try again.'));
     }
   }
 

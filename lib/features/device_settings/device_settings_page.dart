@@ -1,3 +1,4 @@
+import 'widgets/firmware_update_log_share.dart';
 import 'package:airspothealth/features/device_settings/widgets/initial_settling_notice.dart';
 import 'models/slim_settling_state.dart';
 import 'widgets/slim_measurement_icon.dart';
@@ -195,6 +196,7 @@ class _DeviceSettingsPageState extends ConsumerState<DeviceSettingsPage> {
           FactoryResetWidget(deviceId: widget.deviceId),
           if (device.deviceModel == DeviceModel.airspotSlim)
             SlimDiagnosticsExport(deviceId: widget.deviceId),
+          FirmwareUpdateLogShare(deviceId: widget.deviceId),
           if (devMode) ..._addDevModeWidgets(ref),
         ],
       ),
