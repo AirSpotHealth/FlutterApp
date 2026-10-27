@@ -22,6 +22,7 @@ class FakeManager implements FirmwareUpdateManager {
   List<ImageSlot> after = [];
   String outcome = 'success';
   int uploads = 0;
+  int reads = 0;
   final List<Object> verificationResults = [];
   int verificationReads = 0;
   bool killed = false;
@@ -33,7 +34,7 @@ class FakeManager implements FirmwareUpdateManager {
   Stream<ProgressUpdate> get progressStream => progress.stream;
   @override
   Future<List<ImageSlot>?> readImageList() async {
-    if (uploads == 0) return before;
+    if (reads++ == 0) return before;
     verificationReads++;
     if (outcome == 'read-hangs') return Completer<List<ImageSlot>?>().future;
     if (verificationResults.isNotEmpty) {
@@ -108,6 +109,60 @@ void main() {
       timeout: const Duration(milliseconds: 50),
       confirmationTimeout: Duration.zero,
       pollInterval: Duration.zero);
+  Future<bool> recheck(FakeManager manager) => SlimDfuService.upload(
+      deviceId: 'test',
+      firmware: firmware,
+      onProgress: (_) {},
+      onStatus: (_) {},
+      factory: FakeFactory(manager),
+      verifyOnly: true,
+      confirmationTimeout: const Duration(milliseconds: 20),
+      pollInterval: Duration.zero);
+
+  test('recheck recovers a late confirmation without uploading or cancelling',
+      () async {
+    final manager = FakeManager()
+      ..before = [slot(confirmed: false)]
+      ..after = [slot()];
+    expect(await recheck(manager), true);
+    expect(manager.reads, 2);
+    expect(manager.uploads, 0);
+    expect(manager.cancelled, false);
+    expect(manager.killed, true);
+  });
+  test('recheck retries unavailable image reads without uploading', () async {
+    final manager = FakeManager()
+      ..verificationResults.add(StateError('disconnected'))
+      ..after = [slot()];
+    expect(await recheck(manager), true);
+    expect(manager.uploads, 0);
+    expect(manager.killed, true);
+  });
+  for (final confirmed in [true, false]) {
+    test('recheck rejects a different image (confirmed=$confirmed)', () async {
+      final other =
+          slot(confirmed: confirmed, hash: Uint8List.fromList([1, 2, 3]));
+      final manager = FakeManager()
+        ..before = [other]
+        ..after = [other];
+      await expectLater(recheck(manager), throwsA(isA<SlimDfuException>()));
+      expect(manager.uploads, 0);
+      expect(manager.cancelled, false);
+      expect(manager.killed, true);
+    });
+  }
+  test('recheck never treats an unconfirmed target as success', () async {
+    final manager = FakeManager()
+      ..before = [slot(confirmed: false)]
+      ..after = [slot(confirmed: false)];
+    await expectLater(
+        recheck(manager),
+        throwsA(isA<SlimDfuException>()
+            .having((e) => e.failure, 'failure', SlimDfuFailure.unconfirmed)));
+    expect(manager.uploads, 0);
+    expect(manager.cancelled, false);
+    expect(manager.killed, true);
+  });
   test('success requires active confirmed target and preserves settings',
       () async {
     final manager = FakeManager()..after = [slot()];

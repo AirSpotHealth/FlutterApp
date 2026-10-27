@@ -37,6 +37,8 @@ class SlimDfuService {
     required SlimFirmwareImage firmware,
     required void Function(double) onProgress,
     required void Function(String) onStatus,
+    // Recovery reads image state only; it must never upload or reboot.
+    bool verifyOnly = false,
     UpdateManagerFactory? factory,
     Duration timeout = const Duration(minutes: 10),
     Duration confirmationTimeout = const Duration(seconds: 150),
@@ -57,70 +59,73 @@ class SlimDfuService {
           slot.confirmed &&
           listEquals(slot.hash, firmware.hash);
       onStatus('Checking installed image...');
-      final before =
-          await manager.readImageList().timeout(const Duration(seconds: 20));
+      final before = verifyOnly
+          ? null
+          : await manager.readImageList().timeout(const Duration(seconds: 20));
       if (before?.any(matches) == true) {
         completed = true;
         return true; // Already current: do not claim an upload occurred.
       }
-      final result = Completer<void>();
-      pendingResult = result;
-      // Attach an error handler immediately, including errors emitted while update() starts.
-      final finished = result.future.timeout(timeout);
-      unawaited(finished.catchError((Object _) {}));
-      subscriptions.add(manager.progressStream.listen((progress) {
-        if (progress.imageSize > 0) {
-          onProgress(progress.bytesSent / progress.imageSize);
+      if (!verifyOnly) {
+        final result = Completer<void>();
+        pendingResult = result;
+        // Attach an error handler immediately, including errors emitted while update() starts.
+        final finished = result.future.timeout(timeout);
+        unawaited(finished.catchError((Object _) {}));
+        subscriptions.add(manager.progressStream.listen((progress) {
+          if (progress.imageSize > 0) {
+            onProgress(progress.bytesSent / progress.imageSize);
+          }
+        }, onError: (Object error) {
+          if (!result.isCompleted) result.completeError(error);
+        }));
+        subscriptions.add(states.listen((state) {
+          switch (state) {
+            case FirmwareUpgradeState.upload:
+              onStatus('Uploading firmware...');
+            case FirmwareUpgradeState.validate:
+              onStatus('Validating image...');
+            case FirmwareUpgradeState.test:
+              onStatus('Preparing test boot...');
+            case FirmwareUpgradeState.reset:
+              rebootRequested = true;
+              onStatus('Rebooting; waiting for the device to reconnect...');
+            case FirmwareUpgradeState.confirm:
+              onStatus('Confirming running image...');
+            case FirmwareUpgradeState.success:
+              if (!result.isCompleted) result.complete();
+            default:
+              break;
+          }
+        }, onError: (Object error) {
+          if (!result.isCompleted) result.completeError(error);
+        }, onDone: () {
+          if (!result.isCompleted) {
+            result.completeError(
+                StateError('Firmware update ended before completion'));
+          }
+        }));
+        try {
+          await manager.update(
+            [Image(data: firmware.bytes, image: 0)],
+            configuration: const FirmwareUpgradeConfiguration(
+              firmwareUpgradeMode: FirmwareUpgradeMode.testOnly,
+              // Slim confirms itself after startup and a healthy sensor sample.
+              // Reconnect immediately; the bounded poll below waits for confirmation.
+              estimatedSwapTime: Duration.zero,
+              eraseAppSettings: false,
+              pipelineDepth: 1,
+            ),
+          ).timeout(timeout);
+          await finished;
+        } catch (_) {
+          // A native reconnect can time out while Slim is still starting.
+          // Only after reset may read-only verification recover the update;
+          // upload/validation errors must still fail immediately.
+          if (!rebootRequested) rethrow;
         }
-      }, onError: (Object error) {
-        if (!result.isCompleted) result.completeError(error);
-      }));
-      subscriptions.add(states.listen((state) {
-        switch (state) {
-          case FirmwareUpgradeState.upload:
-            onStatus('Uploading firmware...');
-          case FirmwareUpgradeState.validate:
-            onStatus('Validating image...');
-          case FirmwareUpgradeState.test:
-            onStatus('Preparing test boot...');
-          case FirmwareUpgradeState.reset:
-            rebootRequested = true;
-            onStatus('Rebooting; waiting for the device to reconnect...');
-          case FirmwareUpgradeState.confirm:
-            onStatus('Confirming running image...');
-          case FirmwareUpgradeState.success:
-            if (!result.isCompleted) result.complete();
-          default:
-            break;
-        }
-      }, onError: (Object error) {
-        if (!result.isCompleted) result.completeError(error);
-      }, onDone: () {
-        if (!result.isCompleted) {
-          result.completeError(
-              StateError('Firmware update ended before completion'));
-        }
-      }));
-      try {
-        await manager.update(
-          [Image(data: firmware.bytes, image: 0)],
-          configuration: const FirmwareUpgradeConfiguration(
-            firmwareUpgradeMode: FirmwareUpgradeMode.testOnly,
-            // Slim confirms itself after startup and a healthy sensor sample.
-            // Reconnect immediately; the bounded poll below waits for confirmation.
-            estimatedSwapTime: Duration.zero,
-            eraseAppSettings: false,
-            pipelineDepth: 1,
-          ),
-        ).timeout(timeout);
-        await finished;
-      } catch (_) {
-        // A native reconnect can time out while Slim is still starting.
-        // Only after reset may read-only verification recover the update;
-        // upload/validation errors must still fail immediately.
-        if (!rebootRequested) rethrow;
       }
-      onStatus('Restarting Slim and checking its sensors…');
+      onStatus('Reconnecting to Slim and checking its sensors…');
       final verificationClock = Stopwatch()..start();
       var sawTargetActive = false;
       ImageSlot? lastActive;
@@ -141,7 +146,7 @@ class SlimDfuService {
               lastActive != null && listEquals(lastActive.hash, firmware.hash);
           if (slots?.any(matches) == true) {
             completed = true;
-            return false;
+            return verifyOnly;
           }
         } catch (error) {
           // BLE may disappear during image swap, startup, or rollback.
@@ -173,8 +178,9 @@ class SlimDfuService {
         }
       } while (verificationClock.elapsed < confirmationTimeout);
       final previousActive = lastActive != null &&
-          previous != null &&
-          listEquals(lastActive.hash, previous.hash) &&
+          (verifyOnly ||
+              (previous != null &&
+                  listEquals(lastActive.hash, previous.hash))) &&
           !listEquals(lastActive.hash, firmware.hash);
       throw SlimDfuException(previousActive
           ? (sawTargetActive
@@ -187,7 +193,7 @@ class SlimDfuService {
       if (pendingResult != null && !pendingResult.isCompleted) {
         pendingResult.complete();
       }
-      if (!completed) {
+      if (!completed && !verifyOnly) {
         try {
           await manager.cancel().timeout(const Duration(seconds: 5));
         } catch (_) {

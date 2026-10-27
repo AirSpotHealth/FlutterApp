@@ -24,10 +24,29 @@ import 'package:nordic_dfu/nordic_dfu.dart';
 import 'package:path_provider/path_provider.dart';
 
 final dfuUpdateProvider =
-    NotifierProvider.autoDispose<_DfuUpdateNotifier, AsyncProgressValue>(
-        _DfuUpdateNotifier.new);
+    NotifierProvider.autoDispose<DfuUpdateNotifier, AsyncProgressValue>(
+        DfuUpdateNotifier.new);
 
-class _DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
+class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
+  ({String deviceId, SlimFirmwareImage firmware})? _recoveryTarget;
+
+  bool canRecheck(String deviceId) =>
+      _recoveryTarget?.deviceId == deviceId && state is AsyncFailure;
+
+  Future<void> recheckInstallation(String deviceId) async {
+    final target = _recoveryTarget;
+    if (target == null || !canRecheck(deviceId)) return;
+    final keepAlive = ref.keepAlive();
+    state = const AsyncInProgress(0, message: 'Reconnecting to Slim...');
+    try {
+      await _runSlimUpdate(deviceId, target.firmware, verifyOnly: true);
+    } catch (error) {
+      state = AsyncFailure(firmwareUpdateError(error, slim: true));
+    } finally {
+      keepAlive.close();
+    }
+  }
+
   @override
   AsyncProgressValue build() {
     return const AsyncNone();
@@ -41,6 +60,7 @@ class _DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
   }) async {
     if (state is AsyncInProgress) return;
     final keepAlive = ref.keepAlive();
+    _recoveryTarget = null;
     try {
       if (isLocal) {
         state = const AsyncInProgress(0.0, message: 'Updating firmware...');
@@ -144,6 +164,12 @@ class _DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
     }
     final firmware = validatedImage ??
         SlimFirmwareImage.fromFileBytes(await file.readAsBytes(), filePath);
+    await _runSlimUpdate(deviceId, firmware);
+  }
+
+  Future<void> _runSlimUpdate(String deviceId, SlimFirmwareImage firmware,
+      {bool verifyOnly = false}) async {
+    _recoveryTarget = (deviceId: deviceId, firmware: firmware);
     final communicator = BleCommunicatorService.instance.communicator(deviceId);
     final bluetoothDevice = BluetoothDevice.fromId(deviceId);
     final history =
@@ -162,6 +188,7 @@ class _DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
           final current = await SlimDfuService.upload(
             deviceId: deviceId,
             firmware: firmware,
+            verifyOnly: verifyOnly,
             onProgress: (progress) => state = AsyncInProgress(progress,
                 message: 'Uploading firmware... ${(progress * 100).round()}%'),
             onStatus: (message) => state = AsyncInProgress(
@@ -196,9 +223,11 @@ class _DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
         }
       },
     );
-    state = AsyncSuccess(alreadyCurrent
-        ? 'Firmware already current; device verified'
-        : 'Firmware updated and device verified');
+    state = AsyncSuccess(verifyOnly
+        ? 'Firmware installation and live readings verified'
+        : alreadyCurrent
+            ? 'Firmware already current; device verified'
+            : 'Firmware updated and device verified');
   }
 
   void _uploadNordicDfu(String deviceId, String filePath) {

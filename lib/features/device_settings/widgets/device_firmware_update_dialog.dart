@@ -117,7 +117,7 @@ class _DeviceFirmwareUpdateDialogState
             style: context.textTheme.bodyLarge?.weight700,
             textAlign: TextAlign.center,
           ),
-          if (remoteVersion != null) ...[
+          if (remoteVersion != null && updateState is AsyncNone) ...[
             Text(
               remoteVersion!.changeLog ?? 'No change log available',
               style: context.textTheme.bodySmall?.copyWith(
@@ -154,6 +154,16 @@ class _DeviceFirmwareUpdateDialogState
             if (updateState is AsyncFailure) ...[
               FirmwareUpdateFailureNotice(error: updateState.error),
               const SizedBox(height: 16),
+            ],
+            if (updateState is AsyncFailure &&
+                ref.read(dfuUpdateProvider.notifier).canRecheck(deviceId)) ...[
+              Button(
+                label: 'Reconnect and check',
+                onPressed: () => ref
+                    .read(dfuUpdateProvider.notifier)
+                    .recheckInstallation(deviceId),
+              ),
+              const SizedBox(height: 8),
             ],
             if (failure?.retryable == false)
               Button(
