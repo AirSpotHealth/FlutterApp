@@ -476,15 +476,21 @@ class ResponseCommandParser {
 
   bool parseDisconnect(List<int> data) => _parseBoolean(data, 4);
 
+  /// Frame: `FF AA 20 01 [battery%] [qi] [nPM status] CKSUM`. The nPM status
+  /// byte (bit7 valid, bit0 charging, bit1 fault) exists from Slim 0.22.11;
+  /// older firmware sends a 7-byte frame without it.
   BatteryState parseBatteryLevel(List<int> data) =>
-      BatteryState(data[4] <= 100 ? data[4] : null, data[5] == 0x01);
+      BatteryState(data[4] <= 100 ? data[4] : null, data[5] == 0x01,
+          chargeStatus: SlimChargeStatus.fromFrame(data));
 
-  /// Frame: `FF AA 46 02 [battery%] [charging] CKSUM`. Marks the battery state
-  /// as low-battery lockout so the UI shows a charging-wait state.
+  /// Frame: `FF AA 46 03 [battery%] [qi] [nPM status] CKSUM` (length 02 and no
+  /// status byte before 0.22.11). Marks the battery state as low-battery
+  /// lockout so the UI shows a charging-wait state.
   BatteryState parseLowBatteryLockout(List<int> data) => BatteryState(
         data.length > 4 && data[4] <= 100 ? data[4] : null,
         data.length > 5 && data[5] == 0x01,
         lowBatteryLockout: true,
+        chargeStatus: SlimChargeStatus.fromFrame(data),
       );
 
   bool parseSetCo2Ppm(List<int> data) => _parseBoolean(data, 4);

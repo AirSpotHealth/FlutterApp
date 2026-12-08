@@ -23,6 +23,7 @@ import 'package:airspothealth/core/services/network_service.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
+import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nordic_dfu/nordic_dfu.dart';
 import 'package:path_provider/path_provider.dart';
@@ -61,6 +62,9 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
     }());
   }
 
+  int? _batteryLevel(String deviceId) =>
+      ref.read(deviceBatteryLevelProvider(deviceId)).level;
+
   bool canRecheck(String deviceId) =>
       _recoveryTarget?.deviceId == deviceId && state is AsyncFailure;
 
@@ -73,7 +77,8 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
     try {
       await _runSlimUpdate(deviceId, target.firmware, verifyOnly: true);
     } catch (error) {
-      state = AsyncFailure(firmwareUpdateError(error, slim: true));
+      state = AsyncFailure(firmwareUpdateError(error,
+          slim: true, batteryLevel: _batteryLevel(deviceId)));
     } finally {
       keepAlive.close();
     }
@@ -264,7 +269,9 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
           return current;
         } catch (error) {
           throw firmwareUpdateError(error,
-              slim: true, installationConfirmed: installationConfirmed);
+              slim: true,
+              installationConfirmed: installationConfirmed,
+              batteryLevel: _batteryLevel(deviceId));
         }
       },
       restore: () async {
@@ -276,7 +283,9 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
               .restoreAfterUpdate();
         } catch (error) {
           throw firmwareUpdateError(error,
-              slim: true, installationConfirmed: installationConfirmed);
+              slim: true,
+              installationConfirmed: installationConfirmed,
+              batteryLevel: _batteryLevel(deviceId));
         }
       },
     );

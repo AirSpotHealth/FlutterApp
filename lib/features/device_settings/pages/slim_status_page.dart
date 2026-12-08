@@ -154,12 +154,20 @@ class SlimStatusPage extends ConsumerWidget {
                   '• battery percentage\n'
                   '• battery percentage unknown\n'
                   '• low battery — charging required\n'
-                  '• charging pad detected',
+                  '• charging — on the pad and the battery is charging\n'
+                  '• on charger — not charging (full, or the pad is not delivering enough power)\n'
+                  '• charger fault — lift Slim off the pad and place it back',
                 ),
                 const SizedBox(height: 12),
                 Text(
                   battery.lowBatteryLockout
                       ? 'App shows: low battery — charging required${battery.level != null ? " (${battery.level}%)" : ""}'
+                      : battery.chargeStatus == SlimChargeStatus.charging
+                          ? 'App shows: charging${battery.level != null ? " (${battery.level}%)" : ""}'
+                      : battery.chargeStatus == SlimChargeStatus.fault
+                          ? 'App shows: charger fault${battery.level != null ? " (${battery.level}%)" : ""}'
+                      : battery.chargeStatus == SlimChargeStatus.onChargerNotCharging
+                          ? 'App shows: on charger — not charging${battery.level != null ? " (${battery.level}%)" : ""}'
                       : battery.isCharging
                           ? 'App shows: charging pad detected${battery.level != null ? " (${battery.level}%)" : ""}'
                           : 'App shows: ${battery.level != null ? "${battery.level}% battery" : "battery percentage unknown"}',

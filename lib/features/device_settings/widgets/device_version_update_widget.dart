@@ -7,6 +7,9 @@ import 'package:airspothealth/features/device_settings/providers/firmware_remote
 import 'package:airspothealth/features/device_settings/widgets/device_firmware_update_dialog.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:airspothealth/features/device_settings/service/firmware_update_error.dart';
+import 'package:airspothealth/core/models/device_model.dart';
+import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -63,13 +66,15 @@ class DeviceVersionUpdateWidget extends ConsumerWidget {
               Button(
                 wrapWidth: true,
                 onPressed: () {
-                  final batteryState =
-                      ref.read(deviceBatteryLevelProvider(deviceId));
-                  if (!batteryState.isCharging &&
-                      batteryState.level != null &&
-                      batteryState.level! < 20) {
-                    context.showSnackBar(
-                        'Battery too low for updating. Please connect charger.');
+                  final blocker = updateBatteryBlocker(
+                      ref.read(deviceBatteryLevelProvider(deviceId)),
+                      slim: ref
+                              .read(bleSavedDevicesProvider.notifier)
+                              .getDeviceById(deviceId)
+                              ?.deviceModel ==
+                          DeviceModel.airspotSlim);
+                  if (blocker != null) {
+                    context.showSnackBar(blocker);
                     return;
                   }
 

@@ -5,12 +5,13 @@ import 'package:airspothealth/features/device_settings/service/firmware_update_e
 import 'package:airspothealth/features/device_settings/service/slim_dfu_service.dart';
 import 'package:airspothealth/features/device_settings/service/slim_update_verification.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_firmware_update_dialog.dart';
+import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('Slim power rejection gives charging steps without a made-up percentage',
+  test('Slim power rejection states the minimum battery and charging steps',
       () {
     for (final cause in [
       'Bad state (RC: 6)',
@@ -22,11 +23,45 @@ void main() {
       final error = firmwareUpdateError(cause, slim: true);
       expect(error.title, 'Charge Slim before updating');
       expect(error.message, contains('charging pad'));
-      expect(error.message, contains('could not confirm'));
+      expect(error.message,
+          contains('at least $slimMinUpdateBatteryPercent% battery'));
       expect(error.message, isNot(contains('RC:')));
-      expect(error.message, isNot(contains('%')));
+      // No current level known: never invent one.
+      expect(error.message, isNot(contains('now')));
       expect(error.cause, same(cause));
     }
+    expect(
+        firmwareUpdateError('Bad state (RC: 6)', slim: true, batteryLevel: 27)
+            .message,
+        contains('it is at 27% now'));
+  });
+  test('update battery pre-check uses real charging and per-model minimum', () {
+    expect(updateBatteryBlocker(const BatteryState(25, false), slim: true),
+        contains('at least $slimMinUpdateBatteryPercent%'));
+    expect(updateBatteryBlocker(const BatteryState(45, false), slim: true),
+        isNull);
+    expect(updateBatteryBlocker(const BatteryState(null, false), slim: true),
+        isNull);
+    // On a pad that is not actually charging must not bypass the check.
+    expect(
+        updateBatteryBlocker(
+            const BatteryState(25, true,
+                chargeStatus: SlimChargeStatus.onChargerNotCharging),
+            slim: true),
+        isNotNull);
+    expect(
+        updateBatteryBlocker(
+            const BatteryState(25, true,
+                chargeStatus: SlimChargeStatus.charging),
+            slim: true),
+        isNull);
+    // Older firmware: Qi pad signal still bypasses, as before.
+    expect(
+        updateBatteryBlocker(const BatteryState(25, true), slim: true), isNull);
+    expect(updateBatteryBlocker(const BatteryState(25, false), slim: false),
+        isNull);
+    expect(updateBatteryBlocker(const BatteryState(15, false), slim: false),
+        isNotNull);
   });
   test('unrelated errors do not become a battery diagnosis', () {
     for (final cause in [

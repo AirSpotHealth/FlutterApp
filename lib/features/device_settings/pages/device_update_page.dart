@@ -13,6 +13,7 @@ import 'package:airspothealth/features/device_settings/widgets/device_settings_n
 import 'package:airspothealth/features/device_settings/widgets/device_version_update_widget.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:airspothealth/features/device_settings/service/firmware_update_error.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -83,13 +84,15 @@ class _DeviceUpdatePageState extends ConsumerState<DeviceUpdatePage> {
         child: ListView(padding: const EdgeInsets.all(16), children: [
           TappableWidget(
             onTap: () {
-              final batteryState =
-                  ref.read(deviceBatteryLevelProvider(deviceId));
-              if (!batteryState.isCharging &&
-                  batteryState.level != null &&
-                  batteryState.level! < 20) {
-                context.showSnackBar(
-                    'Battery too low for updating. Please connect charger.');
+              final blocker = updateBatteryBlocker(
+                  ref.read(deviceBatteryLevelProvider(deviceId)),
+                  slim: ref
+                          .read(bleSavedDevicesProvider.notifier)
+                          .getDeviceById(deviceId)
+                          ?.deviceModel ==
+                      DeviceModel.airspotSlim);
+              if (blocker != null) {
+                context.showSnackBar(blocker);
                 return;
               }
               _showLocalFilePicker(ref, deviceId);

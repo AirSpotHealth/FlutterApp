@@ -8,6 +8,7 @@ import 'package:airspothealth/core/services/ble_data_service.dart';
 import 'package:airspothealth/core/services/ble_device_communicator.dart';
 import 'package:airspothealth/features/device_settings/providers/device_variant_provider.dart';
 import 'package:airspothealth/features/device_settings/service/slim_update_verification.dart';
+import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'slim_test_helpers.dart';
 
@@ -76,6 +77,30 @@ void main() {
     final battery = slim.parseBatteryLevel(frame(0x20, [85, 1], length: 1));
     expect(battery.level, 85);
     expect(battery.isCharging, true);
+  });
+  test('nPM charger status byte distinguishes the four charging states', () {
+    SlimChargeStatus? status(int qi, int flags) => slim
+        .parseBatteryLevel(frame(0x20, [60, qi, flags], length: 1))
+        .chargeStatus;
+    expect(status(0, 0x80), SlimChargeStatus.offCharger);
+    expect(status(1, 0x81), SlimChargeStatus.charging);
+    expect(status(1, 0x80), SlimChargeStatus.onChargerNotCharging);
+    expect(status(1, 0x82), SlimChargeStatus.fault);
+    expect(status(1, 0x83), SlimChargeStatus.fault);
+    // Valid bit clear, or older 7-byte frame: unknown, fall back to Qi only.
+    expect(status(1, 0x01), isNull);
+    final legacy = slim.parseBatteryLevel(frame(0x20, [60, 1], length: 1));
+    expect(legacy.chargeStatus, isNull);
+    expect(legacy.batteryCharging, isTrue);
+    final onPadIdle =
+        slim.parseBatteryLevel(frame(0x20, [60, 1, 0x80], length: 1));
+    expect(onPadIdle.isCharging, isTrue);
+    expect(onPadIdle.batteryCharging, isFalse);
+    expect(
+        slim
+            .parseLowBatteryLockout(frame(0x46, [1, 1, 0x81], length: 3))
+            .chargeStatus,
+        SlimChargeStatus.charging);
   });
   test(
       'battery events include removal and unavailable ADC without losing pad state',
