@@ -388,12 +388,17 @@ class _BleDeviceCommunicationNotifier extends FamilyNotifier<dynamic, String> {
         debugPrint('BLE: Error evaluating ventilation event: $e');
       }
 
+      final readingInterval = bleDevice?.deviceModel == DeviceModel.airspotSlim
+          ? '10 sec'
+          : deviceSettings?.powerMode.name ?? 'Now';
+
       // 7. Update LiveActivityService (for Live Activity notifications)
       await LiveActivityService().updateWithCO2Data(
         deviceId: deviceId,
         co2Value: co2Data.value.toString(),
         deviceName: deviceName,
         deviceSettings: deviceSettings,
+        readingInterval: readingInterval,
         batteryLevel: batteryLevel,
         isCharging: isCharging,
         isConnected: device?.isConnected ?? false,
@@ -406,6 +411,7 @@ class _BleDeviceCommunicationNotifier extends FamilyNotifier<dynamic, String> {
         deviceName: deviceName,
         co2Value: co2Data.value,
         deviceSettings: deviceSettings,
+        readingInterval: readingInterval,
         batteryLevel: batteryLevel,
         isCharging: isCharging,
         isConnected: device?.isConnected ?? false,
@@ -427,6 +433,7 @@ class _BleDeviceCommunicationNotifier extends FamilyNotifier<dynamic, String> {
     required String deviceName,
     required int co2Value,
     required DeviceSettings? deviceSettings,
+    required String readingInterval,
     required String batteryLevel,
     required bool isCharging,
     required bool isConnected,
@@ -448,7 +455,7 @@ class _BleDeviceCommunicationNotifier extends FamilyNotifier<dynamic, String> {
       deviceId: deviceId,
       deviceName: deviceName,
       co2Value: displayCO2Value,
-      powerMode: deviceSettings?.powerMode.name ?? 'Now',
+      powerMode: readingInterval,
       batteryLevel: int.parse(batteryLevel),
       isCharging: isCharging,
       isConnected: isConnected,

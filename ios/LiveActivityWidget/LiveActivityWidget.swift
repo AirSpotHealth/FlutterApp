@@ -358,7 +358,7 @@ struct WidgetContentView: View {
                             .lineLimit(1)
                     }
                     // Update interval note
-                    Text("Widget updates\nevery 15 min")
+                    Text("Updates periodically\nor on demand")
                         .font(.system(size: fontSize - 2, weight: .regular))
                         .foregroundColor(.white)
                         .minimumScaleFactor(0.8)
@@ -507,7 +507,7 @@ struct SmallWidgetView: View {
                 }
                 
                 // Update interval note at bottom
-                Text("Widget updates\nevery 15 min")
+                Text("Updates periodically\nor on demand")
                     .font(.system(size: 9, weight: .regular))
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)

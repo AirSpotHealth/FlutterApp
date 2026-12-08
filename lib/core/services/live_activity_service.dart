@@ -679,6 +679,7 @@ class LiveActivityService {
     required String co2Value,
     required String deviceName,
     required DeviceSettings? deviceSettings,
+    required String readingInterval,
     required String batteryLevel,
     required bool isCharging,
     required bool isConnected,
@@ -686,7 +687,6 @@ class LiveActivityService {
   }) async {
     try {
       // Extract device settings or use defaults
-      final String powerMode = deviceSettings?.powerMode.name ?? 'Now';
       final bool alarmEnabled = deviceSettings?.alarmEnabled ?? false;
       final bool vibrationEnabled = deviceSettings?.vibrationEnabled ?? false;
 
@@ -701,7 +701,7 @@ class LiveActivityService {
         deviceId: deviceId,
         deviceName: deviceName,
         co2Value: displayCO2Value,
-        powerMode: powerMode,
+        powerMode: readingInterval,
         batteryLevel: int.parse(batteryLevel),
         isCharging: isCharging,
         isConnected: isConnected,
