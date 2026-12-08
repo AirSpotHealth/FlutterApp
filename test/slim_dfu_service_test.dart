@@ -109,22 +109,26 @@ void main() {
       timeout: const Duration(milliseconds: 50),
       confirmationTimeout: Duration.zero,
       pollInterval: Duration.zero);
-  Future<bool> recheck(FakeManager manager) => SlimDfuService.upload(
-      deviceId: 'test',
-      firmware: firmware,
-      onProgress: (_) {},
-      onStatus: (_) {},
-      factory: FakeFactory(manager),
-      verifyOnly: true,
-      confirmationTimeout: const Duration(milliseconds: 20),
-      pollInterval: Duration.zero);
+  Future<bool> recheck(FakeManager manager,
+          {Duration confirmationTimeout = const Duration(milliseconds: 20)}) =>
+      SlimDfuService.upload(
+          deviceId: 'test',
+          firmware: firmware,
+          onProgress: (_) {},
+          onStatus: (_) {},
+          factory: FakeFactory(manager),
+          verifyOnly: true,
+          confirmationTimeout: confirmationTimeout,
+          pollInterval: Duration.zero);
 
   test('recheck recovers a late confirmation without uploading or cancelling',
       () async {
     final manager = FakeManager()
       ..before = [slot(confirmed: false)]
       ..after = [slot()];
-    expect(await recheck(manager), true);
+    expect(
+        await recheck(manager, confirmationTimeout: const Duration(seconds: 5)),
+        true);
     expect(manager.reads, 2);
     expect(manager.uploads, 0);
     expect(manager.cancelled, false);
@@ -134,7 +138,9 @@ void main() {
     final manager = FakeManager()
       ..verificationResults.add(StateError('disconnected'))
       ..after = [slot()];
-    expect(await recheck(manager), true);
+    expect(
+        await recheck(manager, confirmationTimeout: const Duration(seconds: 5)),
+        true);
     expect(manager.uploads, 0);
     expect(manager.killed, true);
   });

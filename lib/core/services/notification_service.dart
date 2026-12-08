@@ -154,13 +154,15 @@ class NotificationService {
   }
 
   static Future<void> initFirebaseMessaging() async {
-    // Request permission for iOS
-    NotificationSettings settings = await _firebaseMessaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
-    );
+    // Android already requested this permission when creating its channels.
+    final settings = Platform.isAndroid
+        ? await _firebaseMessaging.getNotificationSettings()
+        : await _firebaseMessaging.requestPermission(
+            alert: true,
+            badge: true,
+            sound: true,
+            provisional: false,
+          );
 
     debugPrint(
         '📱 Firebase messaging permission status: ${settings.authorizationStatus}');

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -111,7 +112,12 @@ void main() {
     storage.write((isar) => isar.deviceDatas.putAll(readings(1, 2)));
     final graph = deviceHistoricalDataProvider(
         DeviceHistoryDataRequest('slim', range(1, 3)));
-    final listener = container.listen(graph, (_, __) {});
+    final graphUpdated = Completer<void>();
+    final listener = container.listen(graph, (_, next) {
+      if (!graphUpdated.isCompleted && next.valueOrNull?.length == 3) {
+        graphUpdated.complete();
+      }
+    });
     try {
       final data = await container.read(graph.future);
       expect(data.map((record) => record.value), [700, 800]);
@@ -123,7 +129,7 @@ void main() {
           deviceId: 'slim',
           dateTime: day(2).add(const Duration(hours: 1)),
           value: 900)));
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await graphUpdated.future.timeout(const Duration(seconds: 5));
       expect(container.read(graph).requireValue.map((record) => record.value),
           [700, 800, 900]);
     } finally {
