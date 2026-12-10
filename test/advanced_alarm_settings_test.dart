@@ -5,7 +5,6 @@ import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/providers/isar_service_provider.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:airspothealth/features/advanced_alarm_settings/advanced_alarm_settings_page.dart';
 import 'package:airspothealth/features/advanced_alarm_settings/providers/advanced_alarm_settings_provider.dart';
 import 'package:airspothealth/features/advanced_alarm_settings/widgets/alarm_level_row.dart';
@@ -15,33 +14,8 @@ import 'package:isar_plus/isar_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'history_coverage_test.dart' show initializeHistoryTestDatabase;
+import 'settings_test_helpers.dart';
 import 'slim_test_helpers.dart' show frame;
-
-class _AlarmTransport extends BleDeviceCommunicationNotifier {
-  _AlarmTransport(this.write);
-
-  final Future<bool> Function(List<int>) write;
-  @override
-  int? build(String arg) => null;
-  @override
-  Future<bool> sendCommand(List<int> command) => write(command);
-}
-
-class _SettingsStorage extends Fake implements IsarService {
-  _SettingsStorage(this.db);
-  final Isar db;
-  bool failWrite = false;
-  @override
-  IsarCollection<String, DeviceSettings> get deviceSettings =>
-      db.deviceSettings;
-  @override
-  T read<T>(T Function(Isar) query) => db.read(query);
-  @override
-  void write(void Function(Isar) update) {
-    if (failWrite) throw StateError('Storage unavailable');
-    db.write(update);
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +24,7 @@ void main() {
   final editor = advancedAlarmSettingsProvider(id);
   late Isar db;
   late Directory directory;
-  late _SettingsStorage storage;
+  late SettingsTestStorage storage;
   late ProviderContainer container;
   late AdvancedAlarmSettingsNotifier actions;
   late ProviderSubscription<AdvancedAlarmSettingsState> sub;
@@ -65,11 +39,11 @@ void main() {
     db.write((isar) => isar.deviceSettings.put(DeviceSettings(deviceId: id)));
     commands = [];
     write = (_) async => true;
-    storage = _SettingsStorage(db);
+    storage = SettingsTestStorage(db);
     container = ProviderContainer(overrides: [
       isarServiceProvider.overrideWithValue(storage),
       bleDeviceCommunicationProvider(id)
-          .overrideWith(() => _AlarmTransport((bytes) {
+          .overrideWith(() => SettingsTestTransport((bytes) {
                 commands.add(bytes);
                 return write(bytes);
               })),

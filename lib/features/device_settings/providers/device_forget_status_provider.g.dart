@@ -52,7 +52,7 @@ final class DeviceForgetStatusNotifierProvider
 }
 
 String _$deviceForgetStatusNotifierHash() =>
-    r'c50cd2aeaf83688d2d14b70b3011723335743e2c';
+    r'6dbbf23a876e269874b428d3a3ab7ad7cdfee121';
 
 final class DeviceForgetStatusNotifierFamily extends $Family
     with
