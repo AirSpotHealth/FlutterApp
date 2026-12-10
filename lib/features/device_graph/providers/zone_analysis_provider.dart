@@ -8,7 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'zone_analysis_provider.g.dart';
 
 /// Provider that calculates zone analysis for device data
-@Riverpod(keepAlive: true)
+@riverpod
 ZoneAnalysisResult zoneAnalysis(Ref ref, String deviceId) {
   // Get the current duration
   final duration = ref.watch(graphDurationProvider);

@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'dart:async';
 import '../service/firmware_update_log.dart';
 import 'package:airspothealth/core/utils/user_facing_error.dart';
@@ -86,6 +87,7 @@ class DeviceFactoryResetNotifier extends _$DeviceFactoryResetNotifier {
         HistoryCoverageService.clearDevice(isar, deviceId);
       });
       log.record(logId, 'success');
+      ref.read(deviceRepositoryProvider(deviceId)).invalidateWindow();
       state = AsyncSuccess(true);
     } catch (error) {
       log.record(logId, 'failed', FirmwareUpdateLog.errorDetails(error));

@@ -1,8 +1,8 @@
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'dart:io';
 
 import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/features/device_settings/service/reading_csv.dart';
-import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/device_historical_data_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:file_picker/file_picker.dart';
@@ -52,9 +52,7 @@ class CsvDataImportNotifier extends _$CsvDataImportNotifier {
       state = AsyncInProgress(0.8, message: 'Saving data to database...');
 
       // Save to database
-      ref.read(isarServiceProvider).write((isar) {
-        isar.deviceDatas.putAll(deviceDatas);
-      });
+      ref.read(deviceRepositoryProvider(deviceId)).saveHistory(deviceDatas);
 
       // Invalidate any related providers
       ref.invalidate(deviceHistoricalDataProvider);

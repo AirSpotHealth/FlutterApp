@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'dart:async';
 import 'package:isar_plus/isar_plus.dart';
@@ -37,6 +38,7 @@ class DeviceForgetStatusNotifier extends _$DeviceForgetStatusNotifier {
       stage = 'removing saved device data';
       await ref.read(bleSavedDevicesProvider.notifier).removeDeviceById(arg);
 
+      ref.read(deviceRepositoryProvider(arg)).invalidateWindow();
       stage = 'clearing history state';
       ref.invalidate(deviceHistoryDataRequestProvider(arg));
 

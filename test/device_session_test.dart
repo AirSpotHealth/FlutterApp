@@ -29,11 +29,44 @@ void main() {
     ready.complete();
     expect(await first, isFalse);
     expect(await second, isTrue);
+    expect(await connect(), isTrue);
     expect(received, [1, 3]);
     expect(attempts, 2);
     session.disconnect();
     expect(stream.hasListener, isFalse);
     await stream.close();
+  });
+
+  test('two simultaneous devices keep subscriptions and reconnects independent',
+      () async {
+    final screen = DeviceSession();
+    final slim = DeviceSession();
+    final screenPackets = StreamController<List<int>>.broadcast(sync: true);
+    final slimPackets = StreamController<List<int>>.broadcast(sync: true);
+    final seenScreen = <int>[];
+    final seenSlim = <int>[];
+    Future<bool> setup(bool Function() current) async => current();
+    Future<bool> connectScreen() => screen.connect(
+        screenPackets.stream, (b) => seenScreen.add(b.single), setup);
+    await Future.wait([
+      connectScreen(),
+      slim.connect(slimPackets.stream, (b) => seenSlim.add(b.single), setup)
+    ]);
+    for (var turn = 0; turn < 10; turn++) {
+      screenPackets.add([turn]);
+      screen.disconnect();
+      expect(screenPackets.hasListener, isFalse);
+      screenPackets.add([99]);
+      slimPackets.add([100 + turn]);
+      await connectScreen();
+    }
+    expect(seenScreen, List.generate(10, (i) => i));
+    expect(seenSlim, List.generate(10, (i) => 100 + i));
+    screen.disconnect();
+    slim.disconnect();
+    expect(screenPackets.hasListener || slimPackets.hasListener, isFalse);
+    await screenPackets.close();
+    await slimPackets.close();
   });
 
   test('a slow surface coalesces snapshots without delaying another surface',

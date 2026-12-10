@@ -101,8 +101,11 @@ void main() {
     commands = [];
     container = createContainer();
   });
-  tearDown(() {
+  tearDown(() async {
     container.dispose();
+    // Riverpod cancels subscriptions asynchronously. Let the native query
+    // watcher release its handle before closing this test's Isar instance.
+    await Future<void>.delayed(Duration.zero);
     isar.close();
     directory.deleteSync(recursive: true);
   });

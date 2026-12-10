@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/core/services/device_removal_service.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
@@ -231,6 +232,9 @@ class BleSavedDevicesNotifier extends _$BleSavedDevicesNotifier {
       HistoryCoverageService.clearDevice(isar, deviceId);
       if (updated != null) isar.bleDevices.put(updated);
     });
+    if (clearReadings) {
+      ref.read(deviceRepositoryProvider(deviceId)).invalidateWindow();
+    }
     reloadDevices();
   }
 

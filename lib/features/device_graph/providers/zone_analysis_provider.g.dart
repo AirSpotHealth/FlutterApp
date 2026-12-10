@@ -23,7 +23,7 @@ final class ZoneAnalysisProvider extends $FunctionalProvider<ZoneAnalysisResult,
       : super(
           retry: null,
           name: r'zoneAnalysisProvider',
-          isAutoDispose: false,
+          isAutoDispose: true,
           dependencies: null,
           $allTransitiveDependencies: null,
         );
@@ -72,7 +72,7 @@ final class ZoneAnalysisProvider extends $FunctionalProvider<ZoneAnalysisResult,
   }
 }
 
-String _$zoneAnalysisHash() => r'd25261962a29000db885637447b41b5160aa9329';
+String _$zoneAnalysisHash() => r'6c6b082473c3e6862a8cd395a6a9bf15184b8a18';
 
 /// Provider that calculates zone analysis for device data
 
@@ -84,7 +84,7 @@ final class ZoneAnalysisFamily extends $Family
           name: r'zoneAnalysisProvider',
           dependencies: null,
           $allTransitiveDependencies: null,
-          isAutoDispose: false,
+          isAutoDispose: true,
         );
 
   /// Provider that calculates zone analysis for device data

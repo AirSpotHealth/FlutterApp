@@ -60,7 +60,7 @@ final class DeviceFactoryResetNotifierProvider extends $NotifierProvider<
 }
 
 String _$deviceFactoryResetNotifierHash() =>
-    r'a07d5cab7845ca626b92ece85a9f97ef6e003b72';
+    r'f1bfedd8c7b8ed6543dca7174d419f6acfdd90a7';
 
 final class DeviceFactoryResetNotifierFamily extends $Family
     with

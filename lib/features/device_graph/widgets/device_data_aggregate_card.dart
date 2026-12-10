@@ -20,13 +20,7 @@ class DeviceDataAggregateCard extends ConsumerWidget {
     final DeviceHistoryDataRequest request =
         DeviceHistoryDataRequest(deviceId, selectedDuration);
 
-    ref.watch(deviceHistoricalDataProvider(request));
-
-    final DeviceData? minValue =
-        ref.read(deviceHistoricalDataProvider(request).notifier).minValue;
-
-    final DeviceData? maxValue =
-        ref.read(deviceHistoricalDataProvider(request).notifier).maxValue;
+    final (:min, :max) = ref.watch(deviceReadingExtremaProvider(request));
 
     final DeviceSettings deviceSettings =
         ref.watch(deviceSettingsProvider(deviceId));
@@ -45,13 +39,13 @@ class DeviceDataAggregateCard extends ConsumerWidget {
             const SizedBox(height: 4),
             _buildDataRow(context,
                 label: 'Highest',
-                data: maxValue,
-                color: deviceSettings.getValueColor(maxValue?.value)),
+                data: max,
+                color: deviceSettings.getValueColor(max?.value)),
             const SizedBox(height: 4),
             _buildDataRow(context,
                 label: 'Lowest',
-                data: minValue,
-                color: deviceSettings.getValueColor(minValue?.value)),
+                data: min,
+                color: deviceSettings.getValueColor(min?.value)),
           ],
         ),
       ),

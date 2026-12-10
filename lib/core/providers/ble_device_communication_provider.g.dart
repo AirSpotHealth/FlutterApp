@@ -60,7 +60,7 @@ final class BleDeviceCommunicationNotifierProvider
 }
 
 String _$bleDeviceCommunicationNotifierHash() =>
-    r'30bf42a3f7a7b87b73eb5b7366152070ee19a1b8';
+    r'8cdfc87440fccaa21b4477a3156a5e496485207e';
 
 final class BleDeviceCommunicationNotifierFamily extends $Family
     with

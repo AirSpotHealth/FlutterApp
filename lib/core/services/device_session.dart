@@ -17,8 +17,14 @@ class DeviceSession {
     _packets ??= packets.listen((data) {
       if (current()) receive(data);
     });
-    return _setup = setup(current).whenComplete(() {
+    // Keep the successful setup until disconnect. OS connection callbacks and
+    // update recovery may both observe the same established connection.
+    return _setup = Future.sync(() => setup(current)).then((ready) {
+      if (!ready && current()) _setup = null;
+      return ready && current();
+    }, onError: (Object error, StackTrace stack) {
       if (current()) _setup = null;
+      Error.throwWithStackTrace(error, stack);
     });
   }
 

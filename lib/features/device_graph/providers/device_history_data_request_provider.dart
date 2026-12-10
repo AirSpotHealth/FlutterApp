@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:isar_plus/isar_plus.dart';
 import 'package:airspothealth/core/utils/app_utils.dart';
 import 'dart:async';
@@ -434,10 +435,7 @@ class DeviceHistoryDataRequestNotifier
     if (_dataBuffer.isEmpty) return true;
 
     try {
-      // Write to Isar database one by one to catch any failures
-      ref.read(isarServiceProvider).write((isar) {
-        isar.deviceDatas.putAll(_dataBuffer);
-      });
+      ref.read(deviceRepositoryProvider(deviceId)).saveHistory(_dataBuffer);
 
       debugPrint("REQUEST:Successfully saved ${_dataBuffer.length} data");
     } catch (e) {

@@ -59,7 +59,7 @@ final class CsvDataImportNotifierProvider extends $NotifierProvider<
 }
 
 String _$csvDataImportNotifierHash() =>
-    r'1ba3b7ee400944d7d50be574dbf4acdc334dd80c';
+    r'146fce3965e05e36c8d58ec8a4aabbb1b1341b13';
 
 final class CsvDataImportNotifierFamily extends $Family
     with

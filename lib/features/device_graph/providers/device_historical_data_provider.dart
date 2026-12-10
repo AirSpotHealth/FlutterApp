@@ -1,12 +1,7 @@
-import 'dart:async';
-
 import 'package:airspothealth/core/models/device_data.dart';
-import 'package:airspothealth/core/models/device_data_type.dart';
-import 'package:airspothealth/core/providers/isar_service_provider.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:isar_plus/isar_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -35,75 +30,38 @@ class DeviceHistoryDataRequest {
   int get hashCode => deviceId.hashCode ^ duration.hashCode;
 }
 
-@Riverpod(name: 'deviceHistoricalDataProvider')
-class DeviceHistoricalDataNotifier extends _$DeviceHistoricalDataNotifier {
-  IsarService get _isarService => ref.read(isarServiceProvider);
+@riverpod
+Stream<List<DeviceData>> deviceHistoricalData(
+    Ref ref, DeviceHistoryDataRequest request) {
+  final range = request.duration.dateTimeRange;
+  final end = range.end.isToday ? DateTime.now().endOfDay : range.end;
+  final repository = ref.watch(deviceRepositoryProvider(request.deviceId));
+  return _watchQuery(repository, range.start, end, () => ref.mounted);
+}
 
-  String get deviceId => arg.deviceId;
-
-  GraphDataDuration get duration => arg.duration;
-
-  Iterable<dynamic> get values => state.value?.map((e) => e.value) ?? [];
-
-  DeviceData? get maxValue {
-    if (state.value == null) {
-      return null;
+Stream<List<DeviceData>> _watchQuery(DeviceRepository repository,
+    DateTime start, DateTime end, bool Function() active) async* {
+  if (!active()) return;
+  final query = repository.historyQuery(start, end);
+  try {
+    await for (final _ in query.watchLazy(fireImmediately: true)) {
+      if (!active()) break;
+      yield await query.findAllAsync();
     }
-
-    if (state.value!.isEmpty) {
-      return null;
-    }
-
-    return state.value?.reduce(
-        (value, element) => value.value > element.value ? value : element);
+  } finally {
+    query.close();
   }
+}
 
-  DeviceData? get minValue {
-    if (state.value == null) {
-      return null;
-    }
-
-    if (state.value!.isEmpty) {
-      return null;
-    }
-
-    return state.value?.reduce(
-        (value, element) => value.value < element.value ? value : element);
+@riverpod
+({DeviceData? min, DeviceData? max}) deviceReadingExtrema(
+    Ref ref, DeviceHistoryDataRequest request) {
+  final readings = ref.watch(deviceHistoricalDataProvider(request)).value;
+  DeviceData? min;
+  DeviceData? max;
+  for (final value in readings ?? const <DeviceData>[]) {
+    if (min == null || value.value <= min.value) min = value;
+    if (max == null || value.value >= max.value) max = value;
   }
-
-  DateTimeRange get dateTimeRange => duration.dateTimeRange;
-
-  @override
-  Future<List<DeviceData>> build(DeviceHistoryDataRequest arg) async {
-    var active = true;
-    StreamSubscription<List<DeviceData>>? subscription;
-    ref.onDispose(() {
-      active = false;
-      subscription?.cancel();
-    });
-
-    // Starting a download changes other providers. Let Riverpod finish this
-    // provider's synchronous initialization before requesting history.
-    await Future<void>.value();
-    if (!active) return [];
-
-    final endDate =
-        dateTimeRange.end.isToday ? DateTime.now().endOfDay : dateTimeRange.end;
-
-    // First, try to get data from the local database
-    final query = _isarService.deviceDatas
-        .where()
-        .deviceIdEqualTo(deviceId)
-        .dateTimeBetween(dateTimeRange.start, endDate)
-        .typeEqualTo(DeviceDataType.co2.index)
-        .valueGreaterThan(0)
-        .sortByDateTime();
-    subscription = query.watch().listen((event) {
-      if (active) state = AsyncData(event);
-    }, onError: (Object error, StackTrace stack) {
-      if (active) state = AsyncError(error, stack);
-    });
-
-    return query.findAll();
-  }
+  return (min: min, max: max);
 }

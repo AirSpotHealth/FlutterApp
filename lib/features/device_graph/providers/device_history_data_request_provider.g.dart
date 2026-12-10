@@ -149,7 +149,7 @@ final class DeviceHistoryDataRequestNotifierProvider extends $NotifierProvider<
 }
 
 String _$deviceHistoryDataRequestNotifierHash() =>
-    r'c610302d6292ad7ffa245b23cd9a6050ebb3659a';
+    r'757d3bb672f7b415dd5d606521193323ffc479fb';
 
 final class DeviceHistoryDataRequestNotifierFamily extends $Family
     with
