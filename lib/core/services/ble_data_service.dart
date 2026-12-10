@@ -18,7 +18,6 @@ import 'package:airspothealth/features/device_settings/models/progress_model.dar
 import 'package:airspothealth/features/device_settings/providers/ble_device_version_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/device_asc_data_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/device_asc_day_count_provider.dart';
-import 'package:airspothealth/features/device_settings/providers/device_data_download_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/device_data_dump_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/device_data_erase_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/device_reset_sensor_provider.dart';
@@ -219,23 +218,20 @@ class BleDataService {
         final download = deviceHistoryDataRequestProvider(deviceId);
         switch (reply) {
           case HistoryComplete():
-            if (bleDevice.deviceModel != DeviceModel.airspotSlim &&
-                !AppUtils.isNewFirmwareVersion(bleDevice.firmwareVersion)) {
+            if (ref.read(download.exists)) {
               ref.read(download.notifier).completeLegacyTransfer();
-            } else {
-              ref
-                  .read(deviceDataDownloadProvider(deviceId).notifier)
-                  .setDataDownloadedFromDevice();
             }
           case LegacyHistory(:final samples):
-            ref
-                .read(download.notifier)
-                .receiveLegacyReadings(readings(samples));
+            if (ref.read(download.exists)) {
+              ref
+                  .read(download.notifier)
+                  .receiveLegacyReadings(readings(samples));
+            }
           case HistoryPage(:final samples, :final page):
-            if (ref.read(download) is! AsyncNone) {
-              ref.read(download.notifier).handleHistoricalDataResponse(
-                  readings(samples),
-                  pageNumber: page);
+            if (ref.read(download.exists)) {
+              ref
+                  .read(download.notifier)
+                  .receiveHistoryPage(readings(samples), pageNumber: page);
             }
             if (ref.read(deviceDataDumpProvider(deviceId)) is AsyncInProgress) {
               ref
@@ -243,13 +239,12 @@ class BleDataService {
                   .updateData(bytesToHexStr(data)!);
             }
           case HistoryPointer(:final page):
-            if (ref.read(download) is! AsyncNone) {
-              ref.read(download.notifier).handleHistoricalDataResponse(page);
+            if (ref.read(download.exists)) {
+              ref.read(download.notifier).receiveHistoryPointer(page);
             }
           case null:
-            if (bleDevice.deviceModel == DeviceModel.airspotSlim &&
-                ref.read(download) is! AsyncNone) {
-              ref.read(download.notifier).handleHistoricalDataResponse(null);
+            if (ref.read(download.exists)) {
+              ref.read(download.notifier).invalidHistoryReply();
             }
         }
         break;

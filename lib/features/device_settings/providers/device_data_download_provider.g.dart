@@ -60,7 +60,7 @@ final class DeviceDataDownloadNotifierProvider extends $NotifierProvider<
 }
 
 String _$deviceDataDownloadNotifierHash() =>
-    r'89ec465a9256257f2f8c26eb13af297e45309779';
+    r'd446ec2fae82612c09c25e5db1705cbb3aa635ab';
 
 final class DeviceDataDownloadNotifierFamily extends $Family
     with

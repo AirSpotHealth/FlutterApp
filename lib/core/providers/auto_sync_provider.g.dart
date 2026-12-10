@@ -44,7 +44,7 @@ final class AutoSyncNotifierProvider
   }
 }
 
-String _$autoSyncNotifierHash() => r'78b4b81f91ef98b590d15a0d117a1d2194ac9356';
+String _$autoSyncNotifierHash() => r'4090f3f46d371e7be3562e8fb3c23c688a9e13d0';
 
 /// Global provider for auto-sync. Lives for the lifetime of the app.
 
@@ -63,23 +63,23 @@ abstract class _$AutoSyncNotifier extends $Notifier<AutoSyncState> {
   }
 }
 
-/// Convenience provider that returns the sync state for a specific device.
+/// Watch a single device without rebuilding on other devices' uploads.
 
 @ProviderFor(deviceSyncState)
 final deviceSyncStateProvider = DeviceSyncStateFamily._();
 
-/// Convenience provider that returns the sync state for a specific device.
+/// Watch a single device without rebuilding on other devices' uploads.
 
 final class DeviceSyncStateProvider extends $FunctionalProvider<DeviceSyncState,
     DeviceSyncState, DeviceSyncState> with $Provider<DeviceSyncState> {
-  /// Convenience provider that returns the sync state for a specific device.
+  /// Watch a single device without rebuilding on other devices' uploads.
   DeviceSyncStateProvider._(
       {required DeviceSyncStateFamily super.from,
       required String super.argument})
       : super(
           retry: null,
           name: r'deviceSyncStateProvider',
-          isAutoDispose: false,
+          isAutoDispose: true,
           dependencies: null,
           $allTransitiveDependencies: null,
         );
@@ -127,9 +127,9 @@ final class DeviceSyncStateProvider extends $FunctionalProvider<DeviceSyncState,
   }
 }
 
-String _$deviceSyncStateHash() => r'83a852a145260dfd1419ee9001e8c80ec12c35d5';
+String _$deviceSyncStateHash() => r'953a286bed894df2a32a43459c4904d07754fa63';
 
-/// Convenience provider that returns the sync state for a specific device.
+/// Watch a single device without rebuilding on other devices' uploads.
 
 final class DeviceSyncStateFamily extends $Family
     with $FunctionalFamilyOverride<DeviceSyncState, String> {
@@ -139,10 +139,10 @@ final class DeviceSyncStateFamily extends $Family
           name: r'deviceSyncStateProvider',
           dependencies: null,
           $allTransitiveDependencies: null,
-          isAutoDispose: false,
+          isAutoDispose: true,
         );
 
-  /// Convenience provider that returns the sync state for a specific device.
+  /// Watch a single device without rebuilding on other devices' uploads.
 
   DeviceSyncStateProvider call(
     String serialNumber,

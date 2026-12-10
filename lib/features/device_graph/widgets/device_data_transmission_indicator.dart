@@ -63,7 +63,7 @@ class DeviceDataTransmissionIndicator extends ConsumerWidget {
               onPressed: () {
                 ref
                     .read(deviceHistoryDataRequestProvider(deviceId).notifier)
-                    .request(ref.read(graphDurationProvider));
+                    .requestForRange(ref.read(graphDurationProvider));
               },
               child: const Text('Retry now'),
             ),

@@ -14,6 +14,8 @@ import 'package:airspothealth/features/device_graph/providers/ble_device_provide
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/device_historical_data_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
+import 'package:airspothealth/features/device_settings/providers/device_data_download_provider.dart';
+import 'package:airspothealth/features/device_graph/providers/graph_range_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,7 +72,9 @@ void main() {
         DeviceData(deviceId: 'slim', dateTime: day(end), value: 800),
       ];
   ProviderContainer createContainer(
-          {DeviceModel model = DeviceModel.airspotSlim, String? version}) =>
+          {DeviceModel model = DeviceModel.airspotSlim,
+          String? version,
+          Future<bool> Function(Uint8List)? send}) =>
       ProviderContainer(overrides: [
         isarServiceProvider.overrideWithValue(storage),
         historyCoverageServiceProvider.overrideWithValue(coverage),
@@ -85,10 +89,11 @@ void main() {
             // Deliberately misleading legacy coverage.
             lastFetchedStartDate: day(1),
             lastFetchedEndDate: day(10))),
-        historyCommandSenderProvider('slim').overrideWithValue((command) async {
-          commands.add(command);
-          return true;
-        }),
+        historyCommandSenderProvider('slim').overrideWithValue(send ??
+            (command) async {
+              commands.add(command);
+              return true;
+            }),
       ]);
 
   setUpAll(initializeHistoryTestDatabase);
@@ -157,22 +162,22 @@ void main() {
   test('day 1 and day 4 downloads leave day 2 and 3 eligible', () {
     final sync = container.read(provider.notifier);
     for (final d in [1, 4]) {
-      sync.request(range(d, d + 1));
-      sync.handleHistoricalDataResponse(1);
-      sync.handleHistoricalDataResponse(readings(d - 1, d), pageNumber: 1);
+      sync.requestForRange(range(d, d + 1));
+      sync.receiveHistoryPointer(1);
+      sync.receiveHistoryPage(readings(d - 1, d), pageNumber: 1);
       expect(container.read(provider), isA<AsyncSuccess>());
     }
     expect(coverage.missing(interval(1, 5)).single.startSecond,
         interval(2, 4).startSecond);
     expect(coverage.missing(interval(1, 5)).single.endSecond,
         interval(2, 4).endSecond);
-    sync.request(range(2, 4));
+    sync.requestForRange(range(2, 4));
     expect(sync.pendingDateTimeRange!.start, day(2));
-    sync.handleHistoricalDataResponse(1);
-    sync.handleHistoricalDataResponse(readings(1, 3), pageNumber: 1);
+    sync.receiveHistoryPointer(1);
+    sync.receiveHistoryPage(readings(1, 3), pageNumber: 1);
     expect(coverage.missing(interval(1, 5)), isEmpty);
     final count = commands.length;
-    sync.request(range(1, 5));
+    sync.requestForRange(range(1, 5));
     expect(commands.length, count);
     expect(container.read(provider), isA<AsyncSuccess>());
   });
@@ -180,14 +185,14 @@ void main() {
   test('missing intervals on both sides run sequentially', () {
     coverage.complete(interval(2, 3));
     final sync = container.read(provider.notifier);
-    sync.request(range(1, 4));
+    sync.requestForRange(range(1, 4));
     expect(sync.pendingDateTimeRange!.start, day(1));
-    sync.handleHistoricalDataResponse(1);
-    sync.handleHistoricalDataResponse(readings(0, 1), pageNumber: 1);
+    sync.receiveHistoryPointer(1);
+    sync.receiveHistoryPage(readings(0, 1), pageNumber: 1);
     expect(container.read(provider), isA<AsyncInProgress>());
     expect(sync.pendingDateTimeRange!.start, day(3));
-    sync.handleHistoricalDataResponse(1);
-    sync.handleHistoricalDataResponse(readings(2, 3), pageNumber: 1);
+    sync.receiveHistoryPointer(1);
+    sync.receiveHistoryPage(readings(2, 3), pageNumber: 1);
     expect(container.read(provider), isA<AsyncSuccess>());
     expect(coverage.missing(interval(1, 4)), isEmpty);
   });
@@ -195,15 +200,15 @@ void main() {
   testWidgets('timeout ignores late pages and remains retryable after restart',
       (tester) async {
     final sync = container.read(provider.notifier);
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(1);
+    sync.requestForRange(range(2, 3));
+    sync.receiveHistoryPointer(1);
     await tester.pump(const Duration(seconds: 31));
     expect(container.read(provider), isA<AsyncFailure>());
-    sync.handleHistoricalDataResponse(readings(1, 2), pageNumber: 1);
+    sync.receiveHistoryPage(readings(1, 2), pageNumber: 1);
     expect(isar.historyCoverages.count(), 0);
     container.dispose();
     container = createContainer();
-    container.read(provider.notifier).request(range(2, 3));
+    container.read(provider.notifier).requestForRange(range(2, 3));
     expect(container.read(provider), isA<AsyncInProgress>());
     container.read(provider.notifier).clear();
   });
@@ -212,10 +217,10 @@ void main() {
       () {
     coverage.complete(interval(2, 3));
     final sync = container.read(provider.notifier);
-    sync.request(range(1, 4));
-    sync.handleHistoricalDataResponse(1);
-    sync.handleHistoricalDataResponse(readings(0, 1), pageNumber: 1);
-    sync.handleHistoricalDataResponse(null);
+    sync.requestForRange(range(1, 4));
+    sync.receiveHistoryPointer(1);
+    sync.receiveHistoryPage(readings(0, 1), pageNumber: 1);
+    sync.invalidHistoryReply();
     expect(container.read(provider), isA<AsyncFailure>());
     expect(coverage.missing(interval(1, 4)).single.startSecond,
         interval(3, 4).startSecond);
@@ -228,9 +233,9 @@ void main() {
     coverage = FailingCoverageService(isar);
     container = createContainer();
     final sync = container.read(provider.notifier);
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(1);
-    sync.handleHistoricalDataResponse(readings(1, 2), pageNumber: 1);
+    sync.requestForRange(range(2, 3));
+    sync.receiveHistoryPointer(1);
+    sync.receiveHistoryPage(readings(1, 2), pageNumber: 1);
     expect(container.read(provider), isA<AsyncFailure>());
     expect(isar.deviceDatas.count(), 2);
     expect(isar.historyCoverages.count(), 0);
@@ -239,30 +244,30 @@ void main() {
 
   test('cancel, malformed response and stale page cannot certify coverage', () {
     final sync = container.read(provider.notifier);
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(1);
-    sync.handleHistoricalDataResponse(readings(1, 2), pageNumber: 5);
+    sync.requestForRange(range(2, 3));
+    sync.receiveHistoryPointer(1);
+    sync.receiveHistoryPage(readings(1, 2), pageNumber: 5);
     expect(sync.currentPageNumber, 1);
     sync.clear();
-    sync.handleHistoricalDataResponse(readings(1, 2), pageNumber: 1);
+    sync.receiveHistoryPage(readings(1, 2), pageNumber: 1);
     expect(container.read(provider), isA<AsyncNone>());
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(null);
+    sync.requestForRange(range(2, 3));
+    sync.invalidHistoryReply();
     expect(container.read(provider), isA<AsyncFailure>());
     expect(isar.historyCoverages.count(), 0);
   });
 
   test('disconnect or update pause cannot certify a pending scan', () {
     final sync = container.read(provider.notifier);
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(1);
+    sync.requestForRange(range(2, 3));
+    sync.receiveHistoryPointer(1);
     sync.handleDisconnected();
-    sync.handleHistoricalDataResponse(readings(1, 2), pageNumber: 1);
+    sync.receiveHistoryPage(readings(1, 2), pageNumber: 1);
     expect(container.read(provider), isA<AsyncFailure>());
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(1);
+    sync.requestForRange(range(2, 3));
+    sync.receiveHistoryPointer(1);
     sync.pauseForUpdate();
-    sync.handleHistoricalDataResponse(readings(1, 2), pageNumber: 1);
+    sync.receiveHistoryPage(readings(1, 2), pageNumber: 1);
     expect(container.read(provider), isA<AsyncNone>());
     expect(isar.historyCoverages.count(), 0);
   });
@@ -270,17 +275,17 @@ void main() {
   test('failed readings write prevents success and coverage; retry saves once',
       () {
     final sync = container.read(provider.notifier);
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(1);
+    sync.requestForRange(range(2, 3));
+    sync.receiveHistoryPointer(1);
     storage.failWrites = true;
-    sync.handleHistoricalDataResponse(readings(1, 2), pageNumber: 1);
+    sync.receiveHistoryPage(readings(1, 2), pageNumber: 1);
     expect(container.read(provider), isA<AsyncFailure>());
     expect(isar.historyCoverages.count(), 0);
     expect(isar.deviceDatas.count(), 0);
     storage.failWrites = false;
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(1);
-    sync.handleHistoricalDataResponse(readings(1, 2), pageNumber: 1);
+    sync.requestForRange(range(2, 3));
+    sync.receiveHistoryPointer(1);
+    sync.receiveHistoryPage(readings(1, 2), pageNumber: 1);
     expect(container.read(provider), isA<AsyncSuccess>());
     expect(isar.deviceDatas.count(), 2);
     expect(coverage.missing(interval(2, 3)), isEmpty);
@@ -290,9 +295,9 @@ void main() {
       'reaching page zero before the requested start leaves coverage unverified',
       () {
     final sync = container.read(provider.notifier);
-    sync.request(range(1, 4));
-    sync.handleHistoricalDataResponse(0);
-    sync.handleHistoricalDataResponse(readings(2, 3), pageNumber: 0);
+    sync.requestForRange(range(1, 4));
+    sync.receiveHistoryPointer(0);
+    sync.receiveHistoryPage(readings(2, 3), pageNumber: 0);
     expect(isar.deviceDatas.count(), 2);
     expect(isar.historyCoverages.count(), 0);
   });
@@ -355,14 +360,116 @@ void main() {
     expect(commands.length, 2);
   });
 
+  test('overlapping paged requests settle independently of stale writes',
+      () async {
+    final writes = <Completer<bool>>[];
+    container.dispose();
+    container = createContainer(send: (command) {
+      final pending = Completer<bool>();
+      writes.add(pending);
+      return pending.future;
+    });
+    final history = container.read(provider.notifier);
+    final first = history.requestForRange(range(1, 2));
+    expect(history.requestForRange(range(1, 2)), same(first));
+    final second = history.requestForRange(range(3, 4));
+    expect(await first, isA<AsyncFailure<void>>());
+    writes.first.complete(false);
+    await Future<void>.value();
+    expect(container.read(provider), isA<AsyncInProgress>());
+    history.receiveHistoryPointer(1);
+    history.receiveHistoryPage(readings(2, 3), pageNumber: 1);
+    expect(await second, isA<AsyncSuccess<void>>());
+    for (final write in writes.skip(1)) {
+      write.complete(true);
+    }
+  });
+
+  test('legacy Screen serializes waiters and only certifies their own range',
+      () async {
+    container.dispose();
+    container =
+        createContainer(model: DeviceModel.airspotScreen, version: '2.2.0');
+    storage.write((isar) => isar.bleDevices.put(container
+        .read(bleDeviceProvider('slim'))
+        .copyWith(clearFetchDates: true)));
+    final history = container.read(provider.notifier);
+    final first = history.requestForRange(range(2, 3));
+    final skipped = history.requestForRange(range(3, 4));
+    final last = history.requestForRange(range(4, 5));
+    expect(history.requestForRange(range(4, 5)), same(last));
+    expect(await skipped, isA<AsyncFailure<void>>());
+    expect(commands, hasLength(1));
+    history.completeLegacyTransfer();
+    expect(await first, isA<AsyncSuccess<void>>());
+    expect(commands, hasLength(2));
+    history.handleDisconnected();
+    history.receiveLegacyReadings(readings(4, 5));
+    history.completeLegacyTransfer();
+    expect(await last, isA<AsyncFailure<void>>());
+    expect(isar.deviceDatas.count(), 0);
+    expect(isar.bleDevices.get('slim')!.lastFetchedEndDate!.toUtc(),
+        range(2, 3).dateTimeRange.end);
+  });
+
+  test(
+      'firmware handoff resumes the same waiter and disposal settles a pending request',
+      () async {
+    final history = container.read(provider.notifier);
+    final pending = history.requestForRange(range(2, 3));
+    history.pauseForUpdate();
+    expect(history.requestForRange(range(2, 3)), same(pending));
+    history.resumeAfterUpdate();
+    history.receiveHistoryPointer(1);
+    history.receiveHistoryPage(readings(1, 2), pageNumber: 1);
+    expect(await pending, isA<AsyncSuccess<void>>());
+    final interrupted = history.requestForRange(range(5, 6));
+    container.dispose();
+    container = createContainer();
+    expect(await interrupted, isA<AsyncFailure<void>>());
+  });
+
+  test('clearing a Screen download discards buffered and late pages', () async {
+    container.dispose();
+    container = createContainer(model: DeviceModel.airspotScreen);
+    final history = container.read(provider.notifier);
+    final first = history.requestForRange(range(11, 20));
+    history.receiveHistoryPointer(3);
+    history.receiveHistoryPage(readings(18, 19));
+    history.clear();
+    history.receiveHistoryPage(readings(16, 17));
+    expect(await first, isA<AsyncFailure<void>>());
+    final second = history.requestForRange(range(2, 3));
+    history.receiveHistoryPointer(1);
+    history.receiveHistoryPage(readings(2, 3));
+    expect(await second, isA<AsyncSuccess<void>>());
+    expect(isar.deviceDatas.count(), 2);
+  });
+
+  test('changing the requested range cannot export a different download',
+      () async {
+    final export = deviceDataDownloadProvider('slim');
+    final sub = container.listen(export, (_, next) {});
+    addTearDown(sub.close);
+    container.read(graphDurationProvider.notifier).setDuration(range(1, 2));
+    final download = container.read(export.notifier).downloadDeviceData();
+    final history = container.read(provider.notifier);
+    history.requestForRange(range(3, 4));
+    history.receiveHistoryPointer(1);
+    history.receiveHistoryPage(readings(2, 3), pageNumber: 1);
+    await download;
+    expect(container.read(export), isA<AsyncFailure>());
+    expect(container.read(provider), isA<AsyncSuccess>());
+  });
+
   test('Screen continues using legacy dates without creating Slim coverage',
       () {
     container.dispose();
     container = createContainer(model: DeviceModel.airspotScreen);
     final sync = container.read(provider.notifier);
-    sync.request(range(2, 3));
-    sync.handleHistoricalDataResponse(1);
-    sync.handleHistoricalDataResponse(readings(2, 3));
+    sync.requestForRange(range(2, 3));
+    sync.receiveHistoryPointer(1);
+    sync.receiveHistoryPage(readings(2, 3));
     expect(container.read(provider), isA<AsyncSuccess>());
     expect(isar.historyCoverages.count(), 0);
   });
