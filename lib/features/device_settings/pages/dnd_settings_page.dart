@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
@@ -65,8 +66,9 @@ class DndSettingsPage extends ConsumerWidget {
       title: Text('Do not disturb', style: _styles['title']),
       trailing: Switch(
         value: deviceSettings.dndEnabled,
-        onChanged: (value) =>
-            _updateDndSettings(ref, deviceSettings, enabled: value),
+        onChanged: (value) => context.saveDeviceSetting(ref
+            .read(deviceSettingsProvider(deviceId).notifier)
+            .setDnd(enabled: value)),
       ),
     );
   }
@@ -129,7 +131,6 @@ class DndSettingsPage extends ConsumerWidget {
         picker: instance,
         onTimeSelected: (time) => _updateTime(
           ref,
-          deviceSettings,
           time: time,
           isStartTime: isStartTime,
         ),
@@ -138,8 +139,7 @@ class DndSettingsPage extends ConsumerWidget {
   }
 
   void _updateTime(
-    WidgetRef ref,
-    DeviceSettings deviceSettings, {
+    WidgetRef ref, {
     required DateTime time,
     required bool isStartTime,
   }) {
@@ -148,27 +148,10 @@ class DndSettingsPage extends ConsumerWidget {
       minute: time.minute,
     );
 
-    ref.read(deviceSettingsProvider(deviceId).notifier).updateSettings(
-          deviceSettings.copyWith(
-            dndStartTime: isStartTime ? newTime : deviceSettings.dndStartTime,
-            dndEndTime: isStartTime ? deviceSettings.dndEndTime : newTime,
-          ),
-        );
-  }
-
-  void _updateDndSettings(
-    WidgetRef ref,
-    DeviceSettings deviceSettings, {
-    required bool enabled,
-  }) {
-    ref.read(deviceSettingsProvider(deviceId).notifier).updateSettings(
-          deviceSettings.copyWith(
-            dndEnabled: enabled,
-            dndStartTime: deviceSettings.dndStartTime ??
-                deviceSettings.defaultDndStartTime,
-            dndEndTime:
-                deviceSettings.dndEndTime ?? deviceSettings.defaultDndEndTime,
-          ),
-        );
+    ref.context.saveDeviceSetting(ref
+        .read(deviceSettingsProvider(deviceId).notifier)
+        .setDnd(
+            start: isStartTime ? newTime : null,
+            end: isStartTime ? null : newTime));
   }
 }

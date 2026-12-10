@@ -15,8 +15,11 @@ typedef Co2ZoneState = ({
 
 @riverpod
 class Co2ZoneSettings extends _$Co2ZoneSettings {
+  int _generation = 0;
+
   @override
   Co2ZoneState build(String deviceId) {
+    ref.onDispose(() => _generation++);
     final thresholds =
         deviceSettingsProvider(deviceId).select((s) => s.thresholds);
     ref.listen(thresholds, (_, next) {
@@ -53,23 +56,23 @@ class Co2ZoneSettings extends _$Co2ZoneSettings {
     if (draft.greenUpperLimit >= draft.yellowUpperLimit) {
       throw ArgumentError('Green limit must be below the upper limit');
     }
-    final lifetime = ref;
-    final link = lifetime.keepAlive();
+    final generation = _generation;
+    final link = ref.keepAlive();
     state = (saved: state.saved, draft: draft, saving: true);
     try {
-      final sent = await lifetime
+      final sent = await ref
           .read(bleDeviceCommunicationProvider(deviceId).notifier)
           .sendCommand(DeviceCmdUtils.setGraphThreshold(
               draft.greenUpperLimit, draft.yellowUpperLimit));
-      if (!lifetime.mounted || !sent) {
+      if (generation != _generation || !sent) {
         throw StateError('Bluetooth write did not complete');
       }
-      lifetime
+      ref
           .read(deviceSettingsProvider(deviceId).notifier)
           .updateSetting((s) => s.copyWith(thresholds: draft));
       state = (saved: draft, draft: draft, saving: true);
     } finally {
-      if (lifetime.mounted) {
+      if (generation == _generation) {
         state = (saved: state.saved, draft: state.draft, saving: false);
       }
       link.close();

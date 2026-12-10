@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
@@ -42,7 +43,8 @@ class _TimeSettingsPageState extends ConsumerState<TimeSettingsPage> {
     _selectedMinute = now.minute;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (ref.read(deviceSettingsProvider(widget.deviceId)).autoSyncTime) {
+      if (mounted &&
+          ref.read(deviceSettingsProvider(widget.deviceId)).autoSyncTime) {
         _syncTime();
       }
     });
@@ -55,15 +57,13 @@ class _TimeSettingsPageState extends ConsumerState<TimeSettingsPage> {
   }
 
   void _updateAutoSync(bool value) {
-    ref.read(deviceSettingsProvider(widget.deviceId).notifier).updateSettings(
-          ref.read(deviceSettingsProvider(widget.deviceId)).copyWith(
-                autoSyncTime: value,
-              ),
-        );
-
+    context.saveDeviceSetting(ref
+        .read(deviceSettingsProvider(widget.deviceId).notifier)
+        .setAutoSyncTime(value));
     if (!value) {
-      _selectedHour = DateTime.now().hour;
-      _selectedMinute = DateTime.now().minute;
+      final now = DateTime.now();
+      _selectedHour = now.hour;
+      _selectedMinute = now.minute;
     }
   }
 
@@ -78,8 +78,8 @@ class _TimeSettingsPageState extends ConsumerState<TimeSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final autoSyncTime =
-        ref.watch(deviceSettingsProvider(widget.deviceId)).autoSyncTime;
+    final autoSyncTime = ref.watch(
+        deviceSettingsProvider(widget.deviceId).select((s) => s.autoSyncTime));
     final bool is12Hour =
         LocalDateFormat.instance.systemTimeFormat.pattern!.contains('a');
 

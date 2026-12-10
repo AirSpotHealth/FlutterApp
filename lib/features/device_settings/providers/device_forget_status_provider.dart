@@ -1,4 +1,5 @@
 import 'package:airspothealth/core/services/device_repository.dart';
+import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'dart:async';
 import 'package:isar_plus/isar_plus.dart';
@@ -31,6 +32,7 @@ class DeviceForgetStatusNotifier extends _$DeviceForgetStatusNotifier {
     try {
       state = const AsyncLoading();
 
+      ref.invalidate(deviceSettingsProvider(arg));
       ref.invalidate(advancedAlarmSettingsProvider(arg));
       ref.invalidate(co2ZoneSettingsProvider(arg));
       await ref

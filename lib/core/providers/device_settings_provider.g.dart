@@ -60,7 +60,7 @@ final class DeviceSettingsNotifierProvider
 }
 
 String _$deviceSettingsNotifierHash() =>
-    r'7ad60225eb1976b6438cc100cfd28e0aa0bd0c5d';
+    r'3de204f6a3d7849872f9cf82c774e38e430bc921';
 
 final class DeviceSettingsNotifierFamily extends $Family
     with

@@ -117,7 +117,6 @@ void main() {
     actions.edit(greenUpperLimit: 900);
     final abandoned = actions.save();
     container.invalidate(editor);
-    await container.pump();
     db.write((isar) => isar.deviceSettings.delete(id));
     lateWrite.complete(true);
     await expectLater(abandoned, throwsStateError);

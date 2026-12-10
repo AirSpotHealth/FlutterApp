@@ -58,7 +58,7 @@ final class Co2ZoneSettingsProvider
   }
 }
 
-String _$co2ZoneSettingsHash() => r'278865efce90b63b500f35654392c806fe59e4ce';
+String _$co2ZoneSettingsHash() => r'65cc3961d9ef10f4491c22d6dae938ca68863ebb';
 
 final class Co2ZoneSettingsFamily extends $Family
     with

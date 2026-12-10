@@ -39,7 +39,6 @@ import 'package:airspothealth/features/device_settings/widgets/restart_device_ac
 import 'package:airspothealth/features/device_settings/widgets/sensor_error_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/slim_diagnostics_export.dart';
-import 'package:airspothealth/features/device_settings/widgets/vibrate_setting_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -59,8 +58,10 @@ class _DeviceSettingsPageState extends ConsumerState<DeviceSettingsPage> {
     super.initState();
     // Invalidate settings on first frame if opened from expired link
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final from = GoRouterState.of(context).uri.queryParameters['from'];
-      if (from == 'expired') {
+      if (from == 'expired' &&
+          ref.read(savedDeviceProvider(widget.deviceId)) != null) {
         // Remove only this device's Live Activity (not all devices)
         LiveActivityService()
             .removeDeviceLiveActivity(widget.deviceId)
@@ -68,11 +69,7 @@ class _DeviceSettingsPageState extends ConsumerState<DeviceSettingsPage> {
         // toggle live activity setting to false
         ref
             .read(deviceSettingsProvider(widget.deviceId).notifier)
-            .updateSettings(ref
-                .read(deviceSettingsProvider(widget.deviceId))
-                .copyWith(showLiveActivity: false));
-
-        ref.invalidate(deviceSettingsProvider(widget.deviceId));
+            .updateSetting((s) => s.copyWith(showLiveActivity: false));
       }
     });
   }
@@ -135,15 +132,16 @@ class _DeviceSettingsPageState extends ConsumerState<DeviceSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final BleDevice? device = ref.read(bleDeviceProvider(widget.deviceId));
+    final BleDevice? device = ref.watch(savedDeviceProvider(widget.deviceId));
 
     final bool devMode = ref.watch(devModeProvider);
 
     if (device == null) {
-      ref.context.showSnackBar(
-          'This device is no longer saved. Add it again to open its settings.');
-      context.pop();
-      return const SizedBox();
+      return Scaffold(
+          appBar: AppBar(title: const Text('Settings')),
+          body: const Center(
+              child: Text(
+                  'This device is no longer saved. Add it again to open its settings.')));
     }
 
     final capabilities = DeviceCapabilities.fromModel(
@@ -172,9 +170,11 @@ class _DeviceSettingsPageState extends ConsumerState<DeviceSettingsPage> {
           SlimSettlingCard(deviceId: widget.deviceId, showInactive: false),
           CloudSyncSettingWidget(deviceId: widget.deviceId),
           if (capabilities.hasAlarm())
-            AlarmSettingWidget(deviceId: widget.deviceId),
+            AlarmSettingWidget(
+                deviceId: widget.deviceId, output: AlarmOutput.sound),
           if (capabilities.hasVibration())
-            VibrateSettingWidget(deviceId: widget.deviceId),
+            AlarmSettingWidget(
+                deviceId: widget.deviceId, output: AlarmOutput.vibration),
           AutoConnectSettingWidget(deviceId: widget.deviceId),
           LiveActivitySettingWidget(deviceId: widget.deviceId),
           if (capabilities.supportsTimeSettings()) _buildTimeSettingWidget(ref),
@@ -182,7 +182,6 @@ class _DeviceSettingsPageState extends ConsumerState<DeviceSettingsPage> {
           ..._buildSettingsList(ref, capabilities),
           if (capabilities.supportsManualFlightMode())
             FlightModeWidget(deviceId: widget.deviceId),
-          // DeviceDataDownloadSettingWidget(deviceId: deviceId),
           DisconnectDeviceWidget(device: device),
           ForgetDeviceWidget(deviceId: widget.deviceId),
           RestartDeviceWidget(deviceId: widget.deviceId),

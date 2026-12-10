@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import '../widgets/slim_measurement_icon.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
@@ -18,8 +19,11 @@ class PowerModeSettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final DeviceSettings deviceSettings =
-        ref.watch(deviceSettingsProvider(deviceId));
+    final settings = deviceSettingsProvider(deviceId);
+    final powerMode = ref.watch(settings.select((s) => s.powerMode));
+    void select(PowerMode mode) {
+      context.saveDeviceSetting(ref.read(settings.notifier).setPowerMode(mode));
+    }
 
     final device = ref.watch(bleDeviceProvider(deviceId));
     final isSlim = device.deviceModel == DeviceModel.airspotSlim;
@@ -50,72 +54,66 @@ class PowerModeSettingsPage extends ConsumerWidget {
             SlimMeasurementModeChoices(
               firmwareVersion: device.firmwareVersion,
               enabled: nativeModes,
-              selectedMode: nativeModes ? deviceSettings.powerMode : null,
-              onChanged: (mode) => _updatePowerMode(
-                  ref, deviceSettings.copyWith(powerMode: mode)),
+              selectedMode: nativeModes ? powerMode : null,
+              onChanged: select,
             )
           else
-            Column(
-              children: [
-                _PowerModeCard(
-                  asset: Assets.powerModeOnDemand,
-                  title: 'Now',
-                  updateRate: 'Manual update only',
-                  batteryLife: '~14 days with 100 measurements per day',
-                  isSelected: deviceSettings.powerMode == PowerMode.onDemand,
-                  onTap: () => _updatePowerMode(
-                    ref,
-                    deviceSettings.copyWith(powerMode: PowerMode.onDemand),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _PowerModeCard(
-                  asset: Assets.powerMode3min,
-                  title: '3 min',
-                  updateRate: 'Updates every 3 minutes',
-                  batteryLife: '~10 days on full charge',
-                  isSelected: deviceSettings.powerMode == PowerMode.low,
-                  onTap: () => _updatePowerMode(
-                    ref,
-                    deviceSettings.copyWith(powerMode: PowerMode.low),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _PowerModeCard(
-                  asset: Assets.powerMode1min,
-                  title: '1 min',
-                  updateRate: 'Updates every minute',
-                  batteryLife: '~6 days on full charge',
-                  isSelected: deviceSettings.powerMode == PowerMode.medium,
-                  onTap: () => _updatePowerMode(
-                    ref,
-                    deviceSettings.copyWith(powerMode: PowerMode.medium),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _PowerModeCard(
-                  asset: Assets.powerMode5sec,
-                  title: '5 sec',
-                  updateRate: 'Updates every 5 seconds',
-                  batteryLife: '~12 hours on full charge',
-                  isSelected: deviceSettings.powerMode == PowerMode.high,
-                  onTap: () => _updatePowerMode(
-                    ref,
-                    deviceSettings.copyWith(powerMode: PowerMode.high),
-                  ),
-                ),
-              ],
-            ),
+            _ScreenReadingRates(selected: powerMode, onChanged: select),
         ],
       ),
     );
   }
+}
 
-  void _updatePowerMode(WidgetRef ref, DeviceSettings deviceSettings) {
-    return ref
-        .read(deviceSettingsProvider(deviceId).notifier)
-        .updateSettings(deviceSettings);
-  }
+class _ScreenReadingRates extends StatelessWidget {
+  const _ScreenReadingRates({required this.selected, required this.onChanged});
+  final PowerMode selected;
+  final ValueChanged<PowerMode> onChanged;
+
+  static const choices = [
+    (
+      PowerMode.onDemand,
+      Assets.powerModeOnDemand,
+      'Now',
+      'Manual update only',
+      '~14 days with 100 measurements per day'
+    ),
+    (
+      PowerMode.low,
+      Assets.powerMode3min,
+      '3 min',
+      'Updates every 3 minutes',
+      '~10 days on full charge'
+    ),
+    (
+      PowerMode.medium,
+      Assets.powerMode1min,
+      '1 min',
+      'Updates every minute',
+      '~6 days on full charge'
+    ),
+    (
+      PowerMode.high,
+      Assets.powerMode5sec,
+      '5 sec',
+      'Updates every 5 seconds',
+      '~12 hours on full charge'
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (final (mode, asset, title, rate, battery) in choices) ...[
+          if (mode != PowerMode.onDemand) const SizedBox(height: 12),
+          _PowerModeCard(
+              asset: asset,
+              title: title,
+              updateRate: rate,
+              batteryLife: battery,
+              isSelected: selected == mode,
+              onTap: () => onChanged(mode)),
+        ],
+      ]);
 }
 
 /// Slim presents acquisition choices supported by its firmware. Older firmware cannot

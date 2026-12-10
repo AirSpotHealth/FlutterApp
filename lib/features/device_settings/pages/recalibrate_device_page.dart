@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'package:airspothealth/features/device_settings/models/slim_settling_state.dart';
 import 'package:airspothealth/features/device_settings/widgets/slim_settling_card.dart';
 import 'package:airspothealth/core/models/device_model.dart';
@@ -56,8 +57,6 @@ class RecalibrateDevicePage extends ConsumerWidget {
             ?.deviceModel ==
         DeviceModel.airspotSlim;
 
-    debugPrint("CALIB TARGET: ${deviceSettings.recalibrationTarget}");
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -98,10 +97,9 @@ class RecalibrateDevicePage extends ConsumerWidget {
             onChanged: calibrationStatus.isInProgress
                 ? null
                 : (value) {
-                    ref
+                    ref.context.saveDeviceSetting(ref
                         .read(deviceSettingsProvider(deviceId).notifier)
-                        .updateSettings(
-                            deviceSettings.copyWith(autoCalibration: value));
+                        .setAutoCalibration(value));
                   },
           ),
           const SizedBox(height: 4),

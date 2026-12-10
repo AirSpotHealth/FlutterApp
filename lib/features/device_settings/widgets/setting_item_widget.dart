@@ -7,12 +7,12 @@ class SettingItemWidget extends StatelessWidget {
   const SettingItemWidget({
     super.key,
     required this.item,
-    required this.onTap,
+    this.onTap,
   });
 
   final SettingItem item;
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

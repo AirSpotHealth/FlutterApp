@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/button.dart';
@@ -20,10 +21,10 @@ class CalibrationTargetWidget extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<CalibrationTargetWidget> createState() =>
-      _CalibrationCorrectionWidgetState();
+      _CalibrationTargetWidgetState();
 }
 
-class _CalibrationCorrectionWidgetState
+class _CalibrationTargetWidgetState
     extends ConsumerState<CalibrationTargetWidget> {
   late final TextEditingController calibrationValueController =
       TextEditingController()..text = widget.calibrationTarget.toString();
@@ -43,12 +44,11 @@ class _CalibrationCorrectionWidgetState
     if (validationError != null) return;
 
     final int calibrationValue = int.parse(value);
-    ref.read(deviceSettingsProvider(widget.deviceId).notifier).updateSetting(
-          (settings) =>
-              settings.copyWith(recalibrationTarget: calibrationValue),
-          sendCommands: true,
-        );
-    context.showSnackBar('Calibration target updated to $calibrationValue');
+    context.saveDeviceSetting(
+        ref
+            .read(deviceSettingsProvider(widget.deviceId).notifier)
+            .setCalibrationTarget(calibrationValue),
+        success: 'Calibration target updated to $calibrationValue');
   }
 
   String? _validateInput(String? value) {
@@ -56,15 +56,16 @@ class _CalibrationCorrectionWidgetState
       return 'Please enter a calibration target';
     }
 
-    if (int.tryParse(value) == null) {
+    final target = int.tryParse(value);
+    if (target == null) {
       return 'Please enter a valid number';
     }
 
-    if (int.parse(value) < (widget.nativeFrc ? 0 : 1)) {
+    if (target < (widget.nativeFrc ? 0 : 1)) {
       return 'Please enter a positive number greater than 0';
     }
 
-    if (int.parse(value) > (widget.nativeFrc ? 32000 : 1000)) {
+    if (target > (widget.nativeFrc ? 32000 : 1000)) {
       return widget.nativeFrc
           ? 'Enter a reference from 0 to 32000 ppm'
           : 'Please enter a number no greater than 1000';
