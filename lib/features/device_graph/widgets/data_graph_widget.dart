@@ -209,16 +209,15 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
       return Constants.noChartDataString;
     }
 
-    final seriesData = _generateSeriesData(currentDataList);
-
-    // Calculate rebreathed data and max percentage (always calculated for tooltips)
-    double maxRebreathePercentage = 4; // Default minimum range
-    final rebreatheData = seriesData.map((data) {
-      final co2Value = data[1] as num;
-      final percentage = DataGraphWidget.calculateRebreathePercentage(co2Value);
+    final seriesData = <List<num>>[];
+    double maxRebreathePercentage = 4;
+    for (final reading in currentDataList) {
+      final ppm = reading.value.clamp(0, 5000);
+      final percentage = DataGraphWidget.calculateRebreathePercentage(ppm);
+      seriesData
+          .add([reading.dateTime.millisecondsSinceEpoch, ppm, percentage]);
       maxRebreathePercentage = math.max(maxRebreathePercentage, percentage);
-      return [data[0], percentage];
-    }).toList();
+    }
 
     // Round up to the next multiple of 2 for clean intervals
     maxRebreathePercentage = (maxRebreathePercentage / 2).ceil() * 2;
@@ -304,28 +303,17 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
         return null;
       }
       
-      // First pass: find CO2 value
       for (var i = 0; i < params.length; i++) {
         var param = params[i];
-        if (param.seriesName === 'CO₂') {
-          co2Value = param.value[1];
-          dataContent += 'CO₂: ' + param.value[1] + ' ppm<br/>';
-          break;
-        }
+        if (param.seriesName !== 'CO₂') continue;
+        co2Value = param.value[1];
+        var oneInX = co2Value ? calculateOneInXBreaths(co2Value) : null;
+        dataContent = 'CO₂: ' + co2Value + ' ppm<br/>'
+          + 'Rebreathed: ' + param.value[2].toFixed(1) + '%';
+        if (oneInX && oneInX > 0) dataContent += '<br/>1 in ' + oneInX + ' breaths';
+        break;
       }
-      
-      // Second pass: handle other series
-      for (var i = 0; i < params.length; i++) {
-        var param = params[i];
-        if (param.seriesName === 'Rebreathed Air' && param.value[1] != null) {
-          var oneInX = co2Value ? calculateOneInXBreaths(co2Value) : null;
-          dataContent += 'Rebreathed: ' + param.value[1].toFixed(1) + '%';
-          if (oneInX && oneInX > 0) {
-            dataContent += '<br/>1 in ' + oneInX + ' breaths';
-          }
-        }
-      }
-      
+
       // Add map handoff icon to the right side
       var mapIconHtml = '';
       if (co2Value != null) {
@@ -522,6 +510,8 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
     {
       name: 'CO₂',
     type: ${settings.showAreaFill ? "'bar'" : "'line'"},
+    dimensions: ['time', 'ppm', 'rebreathed'],
+    encode: {x: 0, y: 1},
     data: ${jsonEncode(seriesData)},
     ${settings.showAreaFill ? '''
     barWidth: 2,
@@ -555,18 +545,6 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
         ]
       }
     ''' : 'null'}
-    },
-    {
-      name: 'Rebreathed Air',
-      type: 'line',
-      yAxisIndex: 1,
-      data: ${jsonEncode(rebreatheData)},
-      showSymbol: false,
-      lineStyle: {
-        type: 'dashed',
-        color: '#666',
-        width: 0
-      }
     },
     {
       name: '< $greenThreshold',
@@ -616,17 +594,6 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
   }
 }
 ''';
-  }
-
-  List<List<dynamic>> _generateSeriesData(List<DeviceData> currentDataList) {
-    final dataList = currentDataList
-        .map((data) => [
-              data.dateTime.toLocal().toIso8601String(),
-              data.value.toInt().clamp(0, 5000)
-            ])
-        .toList();
-
-    return dataList;
   }
 
   // Generate fake data for the previous and after 4 hours of the current data with value null
