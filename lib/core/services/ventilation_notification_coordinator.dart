@@ -15,7 +15,7 @@ import 'package:airspothealth/core/services/ventilation_event_engine.dart';
 import 'package:airspothealth/core/services/vibration_pattern_service.dart';
 import 'package:airspothealth/features/notification_settings/widgets/guidance_sheet.dart';
 import 'package:airspothealth/features/notification_settings/widgets/taken_action_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
 

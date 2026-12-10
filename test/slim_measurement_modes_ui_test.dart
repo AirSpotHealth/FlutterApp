@@ -1,6 +1,6 @@
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/features/device_settings/pages/power_mode_settings_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

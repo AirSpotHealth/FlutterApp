@@ -4,7 +4,7 @@ import 'package:airspothealth/features/device_settings/models/remote_version.dar
 import 'package:airspothealth/features/device_settings/providers/dfu_update_provider.dart';
 import 'package:airspothealth/features/device_settings/service/slim_dfu_service.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_firmware_update_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

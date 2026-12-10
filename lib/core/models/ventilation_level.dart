@@ -1,5 +1,5 @@
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 /// Deterioration levels of a ventilation event, lowest to highest.

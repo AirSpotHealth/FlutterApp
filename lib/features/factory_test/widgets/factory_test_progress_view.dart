@@ -1,5 +1,5 @@
 import 'package:airspothealth/features/factory_test/models/factory_test_models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FactoryTestProgressView extends StatelessWidget {
   final DeviceFactoryTestPhase phase;

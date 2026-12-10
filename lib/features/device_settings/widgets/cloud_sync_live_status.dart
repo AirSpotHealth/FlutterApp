@@ -1,5 +1,5 @@
 import 'package:airspothealth/features/device_settings/providers/cloud_sync_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CloudSyncLiveStatus extends StatelessWidget {
   const CloudSyncLiveStatus({

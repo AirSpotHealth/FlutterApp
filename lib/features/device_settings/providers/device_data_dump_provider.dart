@@ -3,7 +3,7 @@ import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/service/data_dump_builder.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final deviceDataDumpProvider = NotifierProvider.family<_DeviceDataDumpNotifier,

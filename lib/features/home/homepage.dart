@@ -9,7 +9,7 @@ import 'package:airspothealth/features/add_device/providers/ble_search_results_p
 import 'package:airspothealth/features/app_setup/providers/app_version_provider.dart';
 import 'package:airspothealth/features/home/widgets/app_update_banner.dart';
 import 'package:airspothealth/features/home/widgets/menu_item_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

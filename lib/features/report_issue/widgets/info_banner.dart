@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// An informational banner with an icon and message.
 class InfoBanner extends StatelessWidget {

@@ -2,7 +2,7 @@ import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/device_settings/models/native_asc_state.dart';
 import 'package:airspothealth/features/device_settings/providers/native_asc_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/native_asc_setting_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

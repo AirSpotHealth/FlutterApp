@@ -1,6 +1,6 @@
 import 'package:airspothealth/features/device_settings/widgets/co2_ppm_range_picker_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_settings_name_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SlimLedSettingsPage extends StatelessWidget {
   const SlimLedSettingsPage({required this.deviceId, super.key});

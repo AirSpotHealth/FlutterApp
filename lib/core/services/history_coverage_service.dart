@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:airspothealth/core/models/history_coverage.dart';
 import 'package:airspothealth/core/providers/isar_service_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
 

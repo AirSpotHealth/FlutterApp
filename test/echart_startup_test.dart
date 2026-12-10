@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:airspothealth/core/widgets/airspot_chart/echart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 // The WebView plugin's platform interface is used only to exercise its callbacks.
 // ignore: depend_on_referenced_packages

@@ -6,7 +6,7 @@ import 'package:airspothealth/features/factory_test/providers/factory_test_provi
 import 'package:airspothealth/features/factory_test/widgets/automatic_tests_tab.dart';
 import 'package:airspothealth/features/factory_test/widgets/manual_tests_tab.dart';
 import 'package:airspothealth/features/factory_test/widgets/submit_results_tab.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeviceFactoryTestPage extends ConsumerStatefulWidget {

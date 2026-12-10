@@ -7,7 +7,7 @@ import 'package:airspothealth/features/device_graph/providers/device_historical_
 import 'package:airspothealth/features/device_graph/providers/graph_range_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/graph_view_mode_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/zone_analysis_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 

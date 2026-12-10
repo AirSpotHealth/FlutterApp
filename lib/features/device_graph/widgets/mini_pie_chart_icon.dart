@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:airspothealth/features/device_graph/models/zone_analysis_data.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A mini pie chart icon that shows actual zone data proportions
 /// Used in the view mode toggle button to represent current data

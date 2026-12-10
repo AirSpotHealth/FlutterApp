@@ -2,7 +2,7 @@ import 'package:airspothealth/core/models/device_capabilities.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/services/isar_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:isar_plus/isar_plus.dart';
 
 part 'ble_device.g.dart';

@@ -1,7 +1,7 @@
 // Extension file for managing the extensions of the app
 
 import 'package:airspothealth/core/utils/local_date_format.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';

@@ -5,7 +5,7 @@ import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/local_date_format.dart';
 import 'package:airspothealth/features/notification_settings/widgets/notification_settings_widgets.dart';
 import 'package:airspothealth/features/notification_settings/widgets/taken_action_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// "View result": start, peak, current value, elapsed time, recorded action

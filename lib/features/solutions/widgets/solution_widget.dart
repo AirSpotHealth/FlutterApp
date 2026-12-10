@@ -1,6 +1,6 @@
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/home/models/menu_item.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SolutionWidget extends StatelessWidget {
   const SolutionWidget({required this.item, super.key});

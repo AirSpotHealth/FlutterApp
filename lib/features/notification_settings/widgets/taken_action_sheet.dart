@@ -2,7 +2,7 @@ import 'package:airspothealth/core/models/ventilation_level.dart';
 import 'package:airspothealth/core/services/ventilation_notification_coordinator.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/widgets/app_bottomsheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// "What did you do?" single-choice sheet shown after "I've taken action".

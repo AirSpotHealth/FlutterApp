@@ -5,7 +5,7 @@ import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/button.dart';
 import 'package:airspothealth/features/advanced_alarm_settings/providers/advanced_alarm_settings_provider.dart';
 import 'package:airspothealth/features/advanced_alarm_settings/widgets/alarm_level_row.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AdvancedAlarmSettingsPage extends ConsumerStatefulWidget {

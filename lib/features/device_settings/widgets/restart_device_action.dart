@@ -4,7 +4,7 @@ import 'package:airspothealth/core/widgets/button.dart';
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// UI for a device reboot request. A successful write is not reboot confirmation.
 class RestartDeviceAction extends StatefulWidget {

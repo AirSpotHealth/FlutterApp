@@ -1,6 +1,6 @@
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Circular icon that visually distinguishes AirSpot device models.
 /// Screen → monitor icon, Slim → sensors icon.
