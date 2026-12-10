@@ -217,10 +217,9 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
     _checkIfLogData(data, DateTime.now());
 
     final BleDevice device = ref.read(bleDeviceProvider(deviceId));
-    final dynamic co2Data =
-        BleDataService.parseResponseCommand(ref, device, data);
+    final co2Data = BleDataService.parseResponseCommand(ref, device, data);
 
-    if (co2Data is DeviceData) {
+    if (co2Data != null) {
       // Check if this is a sensor error (CO2 = 0xFFFF)
       if (co2Data.type == DeviceDataType.sensorError.index) {
         debugPrint('Sensor error detected for device: $deviceId');

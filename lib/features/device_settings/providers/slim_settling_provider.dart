@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:airspothealth/core/services/ble_communicator_service.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
@@ -9,10 +8,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'slim_settling_provider.g.dart';
 
-@Riverpod(name: 'slimSettlingProvider', keepAlive: true)
+@Riverpod(name: 'slimSettlingProvider')
 class SlimSettlingNotifier extends _$SlimSettlingNotifier {
   Timer? _poll, _timeout;
-  StreamSubscription<List<int>>? _subscription;
   int _epoch = 0;
   bool _pending = false;
   @override
@@ -20,13 +18,11 @@ class SlimSettlingNotifier extends _$SlimSettlingNotifier {
     final epoch = ++_epoch;
     _poll?.cancel();
     _timeout?.cancel();
-    _subscription?.cancel();
     _pending = false;
     ref.onDispose(() {
       ++_epoch;
       _poll?.cancel();
       _timeout?.cancel();
-      _subscription?.cancel();
     });
     final connected = ref.watch(bleDeviceConnectionProvider(deviceId)) ==
         BluetoothBondState.bonded;
@@ -36,24 +32,6 @@ class SlimSettlingNotifier extends _$SlimSettlingNotifier {
           'Connect to a Slim running firmware 0.19.0 or later to check settling progress.',
           StackTrace.current);
     }
-    _subscription = BleCommunicatorService.instance
-        .communicator(deviceId)
-        .dataStream
-        .listen((frame) {
-      if (epoch != _epoch || frame.length < 3 || frame[2] != 0x3c) return;
-      _timeout?.cancel();
-      _pending = false;
-      try {
-        state = AsyncData(SlimSettlingState.fromFrame(frame));
-      } catch (e, st) {
-        state = AsyncError(e, st);
-      }
-    }, onError: (Object e, StackTrace st) {
-      if (epoch == _epoch) {
-        _pending = false;
-        state = AsyncError(e, st);
-      }
-    });
     Future.microtask(() {
       if (epoch == _epoch) refresh();
     });
@@ -61,6 +39,16 @@ class SlimSettlingNotifier extends _$SlimSettlingNotifier {
       if (epoch == _epoch && !_pending) refresh();
     });
     return const AsyncLoading();
+  }
+
+  void receive(List<int> frame) {
+    _timeout?.cancel();
+    _pending = false;
+    try {
+      state = AsyncData(SlimSettlingState.fromFrame(frame));
+    } catch (e, st) {
+      state = AsyncError(e, st);
+    }
   }
 
   Future<void> refresh() => _send(SlimSettlingState.request());

@@ -20,7 +20,7 @@ final class SlimSettlingNotifierProvider extends $NotifierProvider<
       : super(
           retry: null,
           name: r'slimSettlingProvider',
-          isAutoDispose: false,
+          isAutoDispose: true,
           dependencies: null,
           $allTransitiveDependencies: null,
         );
@@ -60,7 +60,7 @@ final class SlimSettlingNotifierProvider extends $NotifierProvider<
 }
 
 String _$slimSettlingNotifierHash() =>
-    r'025b2ac86bd134889e324fc7501e1697b7f2d71f';
+    r'30ba77343ac9d15a0b9f9bf799de2bea53afab7d';
 
 final class SlimSettlingNotifierFamily extends $Family
     with
@@ -76,7 +76,7 @@ final class SlimSettlingNotifierFamily extends $Family
           name: r'slimSettlingProvider',
           dependencies: null,
           $allTransitiveDependencies: null,
-          isAutoDispose: false,
+          isAutoDispose: true,
         );
 
   SlimSettlingNotifierProvider call(

@@ -1,3 +1,5 @@
+import 'package:airspothealth/features/device_settings/providers/initial_settling_provider.dart';
+import 'package:airspothealth/features/device_settings/providers/slim_settling_provider.dart';
 import 'package:airspothealth/core/protocol/live_reading.dart';
 import 'dart:io';
 import 'package:airspothealth/core/services/notification_service.dart';
@@ -56,7 +58,7 @@ class BleDataService {
   static const int timestampFrom2000 = 946684800; // 2000-01-01 00:00:00 UTC
 
   /// Parses the response command based on device ID and data
-  static dynamic parseResponseCommand(
+  static DeviceData? parseResponseCommand(
     Ref ref,
     BleDevice bleDevice,
     List<int> data,
@@ -77,52 +79,27 @@ class BleDataService {
       }
       return null;
     }
-    // Extension responses (including 0x3C settling and 0x3D reset ACKs)
-    // are consumed by their own dataStream subscribers. Unknown commands must
-    // not crash this shared notification listener or prevent subsequent data.
+    if (data[2] == 0x3c && bleDevice.deviceModel == DeviceModel.airspotSlim) {
+      final provider = slimSettlingProvider(bleDevice.deviceId);
+      if (ref.read(provider.exists)) ref.read(provider.notifier).receive(data);
+      return null;
+    }
+    if (data[2] == 0x3e && bleDevice.deviceModel == DeviceModel.airspotSlim) {
+      final provider = initialSettlingProvider(bleDevice.deviceId);
+      if (ref.read(provider.exists)) ref.read(provider.notifier).receive(data);
+      return null;
+    }
+    // Exclusive operations can receive additional extension replies directly.
     final responseCommand = ResponseCommand.tryFromValue(data[2]);
     if (responseCommand == null) return null;
     final parser = ResponseCommandParser(bleDevice);
     final deviceId = bleDevice.deviceId;
 
-    final responseParsers = {
-      ResponseCommand.co2Value: parser.parseCo2Value,
-      ResponseCommand.setAlarmResult: parser.parseAlarm,
-      ResponseCommand.setVibrationResult: parser.parseVibration,
-      ResponseCommand.setTimeResult: parser.parseSetTimeResult,
-      ResponseCommand.setPowerMode: parser.parseSetPowermodeResult,
-      ResponseCommand.disconnectResult: parser.parseDisconnect,
-      ResponseCommand.setCoo2Ppm: parser.parseSetCo2Ppm,
-      ResponseCommand.initialData: parser.parseInitialData,
-      ResponseCommand.getAlias: parser.parseAlias,
-      ResponseCommand.setAliasResult: parser.parseSetAlias,
-      ResponseCommand.getCo2History: parser.parseGetCo2History,
-      ResponseCommand.calibrateSensors: parser.parseCalibrateSensors,
-      ResponseCommand.setContinuosDisplayResult:
-          parser.parseSetContinuosDisplay,
-      ResponseCommand.firmwareVersion: parser.parseFirmwareVersion,
-      ResponseCommand.recalibrationTime: parser.parseRecalibrationTime,
-      ResponseCommand.recalibrationConfirm: parser.parseRecalibrationConfirm,
-      ResponseCommand.locateMyAirspot: parser.parseLocateMyAirspot,
-      ResponseCommand.dataEraseDone: parser.parseEraseDataDone,
-      ResponseCommand.batteryLevel: parser.parseBatteryLevel,
-      ResponseCommand.lowBatteryLockout: parser.parseLowBatteryLockout,
-      ResponseCommand.dndMode: (_) => null,
-      ResponseCommand.populateFakeData: (_) => null,
-      ResponseCommand.resetSensorResult: (_) => parser.parseOneByte(data, 4),
-      ResponseCommand.ascData: parser.parseAscData,
-      ResponseCommand.getMemoryDump: parser.parseMemoryDump,
-      ResponseCommand.ascDayCount: (_) => parser.parseOneByte(data, 4),
-      ResponseCommand.getDeviceVariant: (_) => parser.parseOneByte(data, 4),
-      ResponseCommand.getSensorDetails: parser.parseSensorDetails,
-    };
-
-    final dynamic value = responseParsers[responseCommand]?.call(data);
-
     switch (responseCommand) {
       case ResponseCommand.co2Value:
-        return value as DeviceData;
+        return parser.parseCo2Value(data);
       case ResponseCommand.recalibrationTime:
+        final value = parser.parseRecalibrationTime(data);
         ref
             .read(recalibrationTimeProvider(deviceId).notifier)
             .setRecalibrationTime(value);
@@ -144,6 +121,7 @@ class BleDataService {
         }
         break;
       case ResponseCommand.calibrateSensors:
+        final value = parser.parseCalibrateSensors(data);
         if (parser.isCalibrationFailure(data)) {
           ref
               .read(recalibrationTimeProvider(deviceId).notifier)
@@ -167,6 +145,7 @@ class BleDataService {
         }
         break;
       case ResponseCommand.recalibrationConfirm:
+        final value = parser.parseRecalibrationConfirm(data);
         if (value != null) {
           ref
               .read(recalibrationTimeProvider(deviceId).notifier)
@@ -179,14 +158,17 @@ class BleDataService {
         }
         break;
       case ResponseCommand.firmwareVersion:
+        parser.parseFirmwareVersion(data);
         ref.read(bleSavedDevicesProvider.notifier).reloadDevices();
         ref.invalidate(bleDeviceProvider(deviceId));
         ref.invalidate(bleDeviceVersionProvider(deviceId));
         break;
       case ResponseCommand.initialData:
+        parser.parseInitialData(data);
         ref.invalidate(deviceSettingsProvider(deviceId));
         break;
       case ResponseCommand.getAlias:
+        parser.parseAlias(data);
         ref.invalidate(bleSavedDevicesProvider);
         // Update widget device list with the new alias
         WidgetService().refreshDeviceList();
@@ -203,7 +185,7 @@ class BleDataService {
         ref.read(deviceDataEraseProvider(deviceId).notifier).setSuccess();
         break;
       case ResponseCommand.batteryLevel:
-        final battery = value as BatteryState;
+        final battery = parser.parseBatteryLevel(data);
         final previous = ref.read(deviceBatteryLevelProvider(deviceId));
         ref
             .read(deviceBatteryLevelProvider(deviceId).notifier)
@@ -227,15 +209,16 @@ class BleDataService {
         // banner instead of treating the disconnect as an error.
         ref
             .read(deviceBatteryLevelProvider(deviceId).notifier)
-            .updateBatteryLevel(value);
+            .updateBatteryLevel(parser.parseLowBatteryLockout(data));
         break;
       case ResponseCommand.getCo2History:
+        final value = parser.parseGetCo2History(data);
         // if value is true, then data is downloaded from device
         if (value is bool && value == true) {
           ref
               .read(deviceDataDownloadProvider(deviceId).notifier)
               .setDataDownloadedFromDevice();
-          return;
+          return null;
         }
 
         // else handle new data
@@ -261,36 +244,36 @@ class BleDataService {
       case ResponseCommand.getMemoryDump:
         ref
             .read(deviceDataDumpProvider(deviceId).notifier)
-            .addMemoryDump(value as String);
+            .addMemoryDump(parser.parseMemoryDump(data));
         break;
       case ResponseCommand.populateFakeData:
         ref
             .read(populateFakeDataProvider(deviceId).notifier)
             .populateFakeDataComplete();
       case ResponseCommand.resetSensorResult:
+        final value = parser.parseOneByte(data, 4);
         ref
             .read(deviceSensorResetProvider(deviceId).notifier)
             .setSensorResetDone(value);
         break;
       case ResponseCommand.ascData:
-        ref
-            .read(deviceASCDataProvider(deviceId).notifier)
-            .setAscData(value as AscData);
+        final value = parser.parseAscData(data);
+        ref.read(deviceASCDataProvider(deviceId).notifier).setAscData(value);
         break;
       case ResponseCommand.ascDayCount:
+        final value = parser.parseOneByte(data, 4);
         ref.read(deviceAscDayProvider(deviceId).notifier).setNextAscDate(value);
         break;
       case ResponseCommand.getDeviceVariant:
+        final value = parser.parseOneByte(data, 4);
         ref
             .read(deviceVariantProvider(deviceId).notifier)
             .setDeviceVariant(DeviceVariant.fromValue(value));
         break;
       case ResponseCommand.getSensorDetails:
-        if (value is DeviceSensorConfigData) {
-          ref
-              .read(sensorConfigurationProvider(deviceId).notifier)
-              .updateSensorConfigData(value);
-        }
+        ref
+            .read(sensorConfigurationProvider(deviceId).notifier)
+            .updateSensorConfigData(parser.parseSensorDetails(data));
         break;
       default:
         break;
@@ -842,15 +825,10 @@ class ResponseCommandParser {
         final updatedSettings =
             update(settings ?? DeviceSettings.empty(deviceId: deviceId));
 
-        debugPrint('UPDATED SETTINGS: ${updatedSettings.toJson()}');
-
         isar.deviceSettings.put(updatedSettings);
       });
     } catch (e) {
       debugPrint('Error updating device settings: $e');
-    } finally {
-      debugPrint(
-          'Device settings: ${isarService.read((isar) => isar.deviceSettings.where().findAll())}');
     }
   }
 
