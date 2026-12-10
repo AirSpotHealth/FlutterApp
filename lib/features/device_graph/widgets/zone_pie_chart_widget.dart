@@ -43,29 +43,9 @@ class ZonePieChartWidget extends ConsumerWidget {
       return _buildEmptyState(context);
     }
 
-    // Always use compact list view format
-    List<DailyZoneAnalysisData> dailyData;
-
-    if (zoneAnalysisResult.isMultiDay && zoneAnalysisResult.dailyData != null) {
-      dailyData = zoneAnalysisResult.dailyData!;
-    } else if (zoneAnalysisResult.aggregatedData != null) {
-      // Convert single day to list format with the date from duration
-      dailyData = [
-        DailyZoneAnalysisData(
-          date: duration.dateTimeRange.start,
-          zoneData: zoneAnalysisResult.aggregatedData!,
-        ),
-      ];
-    } else {
-      return _buildEmptyState(context);
-    }
-
-    // Sort by date descending (newest first)
-    dailyData.sort((a, b) => b.date.compareTo(a.date));
-
     return Padding(
       padding: const EdgeInsets.only(top: 54),
-      child: _buildCompactListView(ref, dailyData),
+      child: _buildCompactListView(ref, zoneAnalysisResult.dailyData),
     );
   }
 

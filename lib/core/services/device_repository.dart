@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/models/zone_percentages.dart';
 import 'package:isar_plus/isar_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -173,6 +174,31 @@ class DeviceRepository {
         .map((entry) => entry.value)
         .toList();
     return [...previous.reversed, reading.value];
+  }
+
+  Future<ZonePercentages> widgetZones(
+      DateTime day, DeviceThresholds thresholds) {
+    final id = deviceId;
+    final start = DateTime(day.year, day.month, day.day);
+    final end = DateTime(day.year, day.month, day.day + 1);
+    return storage.readAsync((isar) {
+      final readings = isar.deviceDatas
+          .where()
+          .deviceIdEqualTo(id)
+          .typeEqualTo(DeviceDataType.co2.index)
+          .dateTimeGreaterThanOrEqualTo(start)
+          .dateTimeLessThan(end)
+          .valueProperty()
+          .findAll();
+      final counts = ZoneCounts();
+      // The native widget includes each upper limit in the lower zone.
+      for (final value in readings) {
+        counts.add(value,
+            firstAmber: thresholds.greenUpperLimit + 1,
+            firstRed: thresholds.yellowUpperLimit + 1);
+      }
+      return counts.summary();
+    });
   }
 
   IsarQuery<DeviceData> historyQuery(DateTime start, DateTime end) =>

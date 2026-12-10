@@ -1,3 +1,5 @@
+import 'package:airspothealth/core/models/device_settings.dart';
+import 'package:airspothealth/core/models/device_data_type.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -30,6 +32,9 @@ class _CountedStorage implements IsarService {
   }
 
   @override
+  Future<T> readAsync<T>(T Function(Isar) query) => isar.readAsync(query);
+
+  @override
   void write(void Function(Isar) update) => isar.write(update);
 
   @override
@@ -38,6 +43,50 @@ class _CountedStorage implements IsarService {
 
 void main() {
   setUpAll(initializeHistoryTestDatabase);
+
+  test(
+      'home widget counts only the device and local day and keeps inclusive zone limits',
+      () async {
+    final dir = Directory.systemTemp.createTempSync('airspot-widget-zones-');
+    final db = Isar.open(
+        schemas: [DeviceDataSchema], directory: dir.path, inspector: false);
+    addTearDown(() {
+      db.close();
+      dir.deleteSync(recursive: true);
+    });
+    final repo = DeviceRepository(_CountedStorage(db), 'screen');
+    final day = DateTime(2026, 10, 4);
+    DeviceData reading(int hour, int value,
+            {String id = 'screen', DeviceDataType type = DeviceDataType.co2}) =>
+        DeviceData(
+            deviceId: id,
+            dateTime: DateTime(2026, 10, 4, hour),
+            value: value,
+            type: type.index);
+    repo.saveHistory([
+      reading(0, 800),
+      reading(2, 801),
+      reading(12, 1000),
+      reading(23, 1001),
+      reading(24, 1500),
+      reading(8, 1200, id: 'other'),
+      reading(9, 400, type: DeviceDataType.sampleHumidity)
+    ]);
+    final totals = await repo.widgetZones(day, const DeviceThresholds());
+    expect((
+      totals.totalDataPoints,
+      totals.greenPercentage,
+      totals.yellowPercentage,
+      totals.redPercentage
+    ), (
+      4,
+      25,
+      50,
+      25
+    ));
+    expect(
+        (totals.dominantZone, totals.dominantZonePercentage), ('yellow', 50));
+  });
 
   test('one seed query serves every live window until a history mutation', () {
     final dir = Directory.systemTemp.createTempSync('reading-window-');

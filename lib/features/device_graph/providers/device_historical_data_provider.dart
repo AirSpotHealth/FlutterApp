@@ -23,11 +23,12 @@ class DeviceHistoryDataRequest {
     if (other is! DeviceHistoryDataRequest) {
       return false;
     }
-    return deviceId == other.deviceId && duration == other.duration;
+    return deviceId == other.deviceId &&
+        duration.dateTimeRange == other.duration.dateTimeRange;
   }
 
   @override
-  int get hashCode => deviceId.hashCode ^ duration.hashCode;
+  int get hashCode => Object.hash(deviceId, duration.dateTimeRange);
 }
 
 @riverpod

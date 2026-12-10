@@ -6,56 +6,47 @@ import 'package:material_ui/material_ui.dart';
 class GraphLegends extends StatelessWidget {
   const GraphLegends({
     super.key,
-    required this.deviceSettings,
+    required this.thresholds,
   });
 
-  final DeviceSettings deviceSettings;
+  final DeviceThresholds thresholds;
 
   @override
   Widget build(BuildContext context) {
     final items = [
-      {
-        'color': AppColors.brandColorRed,
-        'label': '> ${deviceSettings.yellowUpperLimit}'
-      },
-      {
-        'color': AppColors.brandColorAmber,
-        'label':
-            '${deviceSettings.greenUpperLimit} - ${deviceSettings.yellowUpperLimit}'
-      },
-      {
-        'color': AppColors.brandColorGreen,
-        'label': '< ${deviceSettings.greenUpperLimit}'
-      },
+      (AppColors.brandColorRed, '> ${thresholds.yellowUpperLimit}'),
+      (
+        AppColors.brandColorAmber,
+        '${thresholds.greenUpperLimit} - ${thresholds.yellowUpperLimit}'
+      ),
+      (AppColors.brandColorGreen, '< ${thresholds.greenUpperLimit}'),
     ];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: items
-          .map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                children: [
-                  Container(
-                    width: 20,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: item['color'] as Color,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    margin: const EdgeInsets.only(right: 4),
+      children: [
+        for (final (color, label) in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                Container(
+                  width: 20,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                  const SizedBox(width: 4),
-                  Text(item['label'] as String,
-                      style: context.textTheme.labelSmall),
-                  const SizedBox(width: 8),
-                ],
-              ),
+                  margin: const EdgeInsets.only(right: 4),
+                ),
+                const SizedBox(width: 4),
+                Text(label, style: context.textTheme.labelSmall),
+                const SizedBox(width: 8),
+              ],
             ),
-          )
-          .toList(),
+          ),
+      ],
     );
   }
 }

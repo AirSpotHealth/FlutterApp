@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:airspothealth/features/device_graph/models/zone_analysis_data.dart';
+import 'package:airspothealth/core/models/zone_percentages.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A mini pie chart icon that shows actual zone data proportions
@@ -15,7 +15,7 @@ class MiniPieChartIcon extends StatelessWidget {
     this.strokeWidth = 1.0,
   });
 
-  final ZoneAnalysisData? zoneData;
+  final ZonePercentages? zoneData;
   final double size;
   final bool showBorder;
   final double strokeWidth;

@@ -42,7 +42,7 @@ final class GraphRangeNotifierProvider
 }
 
 String _$graphRangeNotifierHash() =>
-    r'3186caa2853b52102dd1cdce972aad4913a5ff87';
+    r'85eafe105a987ef76094032bd518a59bf81ad385';
 
 abstract class _$GraphRangeNotifier extends $Notifier<GraphDataDuration> {
   GraphDataDuration build();

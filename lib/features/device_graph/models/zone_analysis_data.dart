@@ -1,40 +1,12 @@
-class ZoneAnalysisData {
-  final int greenPercentage;
-  final int yellowPercentage;
-  final int redPercentage;
-  final String dominantZone;
-  final int totalDataPoints;
-
-  const ZoneAnalysisData({
-    required this.greenPercentage,
-    required this.yellowPercentage,
-    required this.redPercentage,
-    required this.dominantZone,
-    required this.totalDataPoints,
-  });
-
-  factory ZoneAnalysisData.empty() {
-    return const ZoneAnalysisData(
-      greenPercentage: 0,
-      yellowPercentage: 0,
-      redPercentage: 0,
-      dominantZone: 'none',
-      totalDataPoints: 0,
-    );
-  }
-
-  bool get hasData => totalDataPoints > 0;
-
-  @override
-  String toString() {
-    return 'ZoneAnalysisData(green: $greenPercentage%, yellow: $yellowPercentage%, red: $redPercentage%, dominant: $dominantZone, total: $totalDataPoints)';
-  }
-}
+import 'package:airspothealth/core/models/zone_percentages.dart';
+import 'package:airspothealth/core/models/device_data.dart';
+import 'package:airspothealth/core/models/device_data_type.dart';
+import 'package:airspothealth/core/models/device_settings.dart';
 
 /// Daily zone analysis data with date
 class DailyZoneAnalysisData {
   final DateTime date;
-  final ZoneAnalysisData zoneData;
+  final ZonePercentages zoneData;
 
   const DailyZoneAnalysisData({
     required this.date,
@@ -47,39 +19,47 @@ class DailyZoneAnalysisData {
   }
 }
 
-/// Contains either single-day or multi-day zone analysis
 class ZoneAnalysisResult {
-  final ZoneAnalysisData? aggregatedData;
-  final List<DailyZoneAnalysisData>? dailyData;
-  final bool isMultiDay;
+  const ZoneAnalysisResult._(this.aggregatedData, this.dailyData);
 
-  const ZoneAnalysisResult({
-    this.aggregatedData,
-    this.dailyData,
-    required this.isMultiDay,
-  });
+  final ZonePercentages aggregatedData;
+  final List<DailyZoneAnalysisData> dailyData;
+  bool get hasData => aggregatedData.hasData;
 
-  factory ZoneAnalysisResult.singleDay(ZoneAnalysisData data) {
-    return ZoneAnalysisResult(
-      aggregatedData: data,
-      isMultiDay: false,
-    );
+  /// History is already scoped to the selected device and interval by Isar.
+  factory ZoneAnalysisResult.fromReadings(
+      Iterable<DeviceData> readings, DeviceThresholds thresholds) {
+    final countsByDay = <DateTime, ZoneCounts>{};
+    int? startMicros;
+    var endMicros = 0;
+    late ZoneCounts counts;
+    for (final reading in readings) {
+      if (reading.type != DeviceDataType.co2.index) continue;
+      final instant = reading.dateTime.microsecondsSinceEpoch;
+      // Isar returns rows in time order. Reuse the day until its local midnight,
+      // while still accepting unordered imports and 23- or 25-hour days.
+      if (startMicros == null ||
+          instant < startMicros ||
+          instant >= endMicros) {
+        final local = reading.dateTime.toLocal();
+        final day = DateTime(local.year, local.month, local.day);
+        startMicros = day.microsecondsSinceEpoch;
+        endMicros =
+            DateTime(day.year, day.month, day.day + 1).microsecondsSinceEpoch;
+        counts = countsByDay.putIfAbsent(day, ZoneCounts.new);
+      }
+      counts.add(reading.value,
+          firstAmber: thresholds.greenUpperLimit,
+          firstRed: thresholds.yellowUpperLimit);
+    }
+    final total = ZoneCounts();
+    final days = countsByDay.keys.toList()..sort((a, b) => b.compareTo(a));
+    final daily = <DailyZoneAnalysisData>[];
+    for (final day in days) {
+      final counts = countsByDay[day]!;
+      total.merge(counts);
+      daily.add(DailyZoneAnalysisData(date: day, zoneData: counts.summary()));
+    }
+    return ZoneAnalysisResult._(total.summary(), List.unmodifiable(daily));
   }
-
-  factory ZoneAnalysisResult.multiDay(List<DailyZoneAnalysisData> data) {
-    return ZoneAnalysisResult(
-      dailyData: data,
-      isMultiDay: true,
-    );
-  }
-
-  factory ZoneAnalysisResult.empty() {
-    return ZoneAnalysisResult(
-      aggregatedData: ZoneAnalysisData.empty(),
-      isMultiDay: false,
-    );
-  }
-
-  bool get hasData =>
-      (aggregatedData?.hasData ?? false) || (dailyData?.isNotEmpty ?? false);
 }

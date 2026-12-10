@@ -133,8 +133,7 @@ class LiveReadingDelivery {
           isConnected: connected,
           co2History: history,
         ));
-    _widgetUpdates.enqueue(() => ReadingWidgetService().updateWidget(
-          deviceId: deviceId,
+    _widgetUpdates.enqueue(() => ReadingWidgetService(repository).updateWidget(
           deviceName: name,
           co2Value: reading.value,
           deviceSettings: settings,

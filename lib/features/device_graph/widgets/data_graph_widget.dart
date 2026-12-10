@@ -67,7 +67,7 @@ class DataGraphWidget extends ConsumerStatefulWidget {
 
   final bool loading;
 
-  final DeviceSettings deviceSettings;
+  final DeviceThresholds thresholds;
 
   final GraphDataDuration duration;
 
@@ -78,7 +78,7 @@ class DataGraphWidget extends ConsumerStatefulWidget {
   const DataGraphWidget({
     super.key,
     required this.deviceDataList,
-    required this.deviceSettings,
+    required this.thresholds,
     required this.duration,
     this.loading = false,
     this.onMapHandoff,
@@ -166,9 +166,9 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
 
   bool get loading => widget.loading;
 
-  dynamic get greenThreshold => widget.deviceSettings.greenUpperLimit;
+  int get greenThreshold => widget.thresholds.greenUpperLimit;
 
-  dynamic get amberThreshold => widget.deviceSettings.yellowUpperLimit;
+  int get amberThreshold => widget.thresholds.yellowUpperLimit;
 
   GraphDataDuration get duration => widget.duration;
   Object? _optionInputs;
@@ -182,7 +182,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
       loading,
       greenThreshold,
       amberThreshold,
-      duration.name,
+      duration.preset,
       duration.dateTimeRange,
       widget.mapIconDataUrl,
       settings,
@@ -231,7 +231,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
         LocalDateFormat.instance.systemTimeFormat.pattern!.contains('a');
 
     // Check if we're viewing today's data only by checking duration name
-    final isToday = duration.name == 'today';
+    final isToday = duration.preset == GraphRangePreset.today;
 
     // For today's view, set explicit min and max for x-axis
     String xAxisMinMax = '';
@@ -605,7 +605,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
     final fakeData = <List<dynamic>>[];
 
     // Check if we're viewing today's data only by checking duration name
-    final isToday = duration.name == 'today';
+    final isToday = duration.preset == GraphRangePreset.today;
 
     if (isToday) {
       // For today, add padding from start of day to first data point

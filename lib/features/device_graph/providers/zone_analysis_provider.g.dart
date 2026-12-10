@@ -72,7 +72,7 @@ final class ZoneAnalysisProvider extends $FunctionalProvider<ZoneAnalysisResult,
   }
 }
 
-String _$zoneAnalysisHash() => r'6c6b082473c3e6862a8cd395a6a9bf15184b8a18';
+String _$zoneAnalysisHash() => r'3cdc0ee90690718844666067cd0d575083790eb9';
 
 /// Provider that calculates zone analysis for device data
 
