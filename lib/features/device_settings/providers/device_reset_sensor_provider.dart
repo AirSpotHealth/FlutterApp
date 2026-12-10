@@ -30,7 +30,7 @@ class DevicerSensorResetNotifier extends _$DevicerSensorResetNotifier {
   int _generation = 0;
 
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<int> build(String arg) {
     _disposed = false;
     ref.onDispose(() {
       _disposed = true;

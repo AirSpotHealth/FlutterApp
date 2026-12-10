@@ -9,7 +9,7 @@ part 'device_asc_data_provider.g.dart';
 @Riverpod(name: 'deviceASCDataProvider')
 class DeviceASCDataNotifierNotifier extends _$DeviceASCDataNotifierNotifier {
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<AscData> build(String arg) {
     request();
     return AsyncNone();
   }

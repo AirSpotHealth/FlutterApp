@@ -147,8 +147,7 @@ class ExportDataButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue progress =
-        ref.watch(deviceDataDownloadProvider(deviceId));
+    final progress = ref.watch(deviceDataDownloadProvider(deviceId));
 
     final deviceDataRequest =
         ref.watch(deviceHistoryDataRequestProvider(deviceId));

@@ -16,7 +16,7 @@ class CsvDataImportNotifier extends _$CsvDataImportNotifier {
   String get deviceId => arg;
 
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<bool> build(String arg) {
     return AsyncNone();
   }
 

@@ -14,7 +14,7 @@ part 'recalibration_time_provider.g.dart';
 @Riverpod(name: 'recalibrationTimeProvider')
 class RecalibrationTimeNotifier extends _$RecalibrationTimeNotifier {
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<int> build(String arg) {
     return AsyncNone();
   }
 

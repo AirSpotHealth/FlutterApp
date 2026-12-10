@@ -65,7 +65,7 @@ class DfuUpdateNotifier extends _$DfuUpdateNotifier {
       ref.read(deviceBatteryLevelProvider(deviceId)).level;
 
   bool canRecheck(String deviceId) =>
-      _recoveryTarget?.deviceId == deviceId && state is AsyncFailure;
+      _recoveryTarget?.deviceId == deviceId && state is AsyncFailure<String?>;
 
   Future<void> recheckInstallation(String deviceId) async {
     final target = _recoveryTarget;
@@ -84,18 +84,18 @@ class DfuUpdateNotifier extends _$DfuUpdateNotifier {
   }
 
   @override
-  AsyncProgressValue build() {
+  AsyncProgressValue<String?> build() {
     listenSelf((previous, next) {
-      if (next is AsyncInProgress) {
+      if (next is AsyncInProgress<String?>) {
         final stage = (next.message ?? '').replaceAll(RegExp(r'\d+%'), '');
         final bucket = (next.progress * 10).floor();
         final key = '$stage:$bucket';
         if (key == _lastLoggedProgress) return;
         _lastLoggedProgress = key;
         _log('progress', {'stage': stage, 'percent': bucket * 10});
-      } else if (next is AsyncFailure) {
+      } else if (next is AsyncFailure<String?>) {
         _log('failed', FirmwareUpdateLog.errorDetails(next.error));
-      } else if (next is AsyncSuccess) {
+      } else if (next is AsyncSuccess<String?>) {
         _log('success', {'message': next.data.toString()});
       }
     });
@@ -108,7 +108,7 @@ class DfuUpdateNotifier extends _$DfuUpdateNotifier {
     bool isLocal = false,
     RemoteVersion? release,
   }) async {
-    if (state is AsyncInProgress) return;
+    if (state is AsyncInProgress<String?>) return;
     final keepAlive = ref.keepAlive();
     _recoveryTarget = null;
     _startLog(deviceId, version: release?.versionName);
@@ -253,8 +253,8 @@ class DfuUpdateNotifier extends _$DfuUpdateNotifier {
             onProgress: (progress) => state = AsyncInProgress(progress,
                 message: 'Uploading firmware... ${(progress * 100).round()}%'),
             onStatus: (message) => state = AsyncInProgress(
-                state is AsyncInProgress
-                    ? (state as AsyncInProgress).progress
+                state is AsyncInProgress<String?>
+                    ? (state as AsyncInProgress<String?>).progress
                     : 0,
                 message: message),
           );

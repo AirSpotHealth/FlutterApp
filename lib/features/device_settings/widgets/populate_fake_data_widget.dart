@@ -14,8 +14,7 @@ class PopulateFakeDataWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue state =
-        ref.watch(populateFakeDataProvider(deviceId));
+    final state = ref.watch(populateFakeDataProvider(deviceId));
 
     return SettingItemWidget(
       item: SettingItem(

@@ -13,7 +13,7 @@ class DeviceDataEraseNotifier extends _$DeviceDataEraseNotifier {
   String get deviceId => arg;
 
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<bool> build(String arg) {
     return AsyncNone();
   }
 

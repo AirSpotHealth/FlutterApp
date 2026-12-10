@@ -13,12 +13,12 @@ class DownloadDeviceDataButton extends ConsumerWidget {
 
   final String deviceId;
 
-  final Widget Function(WidgetRef ref, AsyncProgressValue progress)? builder;
+  final Widget Function(WidgetRef ref, AsyncProgressValue<bool> progress)?
+      builder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue progress =
-        ref.watch(deviceDataDownloadProvider(deviceId));
+    final progress = ref.watch(deviceDataDownloadProvider(deviceId));
 
     if (builder != null) {
       return builder!(ref, progress);
@@ -45,7 +45,7 @@ class DownloadDeviceDataButton extends ConsumerWidget {
     );
   }
 
-  Widget? _buildSuffixIcon(AsyncProgressValue progress) {
+  Widget? _buildSuffixIcon(AsyncProgressValue<bool> progress) {
     return switch (progress) {
       AsyncInProgress() => CupertinoActivityIndicator(),
       AsyncSuccess() => Icon(Icons.check_circle_outline_rounded,
@@ -55,7 +55,7 @@ class DownloadDeviceDataButton extends ConsumerWidget {
     };
   }
 
-  Color _getTextColor(AsyncProgressValue progress) {
+  Color _getTextColor(AsyncProgressValue<bool> progress) {
     return switch (progress) {
       AsyncSuccess() => AppColors.brandColorGreen,
       AsyncFailure() => Colors.red,
@@ -63,7 +63,7 @@ class DownloadDeviceDataButton extends ConsumerWidget {
     };
   }
 
-  String _getLabel(AsyncProgressValue progress) {
+  String _getLabel(AsyncProgressValue<bool> progress) {
     if (progress is AsyncInProgress) {
       return 'Downloading...';
     } else if (progress is AsyncSuccess) {

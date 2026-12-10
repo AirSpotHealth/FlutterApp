@@ -7,8 +7,6 @@ import 'package:airspothealth/core/providers/auto_sync_provider.dart';
 import 'package:airspothealth/core/services/reading_widget_service.dart';
 import 'package:airspothealth/core/services/sync_service.dart';
 import 'package:airspothealth/core/services/ventilation_notification_coordinator.dart';
-import 'package:airspothealth/features/device_settings/models/device_sensor_config_data.dart';
-import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/sensor_configuration_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/sensor_error_provider.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
@@ -73,9 +71,10 @@ class LiveReadingDelivery {
 
   void _sync(DeviceData reading, BleDevice saved) {
     try {
-      final config = ref.read(sensorConfigurationProvider(saved.deviceId));
-      if (config is! AsyncSuccess<DeviceSensorConfigData?>) return;
-      final serial = (config.data as DeviceSensorConfigData?)?.serialNumber;
+      final serial = ref
+          .read(sensorConfigurationProvider(saved.deviceId))
+          .valueOrNull
+          ?.serialNumber;
       if (serial == null || serial.isEmpty) return;
       ref.read(autoSyncProvider.notifier).triggerSync(
           bleDeviceId: saved.deviceId,

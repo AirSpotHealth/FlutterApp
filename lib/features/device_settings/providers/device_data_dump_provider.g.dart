@@ -13,7 +13,7 @@ part of 'device_data_dump_provider.dart';
 final deviceDataDumpProvider = DeviceDataDumpNotifierFamily._();
 
 final class DeviceDataDumpNotifierProvider extends $NotifierProvider<
-    DeviceDataDumpNotifier, AsyncProgressValue<dynamic>> {
+    DeviceDataDumpNotifier, AsyncProgressValue<bool>> {
   DeviceDataDumpNotifierProvider._(
       {required DeviceDataDumpNotifierFamily super.from,
       required String super.argument})
@@ -40,10 +40,10 @@ final class DeviceDataDumpNotifierProvider extends $NotifierProvider<
   DeviceDataDumpNotifier create() => DeviceDataDumpNotifier();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(AsyncProgressValue<dynamic> value) {
+  Override overrideWithValue(AsyncProgressValue<bool> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<AsyncProgressValue<dynamic>>(value),
+      providerOverride: $SyncValueProvider<AsyncProgressValue<bool>>(value),
     );
   }
 
@@ -60,16 +60,12 @@ final class DeviceDataDumpNotifierProvider extends $NotifierProvider<
 }
 
 String _$deviceDataDumpNotifierHash() =>
-    r'5fbdd23217172ceded6bb0215df56e1766027cd4';
+    r'd3f7cb471708205a5c5b86b32013865a905ba6f3';
 
 final class DeviceDataDumpNotifierFamily extends $Family
     with
-        $ClassFamilyOverride<
-            DeviceDataDumpNotifier,
-            AsyncProgressValue<dynamic>,
-            AsyncProgressValue<dynamic>,
-            AsyncProgressValue<dynamic>,
-            String> {
+        $ClassFamilyOverride<DeviceDataDumpNotifier, AsyncProgressValue<bool>,
+            AsyncProgressValue<bool>, AsyncProgressValue<bool>, String> {
   DeviceDataDumpNotifierFamily._()
       : super(
           retry: null,
@@ -89,21 +85,21 @@ final class DeviceDataDumpNotifierFamily extends $Family
 }
 
 abstract class _$DeviceDataDumpNotifier
-    extends $Notifier<AsyncProgressValue<dynamic>> {
+    extends $Notifier<AsyncProgressValue<bool>> {
   late final _$args = ref.$arg as String;
   String get arg => _$args;
 
-  AsyncProgressValue<dynamic> build(
+  AsyncProgressValue<bool> build(
     String arg,
   );
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref
-        as $Ref<AsyncProgressValue<dynamic>, AsyncProgressValue<dynamic>>;
+    final ref =
+        this.ref as $Ref<AsyncProgressValue<bool>, AsyncProgressValue<bool>>;
     final element = ref.element as $ClassProviderElement<
-        AnyNotifier<AsyncProgressValue<dynamic>, AsyncProgressValue<dynamic>>,
-        AsyncProgressValue<dynamic>,
+        AnyNotifier<AsyncProgressValue<bool>, AsyncProgressValue<bool>>,
+        AsyncProgressValue<bool>,
         Object?,
         Object?>;
     return element.handleCreate(

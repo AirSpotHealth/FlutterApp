@@ -26,7 +26,7 @@ class DeviceDataDownloadNotifier extends _$DeviceDataDownloadNotifier {
   static final _dateFormat = DateFormat('yyyy-MM-dd-HH-mm-ss');
 
   @override
-  AsyncProgressValue build(String arg) => const AsyncNone();
+  AsyncProgressValue<bool> build(String arg) => const AsyncNone();
 
   Future<void> downloadDeviceData(
       {bool share = false, bool last7Days = false}) async {
@@ -45,7 +45,7 @@ class DeviceDataDownloadNotifier extends _$DeviceDataDownloadNotifier {
           .requestForRange(range);
       if (!ref.mounted) return;
       if (result is AsyncFailure<void>) {
-        state = result;
+        state = AsyncFailure(result.error);
         return;
       }
       state = const AsyncInProgress(0.5, message: 'Processing device data....');

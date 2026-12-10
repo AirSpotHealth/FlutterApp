@@ -4,8 +4,6 @@ import 'package:airspothealth/core/providers/auto_sync_provider.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/core/services/supabase_service.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:airspothealth/features/device_settings/models/device_sensor_config_data.dart';
-import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/sensor_configuration_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,22 +37,12 @@ class _CloudSyncPageState extends ConsumerState<CloudSyncPage> {
           body: const Center(
               child: Text('Cloud sync is available in dev mode only.')));
     }
-    final sensorConfigState =
-        ref.watch(sensorConfigurationProvider(widget.deviceId));
+    final config =
+        ref.watch(sensorConfigurationProvider(widget.deviceId)).valueOrNull;
     final user = _supabaseService.currentUser;
     final isAutoSyncEnabled = ref.watch(autoSyncPreferenceProvider);
 
-    // Get serial number
-    String? serialNumber;
-    bool serialReady = false;
-    if (sensorConfigState.isSuccess) {
-      final data = (sensorConfigState as AsyncSuccess).data;
-      if (data is DeviceSensorConfigData) {
-        serialNumber = data.serialNumber;
-        serialReady = true;
-      }
-    }
-
+    final serialNumber = config?.serialNumber;
     // Get sync state
     final syncState = serialNumber != null
         ? ref.watch(deviceSyncStateProvider(serialNumber))
@@ -107,8 +95,8 @@ class _CloudSyncPageState extends ConsumerState<CloudSyncPage> {
                   ),
                   const SizedBox(height: 24),
                   _SyncNowButton(
-                    isEnabled:
-                        serialReady && syncState.status != SyncStatus.syncing,
+                    isEnabled: config != null &&
+                        syncState.status != SyncStatus.syncing,
                     isSyncing: syncState.status == SyncStatus.syncing,
                     onPressed: () {
                       if (serialNumber == null) return;

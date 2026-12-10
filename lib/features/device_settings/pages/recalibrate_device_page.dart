@@ -49,8 +49,7 @@ class RecalibrateDevicePage extends ConsumerWidget {
 
     final DeviceSettings deviceSettings =
         ref.watch(deviceSettingsProvider(deviceId));
-    final AsyncProgressValue calibrationStatus =
-        ref.watch(recalibrationTimeProvider(deviceId));
+    final calibrationStatus = ref.watch(recalibrationTimeProvider(deviceId));
     final bool isSlim = ref
             .read(bleSavedDevicesProvider.notifier)
             .getDeviceById(deviceId)
@@ -76,7 +75,7 @@ class RecalibrateDevicePage extends ConsumerWidget {
   }
 
   Widget _buildCalibrationSettings(
-    AsyncProgressValue calibrationStatus,
+    AsyncProgressValue<int> calibrationStatus,
     DeviceSettings deviceSettings,
     WidgetRef ref, {
     required bool isSlim,
@@ -151,10 +150,12 @@ class RecalibrateDevicePage extends ConsumerWidget {
     );
   }
 
-  Widget _buildCalibrationStatusWidget(AsyncProgressValue calibrationStatus,
-      DeviceSettings deviceSettings, WidgetRef ref) {
-    if (calibrationStatus.isInProgress) {
-      final progress = calibrationStatus as AsyncInProgress;
+  Widget _buildCalibrationStatusWidget(
+      AsyncProgressValue<int> calibrationStatus,
+      DeviceSettings deviceSettings,
+      WidgetRef ref) {
+    if (calibrationStatus is AsyncInProgress<int>) {
+      final progress = calibrationStatus;
       String displayText;
 
       if (progress.message?.isNotEmpty == true) {
@@ -183,7 +184,7 @@ class RecalibrateDevicePage extends ConsumerWidget {
       );
     }
 
-    if (calibrationStatus.isSuccess) {
+    if (calibrationStatus is AsyncSuccess<int>) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -194,7 +195,7 @@ class RecalibrateDevicePage extends ConsumerWidget {
               style: TextStyle(fontSize: 14),
             ),
             Text(
-              'Correction Value: ${(calibrationStatus as AsyncSuccess).data}',
+              'Correction Value: ${calibrationStatus.data}',
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
           ],
@@ -250,8 +251,7 @@ class ResetSensorWidget extends ConsumerWidget {
       }
     });
 
-    final AsyncProgressValue resetSensorStatus =
-        ref.watch(deviceSensorResetProvider(deviceId));
+    final resetSensorStatus = ref.watch(deviceSensorResetProvider(deviceId));
 
     final device = ref.watch(bleDeviceProvider(deviceId));
     final isSlim = device.deviceModel == DeviceModel.airspotSlim;

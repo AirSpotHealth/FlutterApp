@@ -75,7 +75,7 @@ class DeviceHistoryDataRequestNotifier
   static const _requestTimeout = Duration(seconds: 30);
 
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<void> build(String arg) {
     ref.onDispose(() {
       _flushTimer?.cancel();
       _timeoutTimer?.cancel();

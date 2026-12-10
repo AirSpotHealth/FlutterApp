@@ -8,7 +8,7 @@ part 'populate_fake_data_provider.g.dart';
 @Riverpod(name: 'populateFakeDataProvider', keepAlive: true)
 class PopulateFakeDataNotifier extends _$PopulateFakeDataNotifier {
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<void> build(String arg) {
     return AsyncNone();
   }
 

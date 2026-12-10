@@ -20,7 +20,7 @@ class DeviceDataDumpNotifier extends _$DeviceDataDumpNotifier {
   // static const expectedPageCount = 100;
 
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<bool> build(String arg) {
     _dataDumpBuilder = DataDumpBuilder(arg);
     currentPageNumber = 0;
     return AsyncNone();

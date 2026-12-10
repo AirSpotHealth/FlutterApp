@@ -1,8 +1,6 @@
 import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:airspothealth/core/providers/auto_sync_provider.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:airspothealth/features/device_settings/models/device_sensor_config_data.dart';
-import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/sensor_configuration_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,13 +28,8 @@ class SyncStatusIndicator extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(devModeProvider)) return const SizedBox.shrink();
-    // Look up the serial number from sensor configuration
-    final sensorConfigState = ref.watch(sensorConfigurationProvider(deviceId));
-    String? serialNumber;
-    if (sensorConfigState is AsyncSuccess<DeviceSensorConfigData?>) {
-      serialNumber =
-          (sensorConfigState.data as DeviceSensorConfigData?)?.serialNumber;
-    }
+    final serialNumber = ref.watch(sensorConfigurationProvider(deviceId)
+        .select((config) => config.valueOrNull?.serialNumber));
 
     // If no serial number yet, show idle grey cloud
     if (serialNumber == null || serialNumber.isEmpty) {

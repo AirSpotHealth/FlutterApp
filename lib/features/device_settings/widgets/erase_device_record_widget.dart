@@ -51,17 +51,16 @@ class _DataEraseSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(deviceDataEraseProvider(deviceId), (_, state) {
-      if (state is AsyncSuccess) {
+      if (state is AsyncSuccess<bool>) {
         context.pop();
 
         context.showSnackBar('Device data erased successfully');
       }
     });
-    final AsyncProgressValue eraseProgress =
-        ref.watch(deviceDataEraseProvider(deviceId));
+    final eraseProgress = ref.watch(deviceDataEraseProvider(deviceId));
 
     return AppBottomSheet(
-      canBeDismissed: eraseProgress is! AsyncInProgress,
+      canBeDismissed: eraseProgress is! AsyncInProgress<bool>,
       child: Padding(
         padding: const EdgeInsets.only(left: 16, right: 16, bottom: 24, top: 6),
         child: Column(
@@ -79,7 +78,7 @@ class _DataEraseSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            if (eraseProgress is AsyncFailure)
+            if (eraseProgress is AsyncFailure<bool>)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
@@ -94,7 +93,7 @@ class _DataEraseSheet extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 Button(
-                  disabled: eraseProgress is AsyncInProgress,
+                  disabled: eraseProgress is AsyncInProgress<bool>,
                   label: 'Cancel',
                   type: ButtonType.outlined,
                   wrapWidth: true,
@@ -103,11 +102,11 @@ class _DataEraseSheet extends ConsumerWidget {
                   },
                 ),
                 Button(
-                  disabled: eraseProgress is AsyncInProgress,
-                  label: eraseProgress is AsyncInProgress
+                  disabled: eraseProgress is AsyncInProgress<bool>,
+                  label: eraseProgress is AsyncInProgress<bool>
                       ? eraseProgress.message ?? 'Erasing device data....'
                       : 'Erase Device Data',
-                  suffixIcon: eraseProgress is AsyncInProgress
+                  suffixIcon: eraseProgress is AsyncInProgress<bool>
                       ? AnimateIcon(
                           onTap: () {},
                           iconType: IconType.continueAnimation,

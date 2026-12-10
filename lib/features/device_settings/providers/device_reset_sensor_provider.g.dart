@@ -101,7 +101,7 @@ final class SensorResetCommandSenderFamily extends $Family
 final deviceSensorResetProvider = DevicerSensorResetNotifierFamily._();
 
 final class DevicerSensorResetNotifierProvider extends $NotifierProvider<
-    DevicerSensorResetNotifier, AsyncProgressValue<dynamic>> {
+    DevicerSensorResetNotifier, AsyncProgressValue<int>> {
   DevicerSensorResetNotifierProvider._(
       {required DevicerSensorResetNotifierFamily super.from,
       required String super.argument})
@@ -128,10 +128,10 @@ final class DevicerSensorResetNotifierProvider extends $NotifierProvider<
   DevicerSensorResetNotifier create() => DevicerSensorResetNotifier();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(AsyncProgressValue<dynamic> value) {
+  Override overrideWithValue(AsyncProgressValue<int> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<AsyncProgressValue<dynamic>>(value),
+      providerOverride: $SyncValueProvider<AsyncProgressValue<int>>(value),
     );
   }
 
@@ -148,15 +148,15 @@ final class DevicerSensorResetNotifierProvider extends $NotifierProvider<
 }
 
 String _$devicerSensorResetNotifierHash() =>
-    r'fb570237e562305ba067f719b9e48a33b47ee08a';
+    r'f9e31120fdd962b6ef3a9a90ad2d3497ed7b8b34';
 
 final class DevicerSensorResetNotifierFamily extends $Family
     with
         $ClassFamilyOverride<
             DevicerSensorResetNotifier,
-            AsyncProgressValue<dynamic>,
-            AsyncProgressValue<dynamic>,
-            AsyncProgressValue<dynamic>,
+            AsyncProgressValue<int>,
+            AsyncProgressValue<int>,
+            AsyncProgressValue<int>,
             String> {
   DevicerSensorResetNotifierFamily._()
       : super(
@@ -177,21 +177,21 @@ final class DevicerSensorResetNotifierFamily extends $Family
 }
 
 abstract class _$DevicerSensorResetNotifier
-    extends $Notifier<AsyncProgressValue<dynamic>> {
+    extends $Notifier<AsyncProgressValue<int>> {
   late final _$args = ref.$arg as String;
   String get arg => _$args;
 
-  AsyncProgressValue<dynamic> build(
+  AsyncProgressValue<int> build(
     String arg,
   );
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref
-        as $Ref<AsyncProgressValue<dynamic>, AsyncProgressValue<dynamic>>;
+    final ref =
+        this.ref as $Ref<AsyncProgressValue<int>, AsyncProgressValue<int>>;
     final element = ref.element as $ClassProviderElement<
-        AnyNotifier<AsyncProgressValue<dynamic>, AsyncProgressValue<dynamic>>,
-        AsyncProgressValue<dynamic>,
+        AnyNotifier<AsyncProgressValue<int>, AsyncProgressValue<int>>,
+        AsyncProgressValue<int>,
         Object?,
         Object?>;
     return element.handleCreate(

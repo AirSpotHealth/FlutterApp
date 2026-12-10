@@ -107,8 +107,7 @@ class SensorConfigurationPage extends ConsumerWidget {
       body: sensorConfigState.when(
         none: () => _buildEmptyState(context, ref),
         inProgress: (progress, message) => _buildLoadingState(message),
-        success: (data) {
-          final configData = data as DeviceSensorConfigData?;
+        success: (configData) {
           if (configData == null) {
             return _buildEmptyState(context, ref);
           }

@@ -13,7 +13,7 @@ part of 'dfu_update_provider.dart';
 final dfuUpdateProvider = DfuUpdateNotifierProvider._();
 
 final class DfuUpdateNotifierProvider
-    extends $NotifierProvider<DfuUpdateNotifier, AsyncProgressValue<dynamic>> {
+    extends $NotifierProvider<DfuUpdateNotifier, AsyncProgressValue<String?>> {
   DfuUpdateNotifierProvider._()
       : super(
           from: null,
@@ -33,27 +33,27 @@ final class DfuUpdateNotifierProvider
   DfuUpdateNotifier create() => DfuUpdateNotifier();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(AsyncProgressValue<dynamic> value) {
+  Override overrideWithValue(AsyncProgressValue<String?> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<AsyncProgressValue<dynamic>>(value),
+      providerOverride: $SyncValueProvider<AsyncProgressValue<String?>>(value),
     );
   }
 }
 
-String _$dfuUpdateNotifierHash() => r'5606f2be379c06ab3feda3438c441bf90d262861';
+String _$dfuUpdateNotifierHash() => r'b20d539e48f6507dda096bb3133a06e773b9d3ce';
 
 abstract class _$DfuUpdateNotifier
-    extends $Notifier<AsyncProgressValue<dynamic>> {
-  AsyncProgressValue<dynamic> build();
+    extends $Notifier<AsyncProgressValue<String?>> {
+  AsyncProgressValue<String?> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
     final ref = this.ref
-        as $Ref<AsyncProgressValue<dynamic>, AsyncProgressValue<dynamic>>;
+        as $Ref<AsyncProgressValue<String?>, AsyncProgressValue<String?>>;
     final element = ref.element as $ClassProviderElement<
-        AnyNotifier<AsyncProgressValue<dynamic>, AsyncProgressValue<dynamic>>,
-        AsyncProgressValue<dynamic>,
+        AnyNotifier<AsyncProgressValue<String?>, AsyncProgressValue<String?>>,
+        AsyncProgressValue<String?>,
         Object?,
         Object?>;
     return element.handleCreate(ref, build);

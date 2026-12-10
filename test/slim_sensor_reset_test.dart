@@ -1,4 +1,3 @@
-import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
