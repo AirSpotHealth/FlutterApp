@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/widgets/settings_switch_tile.dart';
 import '../device_settings/widgets/firmware_update_log_share.dart';
 import 'package:airspothealth/core/providers/app_notification_preferences_provider.dart';
 import 'package:airspothealth/core/router/route_names.dart';
@@ -88,9 +89,7 @@ class AppSetupPage extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
 
-          _buildNotificationToggle(
-            context,
-            ref,
+          SettingsSwitchTile(
             title: 'News & Announcements',
             subtitle: 'Important news and company announcements',
             value: notificationPrefs.newsNotifications,
@@ -104,9 +103,7 @@ class AppSetupPage extends ConsumerWidget {
 
           const SizedBox(height: 10),
 
-          _buildNotificationToggle(
-            context,
-            ref,
+          SettingsSwitchTile(
             title: 'Blog Posts',
             subtitle: 'New articles and insights',
             value: notificationPrefs.blogsNotifications,
@@ -138,57 +135,6 @@ class AppSetupPage extends ConsumerWidget {
               ),
             )
           : null,
-    );
-  }
-
-  Widget _buildNotificationToggle(
-    BuildContext context,
-    WidgetRef ref, {
-    required String title,
-    required String subtitle,
-    required bool value,
-    required IconData icon,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-        leading: Icon(
-          icon,
-          size: 20,
-          color: value ? context.theme.primaryColor : Colors.grey,
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: const TextStyle(
-            fontSize: 11,
-            color: Colors.grey,
-          ),
-        ),
-        trailing: Switch(
-          value: value,
-          onChanged: onChanged,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-      ),
     );
   }
 }

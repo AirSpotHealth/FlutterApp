@@ -45,8 +45,8 @@ class IssueReportingState {
     String? description,
     String? attachmentPath,
     String? selectedDeviceId,
-    String? selectedDeviceFirmware,
-    String? contactEmail,
+    String? Function()? selectedDeviceFirmware,
+    String? Function()? contactEmail,
     IssueSubmissionStatus? status,
     String? errorMessage,
     bool clearAttachment = false,
@@ -61,8 +61,10 @@ class IssueReportingState {
           clearDevice ? null : (selectedDeviceId ?? this.selectedDeviceId),
       selectedDeviceFirmware: clearDevice
           ? null
-          : (selectedDeviceFirmware ?? this.selectedDeviceFirmware),
-      contactEmail: contactEmail ?? this.contactEmail,
+          : (selectedDeviceFirmware == null
+              ? this.selectedDeviceFirmware
+              : selectedDeviceFirmware()),
+      contactEmail: contactEmail == null ? this.contactEmail : contactEmail(),
       status: status ?? this.status,
       errorMessage: errorMessage,
     );
@@ -99,12 +101,13 @@ class IssueReportingNotifier extends _$IssueReportingNotifier {
   void setSelectedDevice(String? deviceId, String? firmware) {
     state = state.copyWith(
       selectedDeviceId: deviceId,
-      selectedDeviceFirmware: firmware,
+      selectedDeviceFirmware: () => firmware,
+      clearDevice: deviceId == null,
     );
   }
 
   void setContactEmail(String? email) {
-    state = state.copyWith(contactEmail: email);
+    state = state.copyWith(contactEmail: () => email);
   }
 
   /// Pre-fill the form with sensor error details for quick reporting
@@ -136,6 +139,7 @@ class IssueReportingNotifier extends _$IssueReportingNotifier {
   }
 
   Future<void> submitIssue() async {
+    if (state.status == IssueSubmissionStatus.submitting) return;
     if (!state.isValid) {
       state = state.copyWith(
         status: IssueSubmissionStatus.error,

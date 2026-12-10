@@ -45,7 +45,7 @@ final class IssueReportingNotifierProvider
 }
 
 String _$issueReportingNotifierHash() =>
-    r'c83e36cdfebe157ae223d8d42fee0615d0374479';
+    r'f842829cc713f949b07973e037e3d32d2e40705e';
 
 /// Provider for issue reporting state
 

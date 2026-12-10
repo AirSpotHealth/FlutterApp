@@ -1,3 +1,4 @@
+import 'report_form_controls.dart';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -39,18 +40,7 @@ class _AttachmentPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return ReportFieldSurface(
       child: Stack(
         children: [
           ClipRRect(

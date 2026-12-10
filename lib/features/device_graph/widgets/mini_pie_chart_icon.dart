@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'zone_pie_painter.dart';
 
 import 'package:airspothealth/core/models/zone_percentages.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,117 +47,14 @@ class MiniPieChartIcon extends StatelessWidget {
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _MiniPieChartPainter(
+        painter: ZonePiePainter(
           greenPercentage: zoneData!.greenPercentage,
           yellowPercentage: zoneData!.yellowPercentage,
           redPercentage: zoneData!.redPercentage,
-          showBorder: showBorder,
-          strokeWidth: strokeWidth,
+          background: const Color(0xFFF5F5F5),
+          borderWidth: showBorder ? strokeWidth : null,
         ),
       ),
     );
-  }
-}
-
-/// Custom painter for the mini pie chart icon
-class _MiniPieChartPainter extends CustomPainter {
-  final int greenPercentage;
-  final int yellowPercentage;
-  final int redPercentage;
-  final bool showBorder;
-  final double strokeWidth;
-
-  _MiniPieChartPainter({
-    required this.greenPercentage,
-    required this.yellowPercentage,
-    required this.redPercentage,
-    required this.showBorder,
-    required this.strokeWidth,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2;
-
-    // Draw background circle with border
-    final backgroundPaint = Paint()
-      ..color = const Color(0xFFF5F5F5)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, radius, backgroundPaint);
-
-    // Draw border if enabled
-    if (showBorder) {
-      final borderPaint = Paint()
-        ..color = const Color(0xFFE0E0E0)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth;
-      canvas.drawCircle(center, radius, borderPaint);
-    }
-
-    // Only draw pie slices if there's actual data
-    final totalPercentage = greenPercentage + yellowPercentage + redPercentage;
-    if (totalPercentage == 0) return;
-
-    // Draw pie slices with a small inner margin
-    const startAngle = -math.pi / 2;
-    double currentAngle = startAngle;
-    final pieRadius = radius - 2;
-
-    // Green slice
-    if (greenPercentage > 0) {
-      final greenPaint = Paint()
-        ..color = const Color(0xFF4CAF50)
-        ..style = PaintingStyle.fill;
-      final sweepAngle = (greenPercentage * 2 * math.pi) / 100;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: pieRadius),
-        currentAngle,
-        sweepAngle,
-        true,
-        greenPaint,
-      );
-      currentAngle += sweepAngle;
-    }
-
-    // Yellow slice
-    if (yellowPercentage > 0) {
-      final yellowPaint = Paint()
-        ..color = const Color(0xFFFF9800)
-        ..style = PaintingStyle.fill;
-      final sweepAngle = (yellowPercentage * 2 * math.pi) / 100;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: pieRadius),
-        currentAngle,
-        sweepAngle,
-        true,
-        yellowPaint,
-      );
-      currentAngle += sweepAngle;
-    }
-
-    // Red slice
-    if (redPercentage > 0) {
-      final redPaint = Paint()
-        ..color = const Color(0xFFF44336)
-        ..style = PaintingStyle.fill;
-      final sweepAngle = (redPercentage * 2 * math.pi) / 100;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: pieRadius),
-        currentAngle,
-        sweepAngle,
-        true,
-        redPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MiniPieChartPainter oldDelegate) {
-    return oldDelegate.greenPercentage != greenPercentage ||
-        oldDelegate.yellowPercentage != yellowPercentage ||
-        oldDelegate.redPercentage != redPercentage ||
-        oldDelegate.showBorder != showBorder ||
-        oldDelegate.strokeWidth != strokeWidth;
   }
 }

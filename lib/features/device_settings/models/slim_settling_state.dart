@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/models/slim_firmware_version.dart';
 import 'dart:typed_data';
 
 /// Firmware guidance only; completion does not certify sensor accuracy.
@@ -9,27 +10,17 @@ class SlimSettlingState {
   static const settlingSeconds = 43200;
   static const exposureSeconds = 600;
   bool get needsGuidance => stage != 0 && stage != 4;
-  static bool supported(String version) {
-    final m = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version);
-    return m != null && (int.parse(m[1]!) > 0 || int.parse(m[2]!) >= 19);
-  }
+  static bool supported(String version) =>
+      slimFirmwareAtLeast(version, minor: 19);
 
-  static bool nativeTestModesSupported(String version) {
-    final m = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version);
-    return m != null && (int.parse(m[1]!) > 0 || int.parse(m[2]!) >= 22);
-  }
+  static bool nativeTestModesSupported(String version) =>
+      slimFirmwareAtLeast(version, minor: 22);
 
-  static bool sleepModeSupported(String version) {
-    final m = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version);
-    if (m == null) return false;
-    final major = int.parse(m[1]!), minor = int.parse(m[2]!);
-    return major > 0 || minor > 22 || (minor == 22 && int.parse(m[3]!) >= 7);
-  }
+  static bool sleepModeSupported(String version) =>
+      slimFirmwareAtLeast(version, minor: 22, patch: 7);
 
-  static bool continuousRecoverySupported(String version) {
-    final m = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version);
-    return m != null && (int.parse(m[1]!) > 0 || int.parse(m[2]!) >= 21);
-  }
+  static bool continuousRecoverySupported(String version) =>
+      slimFirmwareAtLeast(version, minor: 21);
 
   static List<int> request({int? action, int generation = 0}) {
     final bytes = [255, 170, 0x3c, action == null ? 0 : 5];

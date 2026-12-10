@@ -69,7 +69,7 @@ final class BleDeviceVersionProvider
   }
 }
 
-String _$bleDeviceVersionHash() => r'7d5f9e13db5cb78f49ffb3a8d25e2ec2ba839607';
+String _$bleDeviceVersionHash() => r'1d632643cedac5389566c6b40400276c24e2ffc7';
 
 final class BleDeviceVersionFamily extends $Family
     with $FunctionalFamilyOverride<String?, String> {

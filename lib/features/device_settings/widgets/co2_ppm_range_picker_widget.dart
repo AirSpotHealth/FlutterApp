@@ -1,3 +1,4 @@
+import 'ppm_dropdown.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/constants.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
@@ -224,38 +225,8 @@ class _ZoneValueDropdown extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<int>(
-              value: currentValue,
-              isExpanded: true,
-              icon: const Icon(Icons.arrow_drop_down),
-              style: context.textTheme.bodyMedium,
-              items: [
-                if (!values.contains(currentValue))
-                  DropdownMenuItem<int>(
-                      value: currentValue,
-                      enabled: false,
-                      child: Text('$currentValue ppm')),
-                for (final value in values)
-                  DropdownMenuItem<int>(
-                      value: value, child: Text('$value ppm')),
-              ],
-              onChanged: onValueChanged == null
-                  ? null
-                  : (int? newValue) {
-                      if (newValue != null) {
-                        onValueChanged!(newValue);
-                      }
-                    },
-            ),
-          ),
-        ),
+        PpmDropdown(
+            value: currentValue, values: values, onChanged: onValueChanged),
         const SizedBox(height: 8),
         Text(
           'Select a value between $kMinValue and $kMaxValue ppm',

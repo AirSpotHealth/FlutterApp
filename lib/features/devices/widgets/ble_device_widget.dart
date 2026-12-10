@@ -1,27 +1,25 @@
+import 'package:airspothealth/core/widgets/device_model_badge.dart';
 import 'package:airspothealth/features/device_settings/widgets/initial_settling_notice.dart';
-import 'package:airspothealth/features/device_settings/widgets/sensor_preparing_notice.dart';
+import 'package:airspothealth/features/device_settings/widgets/sensor_error_banner.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:airspothealth/core/utils/app_utils.dart';
 import 'package:airspothealth/core/utils/assets.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/app_bottomsheet.dart';
 import 'package:airspothealth/core/widgets/button.dart';
 import 'package:airspothealth/core/widgets/sync_status_indicator.dart';
-import 'package:airspothealth/core/widgets/tappable_widget.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/add_device/providers/ble_search_results_provider.dart';
 import 'package:airspothealth/features/device_settings/models/remote_version.dart';
 import 'package:airspothealth/features/device_settings/providers/device_forget_status_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/firmware_remote_version_provider.dart';
-import 'package:airspothealth/features/device_settings/providers/sensor_error_provider.dart';
 import 'package:airspothealth/features/devices/widgets/device_alias_editor.dart';
+import 'package:airspothealth/features/devices/widgets/device_connect_button.dart';
 import 'package:airspothealth/features/devices/widgets/device_battery_level_widget.dart';
 import 'package:airspothealth/features/devices/widgets/device_value_refresh_widget.dart';
 import 'package:airspothealth/features/devices/widgets/device_value_widget.dart';
-import 'package:airspothealth/features/report_issue/providers/issue_reporting_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,7 +69,10 @@ class BleDeviceWidget extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildConnectionRow(ref, deviceConnectionState, deviceConnected),
+            if (deviceConnected)
+              Row(children: _getConnectedWidgets(ref))
+            else
+              _DisconnectedDeviceRow(deviceId: bleDevice.deviceId),
             _buildDeviceInfoRow(context, ref, deviceConnected, remoteVersion),
             if (deviceConnected) ...[
               const SizedBox(height: 16),
@@ -90,8 +91,7 @@ class BleDeviceWidget extends ConsumerWidget {
                 ],
               ),
               InitialSettlingNotice(deviceId: bleDevice.deviceId),
-              // Show sensor error row if error is detected
-              _SensorErrorRow(
+              SensorErrorBanner(
                 deviceId: bleDevice.deviceId,
                 firmware: bleDevice.firmwareVersion,
               ),
@@ -100,16 +100,6 @@ class BleDeviceWidget extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Widget _buildConnectionRow(WidgetRef ref,
-      BluetoothBondState deviceConnectionState, bool deviceConnected) {
-    if (deviceConnected) {
-      return Row(children: _getConnectedWidgets(ref));
-    } else {
-      return ConnectButtonRow(
-          deviceId: bleDevice.deviceId, bondState: deviceConnectionState);
-    }
   }
 
   Widget _buildDeviceInfoRow(BuildContext context, WidgetRef ref,
@@ -123,32 +113,16 @@ class BleDeviceWidget extends ConsumerWidget {
 
     return Row(
       children: [
-        Text(displayName, style: context.textTheme.labelLarge),
-        if (isSlim) ...[
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF3E0),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: const Color(0xFFFE9A23), width: 0.8),
-            ),
-            child: const Text(
-              'Slim',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFFFE9A23),
-              ),
-            ),
-          ),
-        ],
-        if (!isSlim &&
-            deviceConnected &&
+        Flexible(
+            child: Text(displayName,
+                style: context.textTheme.labelLarge,
+                overflow: TextOverflow.ellipsis)),
+        if (isSlim) ...const [SizedBox(width: 6), SlimDeviceBadge()],
+        if (deviceConnected &&
             remoteVersion is AsyncData<RemoteVersion?> &&
             remoteVersion.value != null &&
-            AppUtils.isVersionGreater(
-                bleDevice.firmwareVersion, remoteVersion.value!.versionName))
+            remoteVersion.value!
+                .isVersionGreaterThanCurrentVersion(bleDevice.firmwareVersion))
           Expanded(
             child: GestureDetector(
               onTap: () {
@@ -292,158 +266,20 @@ class BleDeviceWidget extends ConsumerWidget {
   }
 }
 
-class ConnectButtonRow extends ConsumerWidget {
-  const ConnectButtonRow(
-      {required this.deviceId, required this.bondState, super.key});
-
+class _DisconnectedDeviceRow extends ConsumerWidget {
+  const _DisconnectedDeviceRow({required this.deviceId});
   final String deviceId;
-
-  final BluetoothBondState bondState;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // watch for the bluetooth devices..
-    // if it is available tell not connected
-    // if it is not available tell unavailable
-
-    final (bool isScanning, List<BluetoothDevice> devices) =
-        ref.watch(bluetoothSearchResultsProvider);
-
-    final isDeviceAvailable =
-        devices.map((e) => e.remoteId.str).contains(deviceId);
-
-    debugPrint('bondState: $bondState');
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Text(
-            isDeviceAvailable ? 'Not Connected' : 'Unavailable',
-            style: TextStyle(color: AppColors.neutralGrey),
-          ),
-        ),
-        if (bondState == BluetoothBondState.bonded)
-          const Text('Connected',
-              style: TextStyle(color: AppColors.primaryColor))
-        else
-          TappableWidget(
-            onTap: () {
-              if (bondState == BluetoothBondState.bonding) return;
-
-              ref
-                  .read(bleDeviceConnectionProvider(deviceId).notifier)
-                  .connect();
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.primaryColor,
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Text(
-                bondState == BluetoothBondState.bonding
-                    ? 'Connecting...'
-                    : 'Connect',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Compact inline widget for showing sensor error in device list
-class _SensorErrorRow extends ConsumerWidget {
-  const _SensorErrorRow({
-    required this.deviceId,
-    this.firmware,
-  });
-
-  final String deviceId;
-  final String? firmware;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sensorError = ref.watch(sensorErrorProvider(deviceId));
-
-    if (sensorError == null) {
-      return const SizedBox.shrink();
-    }
-    if (sensorError.isPreparing) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
-        child: SensorPreparingNotice(),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.red.shade50,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.red.shade200),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.red.shade600,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                sensorError.isSlim
-                    ? '${sensorError.errorMessage}. Try Refresh or Reset Sensor, or report the issue.'
-                    : 'Sensor issue detected. Try restarting or report the issue.',
-                style: TextStyle(
-                  color: Colors.red.shade700,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => _reportIssue(context, ref),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade600,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  'Report',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _reportIssue(BuildContext context, WidgetRef ref) {
-    final sensorError = ref.read(sensorErrorProvider(deviceId));
-    if (sensorError == null) return;
-
-    ref.read(issueReportingProvider.notifier).prefillFromSensorError(
-          deviceId: deviceId,
-          firmware: firmware,
-          errorCode: sensorError.errorCode,
-          recoveryAttempts: sensorError.recoveryAttempts,
-          errorMessage: sensorError.errorMessage,
-        );
-
-    context.pushNamed(RouteNames.reportIssue);
+    final available = ref.watch(bluetoothSearchResultsProvider.select(
+      (scan) => scan.$2.any((device) => device.remoteId.str == deviceId),
+    ));
+    return Row(children: [
+      Expanded(
+          child: Text(available ? 'Not Connected' : 'Unavailable',
+              style: TextStyle(color: AppColors.neutralGrey))),
+      DeviceConnectButton(deviceId: deviceId, showConnectingLabel: true),
+    ]);
   }
 }

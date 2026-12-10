@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/widgets/settings_switch_tile.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/button.dart';
@@ -52,22 +53,22 @@ class AdvancedAlarmSettingsPage extends ConsumerWidget {
           ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 70),
             children: [
-              _buildSwitch(
-                  'Screen Illumination',
-                  'Turn on screen when alarm triggers',
-                  illuminate,
-                  busy
+              SettingsSwitchTile(
+                  title: 'Screen Illumination',
+                  subtitle: 'Turn on screen when alarm triggers',
+                  value: illuminate,
+                  onChanged: busy
                       ? null
                       : (value) => _submit(
                           context, () => actions.setScreenOnAlarm(value),
                           failure:
                               'Could not change screen illumination. Please try again.')),
               const SizedBox(height: 10),
-              _buildSwitch(
-                  'Alarm on CO₂ Fall',
-                  'Trigger alarm on CO₂ fall',
-                  alarmOnFall,
-                  busy
+              SettingsSwitchTile(
+                  title: 'Alarm on CO₂ Fall',
+                  subtitle: 'Trigger alarm on CO₂ fall',
+                  value: alarmOnFall,
+                  onChanged: busy
                       ? null
                       : (value) => _submit(
                           context, () => actions.setAlarmOnCo2Fall(value),
@@ -120,35 +121,6 @@ class AdvancedAlarmSettingsPage extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildSwitch(String title, String subtitle, bool enabled,
-      ValueChanged<bool>? onChanged) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-        title: Text(title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-        subtitle: Text(subtitle,
-            style: const TextStyle(fontSize: 11, color: Colors.grey)),
-        trailing: Switch(
-          value: enabled,
-          onChanged: onChanged,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
       ),
     );
   }

@@ -60,7 +60,7 @@ final class SlimSettlingNotifierProvider extends $NotifierProvider<
 }
 
 String _$slimSettlingNotifierHash() =>
-    r'2a5bec4bcfb27877b4a14bb2cbcf124e9d215173';
+    r'ab935deba19bb83d986cfd03c4accab1c69a0953';
 
 final class SlimSettlingNotifierFamily extends $Family
     with

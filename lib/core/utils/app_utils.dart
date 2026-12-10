@@ -34,18 +34,13 @@ class AppUtils {
       return true;
     }
 
-    final List<String> currentVersionList = currentVersion.split('.');
-    final List<String> newVersionList = newVersion.split('.');
-
-    for (int i = 0; i < currentVersionList.length; i++) {
-      final int currentVersionInt = int.tryParse(currentVersionList[i]) ?? 0;
-      final int newVersionInt = int.tryParse(newVersionList[i]) ?? 0;
-
-      if (newVersionInt > currentVersionInt) {
-        return true;
-      }
+    final current = currentVersion.split('.');
+    final target = newVersion.split('.');
+    for (var i = 0; i < current.length || i < target.length; i++) {
+      final oldPart = i < current.length ? int.tryParse(current[i]) ?? 0 : 0;
+      final newPart = i < target.length ? int.tryParse(target[i]) ?? 0 : 0;
+      if (newPart != oldPart) return newPart > oldPart;
     }
-
     return false;
   }
 

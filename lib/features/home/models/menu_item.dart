@@ -8,9 +8,9 @@ class MenuItem {
   final String? route;
   final String? externalUrl;
   final bool enabled;
-  final dynamic Function(BuildContext)? onTap;
+  final void Function(BuildContext)? onTap;
 
-  MenuItem({
+  const MenuItem({
     required this.title,
     this.description,
     required this.iconAsset,

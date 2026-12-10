@@ -1,5 +1,5 @@
 import 'package:airspothealth/core/models/device_model.dart';
-import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
+import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:airspothealth/core/services/network_service.dart';
 import 'package:airspothealth/core/utils/api_endpoints.dart';
 import 'package:airspothealth/features/device_settings/models/remote_version.dart';
@@ -17,14 +17,8 @@ part 'firmware_remote_version_provider.g.dart';
 class FirmwareRemoteVersionNotifier extends _$FirmwareRemoteVersionNotifier {
   @override
   Future<RemoteVersion?> build(String deviceId) async {
-    final model = ref.watch(bleSavedDevicesProvider.select((devices) {
-      for (final device in devices) {
-        if (device.deviceId == deviceId) {
-          return device.deviceModel ?? DeviceModel.unknown;
-        }
-      }
-      return DeviceModel.unknown;
-    }));
+    final model = ref.watch(savedDeviceProvider(deviceId)
+        .select((device) => device?.deviceModel ?? DeviceModel.unknown));
     final appVersion = (await PackageInfo.fromPlatform()).version;
     try {
       final result = await NetworkService.instance.get(

@@ -1,16 +1,11 @@
+import 'package:airspothealth/features/device_settings/models/slim_firmware_version.dart';
 import 'dart:async';
 
 /// A GATT write only delivers the request. Local data must survive until Slim
 /// acknowledges that its history erase and settings transaction both succeeded.
 class SlimFactoryReset {
-  static bool supported(String version) {
-    final match = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version);
-    if (match == null) return false;
-    final major = int.parse(match[1]!);
-    final minor = int.parse(match[2]!);
-    final patch = int.parse(match[3]!);
-    return major > 0 || minor > 19 || (minor == 19 && patch >= 2);
-  }
+  static bool supported(String version) =>
+      slimFirmwareAtLeast(version, minor: 19, patch: 2);
 
   static Future<void> run({
     required Stream<List<int>> responses,
@@ -32,8 +27,8 @@ class SlimFactoryReset {
       if (frame[4] == 1) {
         acknowledged.complete();
       } else if (frame[4] == 0) {
-        acknowledged.completeError(
-            StateError('Factory reset did not complete. Some data may already have been erased. Keep the device off its charger with the button released, then retry. If it still fails, report the issue.'));
+        acknowledged.completeError(StateError(
+            'Factory reset did not complete. Some data may already have been erased. Keep the device off its charger with the button released, then retry. If it still fails, report the issue.'));
       }
     }, onError: (Object error, StackTrace stack) {
       if (!acknowledged.isCompleted) acknowledged.completeError(error, stack);

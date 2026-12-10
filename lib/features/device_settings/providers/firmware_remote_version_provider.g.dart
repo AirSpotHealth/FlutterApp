@@ -56,7 +56,7 @@ final class FirmwareRemoteVersionNotifierProvider
 }
 
 String _$firmwareRemoteVersionNotifierHash() =>
-    r'dc5ee4553bc79b516a969777f39a3a7569aaeb95';
+    r'66683279ba0e6d70111222ebcec1b16deb8054e8';
 
 /// Scoped by deviceId and rebuilt when service discovery corrects its model.
 

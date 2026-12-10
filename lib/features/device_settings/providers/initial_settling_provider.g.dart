@@ -61,7 +61,7 @@ final class InitialSettlingNotifierProvider extends $NotifierProvider<
 }
 
 String _$initialSettlingNotifierHash() =>
-    r'5ea97655b58a52799c83245a44d0b00e6d18b3b7';
+    r'4e57e2035faebe01f1fb58742240d24c7081568a';
 
 final class InitialSettlingNotifierFamily extends $Family
     with

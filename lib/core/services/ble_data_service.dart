@@ -15,7 +15,6 @@ import 'package:airspothealth/features/device_graph/providers/ble_device_provide
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/models/native_asc_state.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:airspothealth/features/device_settings/providers/ble_device_version_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/device_asc_data_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/device_asc_day_count_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/device_data_dump_provider.dart';
@@ -153,7 +152,6 @@ class BleDataService {
             device.copyWith(firmwareVersion: parser.parseText(data)));
         ref.read(bleSavedDevicesProvider.notifier).reloadDevices();
         ref.invalidate(bleDeviceProvider(deviceId));
-        ref.invalidate(bleDeviceVersionProvider(deviceId));
         break;
       case ResponseCommand.initialData:
         if (data.length < 14) return null;

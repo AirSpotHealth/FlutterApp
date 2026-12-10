@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/models/slim_firmware_version.dart';
 import 'dart:typed_data';
 
 /// First-hour white-blink status, separate from 12-hour recovery guidance.
@@ -6,14 +7,8 @@ class InitialSettlingState {
   final bool active;
   final int remainingSeconds;
 
-  static bool supported(String version) {
-    final match = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version);
-    if (match == null) return false;
-    final major = int.parse(match[1]!);
-    final minor = int.parse(match[2]!);
-    final patch = int.parse(match[3]!);
-    return major > 0 || minor > 22 || (minor == 22 && patch >= 4);
-  }
+  static bool supported(String version) =>
+      slimFirmwareAtLeast(version, minor: 22, patch: 4);
 
   static const request = [0xff, 0xaa, 0x3e, 0, 0xe7];
 
