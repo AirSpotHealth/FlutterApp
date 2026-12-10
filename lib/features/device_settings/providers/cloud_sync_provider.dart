@@ -158,7 +158,7 @@ class CloudSyncNotifier extends _$CloudSyncNotifier {
           // 3. Request history for this single day
           final historyNotifier =
               ref.read(deviceHistoryDataRequestProvider(_deviceId).notifier);
-          historyNotifier.request(dayDuration);
+          historyNotifier.requestForRange(dayDuration);
 
           // 4. Wait for the BLE fetch to complete
           await _waitForHistoryFetch();

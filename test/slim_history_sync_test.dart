@@ -26,6 +26,8 @@ class TestIsarService implements IsarService {
   final Isar isar;
   bool failWrites = false;
   @override
+  T read<T>(T Function(Isar) fn) => isar.read(fn);
+  @override
   IsarCollection<String, DeviceData> get deviceDatas => isar.deviceDatas;
   @override
   void write(void Function(Isar) fn) {
@@ -68,7 +70,7 @@ void main() {
         DeviceData(deviceId: 'slim', dateTime: day(end), value: 800),
       ];
   ProviderContainer createContainer(
-          {DeviceModel model = DeviceModel.airspotSlim}) =>
+          {DeviceModel model = DeviceModel.airspotSlim, String? version}) =>
       ProviderContainer(overrides: [
         isarServiceProvider.overrideWithValue(storage),
         historyCoverageServiceProvider.overrideWithValue(coverage),
@@ -77,8 +79,8 @@ void main() {
             name: 'Slim',
             address: 'address',
             platform: 'test',
-            firmwareVersion:
-                model == DeviceModel.airspotSlim ? '0.17.1' : '3.0.0',
+            firmwareVersion: version ??
+                (model == DeviceModel.airspotSlim ? '0.17.1' : '3.0.0'),
             deviceModelValue: model.index,
             // Deliberately misleading legacy coverage.
             lastFetchedStartDate: day(1),
@@ -293,6 +295,64 @@ void main() {
     sync.handleHistoricalDataResponse(readings(2, 3), pageNumber: 0);
     expect(isar.deviceDatas.count(), 2);
     expect(isar.historyCoverages.count(), 0);
+  });
+
+  test(
+      'legacy Screen certifies only a completed transfer and preserves alias edits',
+      () async {
+    container.dispose();
+    container =
+        createContainer(model: DeviceModel.airspotScreen, version: '2.2.0');
+    final screen = container
+        .read(bleDeviceProvider('slim'))
+        .copyWith(clearFetchDates: true);
+    storage.write((isar) => isar.bleDevices.put(screen));
+    final sync = container.read(provider.notifier);
+    final first = range(2, 3);
+    sync.requestForRange(first);
+    sync.requestForRange(first);
+    expect(commands.length, 1);
+    sync.receiveLegacyReadings(readings(2, 3));
+    sync.handleDisconnected();
+    sync.completeLegacyTransfer();
+    expect(isar.bleDevices.get('slim')!.lastFetchedStartDate, isNull);
+    expect(isar.deviceDatas.count(), 2);
+
+    sync.requestForRange(first);
+    sync.requestForRange(range(3, 4));
+    expect(commands.length, 2);
+    storage
+        .write((isar) => isar.bleDevices.put(screen.copyWith(alias: 'Office')));
+    sync.completeLegacyTransfer();
+    expect(commands.length, 3);
+    expect(isar.bleDevices.get('slim')!.alias, 'Office');
+    expect(isar.bleDevices.get('slim')!.lastFetchedEndDate!.toUtc(),
+        first.dateTimeRange.end);
+    sync.completeLegacyTransfer();
+    sync.requestForRange(range(2, 4));
+    expect(commands.length, 3);
+    expect(container.read(provider), isA<AsyncSuccess>());
+    expect(isar.historyCoverages.count(), 0);
+  });
+
+  test('legacy Screen storage failure leaves the received range retryable', () {
+    container.dispose();
+    container =
+        createContainer(model: DeviceModel.airspotScreen, version: '2.2.0');
+    final screen = container
+        .read(bleDeviceProvider('slim'))
+        .copyWith(clearFetchDates: true);
+    storage.write((isar) => isar.bleDevices.put(screen));
+    final sync = container.read(provider.notifier);
+    sync.requestForRange(range(2, 3));
+    storage.failWrites = true;
+    sync.receiveLegacyReadings(readings(2, 3));
+    storage.failWrites = false;
+    sync.completeLegacyTransfer();
+    expect(container.read(provider), isA<AsyncFailure>());
+    expect(isar.bleDevices.get('slim')!.lastFetchedStartDate, isNull);
+    sync.requestForRange(range(2, 3));
+    expect(commands.length, 2);
   });
 
   test('Screen continues using legacy dates without creating Slim coverage',

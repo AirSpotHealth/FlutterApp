@@ -247,7 +247,7 @@ class AutoSyncNotifier extends _$AutoSyncNotifier {
         // Request history for this single day
         final historyNotifier =
             ref.read(deviceHistoryDataRequestProvider(bleDeviceId).notifier);
-        historyNotifier.request(dayDuration);
+        historyNotifier.requestForRange(dayDuration);
 
         // Wait for the BLE fetch to complete
         await _waitForHistoryFetch(bleDeviceId);

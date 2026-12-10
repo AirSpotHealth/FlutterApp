@@ -218,13 +218,18 @@ class BleDataService {
         final download = deviceHistoryDataRequestProvider(deviceId);
         switch (reply) {
           case HistoryComplete():
-            ref
-                .read(deviceDataDownloadProvider(deviceId).notifier)
-                .setDataDownloadedFromDevice();
+            if (bleDevice.deviceModel != DeviceModel.airspotSlim &&
+                !AppUtils.isNewFirmwareVersion(bleDevice.firmwareVersion)) {
+              ref.read(download.notifier).completeLegacyTransfer();
+            } else {
+              ref
+                  .read(deviceDataDownloadProvider(deviceId).notifier)
+                  .setDataDownloadedFromDevice();
+            }
           case LegacyHistory(:final samples):
             ref
-                .read(deviceRepositoryProvider(deviceId))
-                .saveHistory(readings(samples));
+                .read(download.notifier)
+                .receiveLegacyReadings(readings(samples));
           case HistoryPage(:final samples, :final page):
             if (ref.read(download) is! AsyncNone) {
               ref.read(download.notifier).handleHistoricalDataResponse(

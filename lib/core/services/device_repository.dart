@@ -29,6 +29,31 @@ class DeviceRepository {
     });
   }
 
+  BleDevice? savedDevice() =>
+      storage.read((isar) => isar.bleDevices.get(deviceId));
+
+  BleDevice? recordFetchedRange(DateTime start, DateTime end) {
+    BleDevice? updated;
+    updateDevice((saved) {
+      final previousStart = saved.lastFetchedStartDate;
+      final previousEnd = saved.lastFetchedEndDate;
+      // Screen stores one continuous span. Disjoint downloads cannot certify
+      // the gap between them.
+      const second = Duration(seconds: 1);
+      final joins = previousStart != null &&
+          previousEnd != null &&
+          !start.isAfter(previousEnd.add(second)) &&
+          !end.isBefore(previousStart.subtract(second));
+      return updated = saved.copyWith(
+        lastFetchedStartDate:
+            joins && previousStart.isBefore(start) ? previousStart : start,
+        lastFetchedEndDate:
+            joins && previousEnd.isAfter(end) ? previousEnd : end,
+      );
+    });
+    return updated;
+  }
+
   void applySettings(InitialSettingsReply reply) {
     storage.write((isar) {
       final settings = isar.deviceSettings.get(deviceId) ??

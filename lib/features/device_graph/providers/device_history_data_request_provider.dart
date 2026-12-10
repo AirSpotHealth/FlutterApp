@@ -1,5 +1,4 @@
 import 'package:airspothealth/core/services/device_repository.dart';
-import 'package:isar_plus/isar_plus.dart';
 import 'package:airspothealth/core/utils/app_utils.dart';
 import 'dart:async';
 import 'dart:collection';
@@ -13,7 +12,6 @@ import 'package:airspothealth/core/services/history_coverage_service.dart';
 import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/core/models/device_data_type.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
-import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/core/utils/constants.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
@@ -65,6 +63,8 @@ class DeviceHistoryDataRequestNotifier
   static final _unsyncedThresholdDate =
       DateTime.fromMillisecondsSinceEpoch(Constants.syncedTimeThreshold);
 
+  DateTimeRange? _legacyTransfer;
+  GraphDataDuration? _nextLegacyRange;
   bool _pausedForUpdate = false;
   Timer? _flushTimer;
   Timer? _timeoutTimer;
@@ -92,7 +92,7 @@ class DeviceHistoryDataRequestNotifier
     final device = ref.read(bleDeviceProvider(deviceId));
     if (device.deviceModel != DeviceModel.airspotSlim &&
         !AppUtils.isNewFirmwareVersion(device.firmwareVersion)) {
-      _requestLegacyHistory(range.dateTimeRange);
+      _requestLegacyHistory(range);
       return;
     }
     if (state is AsyncInProgress &&
@@ -102,96 +102,78 @@ class DeviceHistoryDataRequestNotifier
     request(range);
   }
 
-  void _requestLegacyHistory(DateTimeRange dateTimeRange) {
-    DateTime startDate = dateTimeRange.start;
-    DateTime endDate = dateTimeRange.end;
-
-    // if start date is today then end date should be now because dateTimeRange returns the end of the day for today
-    if (startDate.isToday) {
-      endDate = DateTime.now();
-    }
-
-    // Retrieve the BLE device information from the local database
-    final bleDevice = ref.read(isarServiceProvider).read<BleDevice?>((isar) =>
-        isar.bleDevices.where().deviceIdEqualTo(deviceId).findFirst());
-
-    if (bleDevice == null) {
+  void _requestLegacyHistory(GraphDataDuration range) {
+    if (_legacyTransfer != null) {
+      // Screen completion frames have no request ID. Serialize range changes.
+      _nextLegacyRange = duration == range ? null : range;
       return;
     }
-
-    // Check existing fetched dates
-    final lastFetchedStartDate = bleDevice.lastFetchedStartDate;
-    final lastFetchedEndDate = bleDevice.lastFetchedEndDate;
-
-    debugPrint(
-        'Last fetched start date: $lastFetchedStartDate, Last fetched end date: $lastFetchedEndDate');
-
-    if (lastFetchedStartDate == null || lastFetchedEndDate == null) {
-      // No data has been fetched yet; fetch all data
-      ref.read(bleDeviceCommunicationProvider(deviceId).notifier).sendCommand(
-          DeviceCmdUtils.getCo2HistoryOld(
-              startDate: startDate, endDate: endDate));
-
-      // Update lastFetchedStartDate and lastFetchedEndDate in the local database
-      ref.read(isarServiceProvider).write((isar) {
-        isar.bleDevices.put(bleDevice.copyWith(
-            lastFetchedStartDate: startDate, lastFetchedEndDate: endDate));
-      });
-
-      return;
-    }
-
-    // Condition 1: Check if the lastFetched range fully includes the requested range
-    if (lastFetchedStartDate.isBeforeOrEqual(startDate) &&
-        lastFetchedEndDate.isAfterOrEqual(endDate)) {
-      // No need to fetch data; the required range is already covered
-      debugPrint(
-          'No need to fetch data; the required range is already covered');
-      return;
-    }
-
-    // Determine the range(s) to fetch
-    DateTime? fetchStart;
-    DateTime? fetchEnd;
-
-    if (startDate.isAfterOrEqual(lastFetchedEndDate)) {
-      // Condition 2: Requested range is after the last fetched range
-      fetchStart = startDate;
-      fetchEnd = endDate;
-    } else if (endDate.isBeforeOrEqual(lastFetchedStartDate)) {
-      // Condition 3: Requested range is before the last fetched range
-      fetchStart = startDate;
-      fetchEnd = endDate;
-    } else {
-      // Condition 4: Requested range overlaps with the last fetched range
-      if (startDate.isBefore(lastFetchedStartDate)) {
-        fetchStart = startDate;
-        fetchEnd = lastFetchedStartDate.subtract(const Duration(seconds: 1));
-      } else if (endDate.isAfter(lastFetchedEndDate)) {
-        fetchStart = lastFetchedEndDate.add(const Duration(seconds: 1));
-        fetchEnd = endDate;
+    final repository = ref.read(deviceRepositoryProvider(deviceId));
+    final saved = repository.savedDevice();
+    if (saved == null) return;
+    var start = range.dateTimeRange.start;
+    var end = start.isToday ? DateTime.now() : range.dateTimeRange.end;
+    final covered = saved.lastFetchedDateTimeRange;
+    if (covered != null) {
+      final startsInside =
+          !start.isBefore(covered.start) && !start.isAfter(covered.end);
+      final endsInside =
+          !end.isBefore(covered.start) && !end.isAfter(covered.end);
+      if (startsInside && endsInside) {
+        _finishLegacyExport();
+        state = AsyncSuccess(null);
+        return;
       }
+      if (startsInside) start = covered.end.add(const Duration(seconds: 1));
+      if (endsInside) end = covered.start.subtract(const Duration(seconds: 1));
     }
+    if (start.isAfter(end)) return;
+    duration = range;
+    _legacyTransfer = DateTimeRange(start: start, end: end);
+    _requestGeneration++;
+    _startTimeoutTimer();
+    _sendCommand(
+        DeviceCmdUtils.getCo2HistoryOld(startDate: start, endDate: end),
+        'Getting historical readings');
+  }
 
-    debugPrint('Fetch start: $fetchStart, Fetch end: $fetchEnd');
+  void receiveLegacyReadings(List<DeviceData> readings) {
+    try {
+      ref.read(deviceRepositoryProvider(deviceId)).saveHistory(readings);
+      if (_legacyTransfer != null) _startTimeoutTimer();
+    } catch (error) {
+      _fail('Could not save history readings: $error');
+    }
+  }
 
-    // If fetch range is determined, send the command to the device
-    if (fetchStart != null && fetchEnd != null) {
-      ref.read(bleDeviceCommunicationProvider(deviceId).notifier).sendCommand(
-          DeviceCmdUtils.getCo2HistoryOld(
-              startDate: fetchStart, endDate: fetchEnd));
+  void completeLegacyTransfer() {
+    final received = _legacyTransfer;
+    if (received == null) return;
+    _timeoutTimer?.cancel();
+    _legacyTransfer = null;
+    try {
+      ref
+          .read(deviceRepositoryProvider(deviceId))
+          .recordFetchedRange(received.start, received.end);
+    } catch (error) {
+      _fail('Could not save download coverage: $error');
+      return;
+    }
+    final next = _nextLegacyRange;
+    _nextLegacyRange = null;
+    duration = null;
+    if (next != null) {
+      _requestLegacyHistory(next);
+      return;
+    }
+    state = AsyncSuccess(null);
+    _finishLegacyExport();
+  }
 
-      // Update lastFetchedStartDate and lastFetchedEndDate in the local database
-      ref.read(isarServiceProvider).write((isar) {
-        isar.bleDevices.put(bleDevice.copyWith(
-          lastFetchedStartDate: fetchStart!.isBefore(lastFetchedStartDate)
-              ? fetchStart
-              : lastFetchedStartDate,
-          lastFetchedEndDate: fetchEnd!.isAfter(lastFetchedEndDate)
-              ? fetchEnd
-              : lastFetchedEndDate,
-        ));
-      });
+  void _finishLegacyExport() {
+    final export = deviceDataDownloadProvider(deviceId);
+    if (ref.read(export.exists) && ref.read(export) is AsyncInProgress) {
+      ref.read(export.notifier).setDataDownloadedFromDevice();
     }
   }
 
@@ -249,6 +231,8 @@ class DeviceHistoryDataRequestNotifier
   }
 
   void pauseForUpdate() {
+    _legacyTransfer = null;
+    _nextLegacyRange = null;
     _pausedForUpdate = true;
     _requestGeneration++;
     _activeInterval = null;
@@ -266,7 +250,7 @@ class DeviceHistoryDataRequestNotifier
     if (!_pausedForUpdate) return;
     _pausedForUpdate = false;
     final requested = duration;
-    if (requested != null) request(requested);
+    if (requested != null) requestForRange(requested);
   }
 
   void _requestData() {
@@ -295,6 +279,8 @@ class DeviceHistoryDataRequestNotifier
   }
 
   void _fail(String message) {
+    _legacyTransfer = null;
+    _nextLegacyRange = null;
     _timeoutTimer?.cancel();
     _flushTimer?.cancel();
     _activeInterval = null;
@@ -303,7 +289,7 @@ class DeviceHistoryDataRequestNotifier
   }
 
   void _handleTimeout() {
-    if (_isSlim) {
+    if (_isSlim || _legacyTransfer != null) {
       _fail('Timeout occurred while waiting for device response');
       return;
     }
@@ -313,7 +299,7 @@ class DeviceHistoryDataRequestNotifier
   }
 
   void handleDisconnected() {
-    if (_isSlim && state is AsyncInProgress) {
+    if (state is AsyncInProgress) {
       _fail('Device disconnected before history download completed');
     }
   }
@@ -322,16 +308,13 @@ class DeviceHistoryDataRequestNotifier
     state = AsyncInProgress(0.1, message: message);
     final generation = _requestGeneration;
     ref.read(historyCommandSenderProvider(deviceId))(command).then((sent) {
-      if (_isSlim &&
-          generation == _requestGeneration &&
+      if (generation == _requestGeneration &&
           state is AsyncInProgress &&
           !sent) {
         _fail('Could not send history request');
       }
     }).catchError((Object error) {
-      if (_isSlim &&
-          generation == _requestGeneration &&
-          state is AsyncInProgress) {
+      if (generation == _requestGeneration && state is AsyncInProgress) {
         _fail('Could not send history request: $error');
       }
     });
@@ -440,10 +423,8 @@ class DeviceHistoryDataRequestNotifier
       debugPrint("REQUEST:Successfully saved ${_dataBuffer.length} data");
     } catch (e) {
       debugPrint('REQUEST:Database save operation failed: error: $e');
-      if (_isSlim) {
-        _fail('Could not save history readings: $e');
-        return false;
-      }
+      _fail('Could not save history readings: $e');
+      return false;
     }
 
     _dataBuffer.clear();
@@ -565,36 +546,11 @@ class DeviceHistoryDataRequestNotifier
       return;
     }
 
-    final DateTimeRange fetchedDateTimeRange = _calculateFetchedDateTimeRange();
-
-    bleDevice = bleDevice!.copyWith(
-      lastFetchedStartDate: fetchedDateTimeRange.start,
-      lastFetchedEndDate: fetchedDateTimeRange.end,
-    );
-
-    ref.read(isarServiceProvider).write((isar) {
-      isar.bleDevices.put(bleDevice!);
-    });
-
-    debugPrint(
-        'REQUEST:Set last fetched date time range: ${bleDevice!.lastFetchedDateTimeRange}');
-  }
-
-  DateTimeRange _calculateFetchedDateTimeRange() {
-    if (bleDevice?.lastFetchedDateTimeRange == null) {
-      return requestedDateTimeRange!;
-    }
-
-    final DateTime start =
-        requestedDateTimeRange!.start.isBefore(bleDevice!.lastFetchedStartDate!)
-            ? requestedDateTimeRange!.start
-            : bleDevice!.lastFetchedStartDate!;
-    final DateTime end =
-        requestedDateTimeRange!.end.isAfter(bleDevice!.lastFetchedEndDate!)
-            ? requestedDateTimeRange!.end
-            : bleDevice!.lastFetchedEndDate!;
-
-    return DateTimeRange(start: start, end: end);
+    final fetched = requestedDateTimeRange!;
+    bleDevice = ref
+            .read(deviceRepositoryProvider(deviceId))
+            .recordFetchedRange(fetched.start, fetched.end) ??
+        bleDevice;
   }
 
   void _setPendingDateTimeRange() {
@@ -661,6 +617,8 @@ class DeviceHistoryDataRequestNotifier
   }
 
   void clear() {
+    _legacyTransfer = null;
+    _nextLegacyRange = null;
     _requestGeneration++;
     _activeInterval = null;
     _missingIntervals.clear();

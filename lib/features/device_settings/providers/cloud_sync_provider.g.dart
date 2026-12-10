@@ -61,7 +61,7 @@ final class CloudSyncNotifierProvider
   }
 }
 
-String _$cloudSyncNotifierHash() => r'ea471898befc28585332fb07c5ad2a495ad4ec8d';
+String _$cloudSyncNotifierHash() => r'23d09f26a19dfbb664a45772651249ed7c44c4f8';
 
 /// Provider for managing the Cloud Sync state.
 
