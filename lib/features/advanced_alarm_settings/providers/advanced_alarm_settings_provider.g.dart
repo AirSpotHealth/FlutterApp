@@ -256,7 +256,7 @@ final class AdvancedAlarmSettingsNotifierProvider extends $NotifierProvider<
 }
 
 String _$advancedAlarmSettingsNotifierHash() =>
-    r'0c7d01ccfaf0f85780e33886b5f69c4234515b3a';
+    r'3616a6993fa1620904dc5bbc64104c906d553793';
 
 final class AdvancedAlarmSettingsNotifierFamily extends $Family
     with

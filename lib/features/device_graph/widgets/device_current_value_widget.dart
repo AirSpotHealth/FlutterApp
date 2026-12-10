@@ -45,7 +45,7 @@ class DeviceCurrentValueWidget extends ConsumerWidget {
         : !powerState.isCharging && powerState.level == 0
             ? '----'
             : deviceValue != null
-                ? "${AppUtils.getDisplayCO2Value(deviceValue!)}"
+                ? "${AppUtils.getDisplayCO2Value(deviceValue)}"
                 : '0000';
 
     return Column(

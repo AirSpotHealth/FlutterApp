@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/protocol/live_reading.dart';
 import 'dart:io';
 import 'package:airspothealth/core/services/notification_service.dart';
 import 'package:airspothealth/core/services/history_coverage_service.dart';
@@ -300,24 +301,8 @@ class BleDataService {
 
   /// When parsing the timestamp from device, convert to local time
   /// Properly handles Daylight Saving Time transitions
-  static DateTime parseDeviceTimestamp(int timestamp) {
-    // Since we added the timezone offset when sending the time,
-    // we need to subtract it when parsing to get the correct local time
-    final nowLocal = DateTime.now();
-    final timezoneOffsetSeconds = nowLocal.timeZoneOffset.inSeconds;
-
-    // Subtract the timezone offset to get local time
-    final adjustedTimestamp = timestamp - timezoneOffsetSeconds;
-
-    // Convert directly from seconds since Unix epoch to DateTime
-    final DateTime dateTime =
-        DateTime.fromMillisecondsSinceEpoch(adjustedTimestamp * 1000);
-    debugPrint('Raw device timestamp (seconds): $timestamp');
-    debugPrint('Timezone offset (seconds): $timezoneOffsetSeconds');
-    debugPrint('Adjusted timestamp (seconds): $adjustedTimestamp');
-    debugPrint('Parsed local time: ${dateTime.toIso8601String()}');
-    return dateTime;
-  }
+  static DateTime parseDeviceTimestamp(int timestamp) =>
+      LiveReading.decodeDeviceTime(timestamp, DateTime.now().timeZoneOffset);
 
   /// Debug utility to verify DST handling
   /// Returns a map with information about the timestamp conversion
@@ -348,138 +333,24 @@ class ResponseCommandParser {
 
   final IsarService isarService = IsarService();
 
-  /// Parse CO2 value response
-  /// When CO2 = 0xFFFF (65535), sensor has failed - bytes 4-5 contain error info
-  ///
-  /// Supported formats:
-  /// - Short format (6 bytes): CO2 only
-  /// - Standard format (11 bytes): Timestamp + CO2
-  /// - Extended format (15 bytes): Timestamp + CO2 + Temperature + Humidity (length byte = 0x0A)
   DeviceData parseCo2Value(List<int> data) {
-    // Check for new extended format (15 bytes with length byte = 0x0A)
-    if (data.length >= 15 && data[3] == 0x0A) {
-      // Extended format: Header (2) + Command (1) + Length (1) + Timestamp (4) + CO2 (2) + Temperature (2) + Humidity (2) + Checksum (1)
-      // Bytes: 0-1: Header, 2: Command, 3: Length (0x0A), 4-7: Timestamp, 8-9: CO2, 10-11: Temperature, 12-13: Humidity, 14: Checksum
-
-      final co2Value = (data[8] << 8) | (data[9] & 0xFF);
-
-      // Check for sensor error (0xFFFF = 65535)
-      if (co2Value == 0xFFFF) {
-        final errorCode = data[4];
-        final recoveryAttempts = data[5];
-        debugPrint(
-            'SENSOR ERROR detected (extended format): CO2 = 0xFFFF, errorCode = $errorCode, recoveryAttempts = $recoveryAttempts');
-
-        return DeviceData(
+    final reading = LiveReading.decode(data, DateTime.now());
+    return switch (reading) {
+      SensorFault() => DeviceData(
           deviceId: deviceId,
-          dateTime: DateTime.now(),
-          value: errorCode,
+          dateTime: reading.at,
+          value: reading.code,
           type: DeviceDataType.sensorError.index,
-          isLiveCo2: true,
-        );
-      }
-
-      // Parse timestamp (bytes 4-7, Big Endian)
-      int datetimeMillis =
-          (data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7];
-      final datetime = BleDataService.parseDeviceTimestamp(datetimeMillis);
-
-      // Parse temperature (bytes 10-11, signed 16-bit Big Endian, divide by 100.0)
-      final tempRaw = (data[10] << 8) | (data[11] & 0xFF);
-      final temperature = _parseSigned16Bit(tempRaw) / 100.0;
-
-      // Parse humidity (bytes 12-13, unsigned 16-bit Big Endian, divide by 100.0)
-      final humRaw = (data[12] << 8) | (data[13] & 0xFF);
-      final humidity = humRaw / 100.0;
-
-      debugPrint(
-          'CO2 Value: $co2Value, Temperature: ${temperature.toStringAsFixed(2)}°C, Humidity: ${humidity.toStringAsFixed(2)}%, DateTime: ${datetime.toIso8601String()}');
-
-      return DeviceData(
-        deviceId: deviceId,
-        dateTime: datetime,
-        value: co2Value,
-        type: DeviceDataType.co2.index,
-        isLiveCo2: true,
-        temperature: temperature,
-        humidity: humidity,
-      );
-    }
-
-    // Short format (6 bytes)
-    if (data.length < 10) {
-      final value = (data[4] * 256 + (data[5] & 0xff));
-      final datetime = DateTime.now();
-
-      // Check for sensor error (0xFFFF = 65535)
-      if (value == 0xFFFF) {
-        debugPrint('SENSOR ERROR detected (short format): CO2 = 0xFFFF');
-        return DeviceData(
+          isLiveCo2: true),
+      Co2Sample() => DeviceData(
           deviceId: deviceId,
-          dateTime: datetime,
-          value: 0, // Error code not available in short format
-          type: DeviceDataType.sensorError.index,
+          dateTime: reading.at,
+          value: reading.ppm,
+          type: DeviceDataType.co2.index,
           isLiveCo2: true,
-        );
-      }
-
-      return DeviceData(
-        deviceId: deviceId,
-        dateTime: datetime,
-        value: value,
-        type: DeviceDataType.co2.index,
-        isLiveCo2: true,
-      );
-    }
-
-    // Standard format (11 bytes)
-    // When CO2 = 0xFFFF, bytes 4-7 contain error info instead of timestamp:
-    // byte 4 = error code, byte 5 = recovery attempts, bytes 6-7 = reserved
-    final co2Value = (data[8] * 256 + (data[9] & 0xff));
-
-    // Check for sensor error (0xFFFF = 65535)
-    if (co2Value == 0xFFFF) {
-      final errorCode = data[4];
-      final recoveryAttempts = data[5];
-      debugPrint(
-          'SENSOR ERROR detected: CO2 = 0xFFFF, errorCode = $errorCode, recoveryAttempts = $recoveryAttempts');
-
-      return DeviceData(
-        deviceId: deviceId,
-        dateTime: DateTime.now(),
-        // Store error code in value, recovery attempts info will be handled by provider
-        value: errorCode,
-        type: DeviceDataType.sensorError.index,
-        isLiveCo2: true,
-      );
-    }
-
-    // Normal CO2 reading
-    int datetimeMillis =
-        (data[4] << 24) | (data[5] << 16) | (data[6] << 8) | data[7];
-    final datetime = BleDataService.parseDeviceTimestamp(datetimeMillis);
-
-    debugPrint(
-        'CO2 Value: $co2Value, DateTime: ${datetime.toIso8601String()}, millis: $datetimeMillis');
-
-    return DeviceData(
-      deviceId: deviceId,
-      dateTime: datetime,
-      value: co2Value,
-      type: DeviceDataType.co2.index,
-      isLiveCo2: true,
-    );
-  }
-
-  /// Parse signed 16-bit integer from unsigned value
-  /// Handles two's complement representation
-  int _parseSigned16Bit(int unsignedValue) {
-    // If the MSB is set, it's negative
-    if (unsignedValue & 0x8000 != 0) {
-      // Convert from two's complement
-      return unsignedValue - 0x10000;
-    }
-    return unsignedValue;
+          temperature: reading.temperature,
+          humidity: reading.humidity),
+    };
   }
 
   bool parseAlarm(List<int> data) => _parseBoolean(data, 4);

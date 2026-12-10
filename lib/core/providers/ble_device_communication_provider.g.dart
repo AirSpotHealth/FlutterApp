@@ -13,7 +13,7 @@ part of 'ble_device_communication_provider.dart';
 final bleDeviceCommunicationProvider = BleDeviceCommunicationNotifierFamily._();
 
 final class BleDeviceCommunicationNotifierProvider
-    extends $NotifierProvider<BleDeviceCommunicationNotifier, dynamic> {
+    extends $NotifierProvider<BleDeviceCommunicationNotifier, int?> {
   BleDeviceCommunicationNotifierProvider._(
       {required BleDeviceCommunicationNotifierFamily super.from,
       required String super.argument})
@@ -40,10 +40,10 @@ final class BleDeviceCommunicationNotifierProvider
   BleDeviceCommunicationNotifier create() => BleDeviceCommunicationNotifier();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(dynamic value) {
+  Override overrideWithValue(int? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<dynamic>(value),
+      providerOverride: $SyncValueProvider<int?>(value),
     );
   }
 
@@ -60,12 +60,12 @@ final class BleDeviceCommunicationNotifierProvider
 }
 
 String _$bleDeviceCommunicationNotifierHash() =>
-    r'4b84f5ba2e8728da367739ef4a7a077310ad8099';
+    r'9263b7547c43e2f301b76bb9f908053b0ed23c7a';
 
 final class BleDeviceCommunicationNotifierFamily extends $Family
     with
-        $ClassFamilyOverride<BleDeviceCommunicationNotifier, dynamic, dynamic,
-            dynamic, String> {
+        $ClassFamilyOverride<BleDeviceCommunicationNotifier, int?, int?, int?,
+            String> {
   BleDeviceCommunicationNotifierFamily._()
       : super(
           retry: null,
@@ -84,19 +84,19 @@ final class BleDeviceCommunicationNotifierFamily extends $Family
   String toString() => r'bleDeviceCommunicationProvider';
 }
 
-abstract class _$BleDeviceCommunicationNotifier extends $Notifier<dynamic> {
+abstract class _$BleDeviceCommunicationNotifier extends $Notifier<int?> {
   late final _$args = ref.$arg as String;
   String get arg => _$args;
 
-  dynamic build(
+  int? build(
     String arg,
   );
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<dynamic, dynamic>;
+    final ref = this.ref as $Ref<int?, int?>;
     final element = ref.element as $ClassProviderElement<
-        AnyNotifier<dynamic, dynamic>, dynamic, Object?, Object?>;
+        AnyNotifier<int?, int?>, int?, Object?, Object?>;
     return element.handleCreate(
         ref,
         () => build(

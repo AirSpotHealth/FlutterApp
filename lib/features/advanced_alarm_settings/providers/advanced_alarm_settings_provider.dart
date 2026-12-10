@@ -165,7 +165,10 @@ class AdvancedAlarmSettingsNotifier extends _$AdvancedAlarmSettingsNotifier {
     for (int i = 0; i < state.alarmLevels.length; i++) {
       if (state.alarmLevels[i] != _initialSettings!.alarmLevels[i]) {
         final alarmToSave = state.alarmLevels[i];
-        final command = DeviceCmdUtils.setAdvancedAlarmLevels(i, alarmToSave);
+        final command = DeviceCmdUtils.setAdvancedAlarmLevels(i,
+            co2Threshold: alarmToSave.co2Threshold,
+            repeatCount: alarmToSave.repeatCount,
+            enabled: alarmToSave.enabled);
         try {
           debugPrint(
               'Sending command to save alarm level $i for device $deviceId: ${command.map((b) => b.toRadixString(16)).join(' ')}');

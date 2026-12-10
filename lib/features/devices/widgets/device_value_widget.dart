@@ -39,7 +39,7 @@ class DeviceValueWidget extends ConsumerWidget {
           },
           child: Text(
             deviceValue != null
-                ? "${AppUtils.getDisplayCO2Value(deviceValue!)} ppm"
+                ? "${AppUtils.getDisplayCO2Value(deviceValue)} ppm"
                 : '------',
             key: ValueKey<String>(deviceValue?.toString() ?? '------'),
             style: context.textTheme.titleLarge?.copyWith(

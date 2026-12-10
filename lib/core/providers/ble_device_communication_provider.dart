@@ -1,3 +1,7 @@
+import 'package:airspothealth/core/providers/isar_service_provider.dart';
+import 'package:airspothealth/core/services/device_readings_repository.dart';
+import 'package:airspothealth/core/services/reading_widget_service.dart';
+import 'package:airspothealth/core/services/device_session.dart';
 import 'package:airspothealth/core/providers/auto_sync_preference_provider.dart';
 import 'dart:async';
 import 'dart:io';
@@ -8,7 +12,6 @@ import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/models/device_data_type.dart';
 import 'package:airspothealth/core/models/device_settings.dart';
-import 'package:airspothealth/core/models/live_activity_model.dart';
 import 'package:airspothealth/core/providers/auto_sync_provider.dart';
 import 'package:airspothealth/core/providers/ble_connected_devices_provider.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
@@ -16,12 +19,9 @@ import 'package:airspothealth/core/services/ble_communicator_service.dart';
 import 'package:airspothealth/core/services/ble_data_service.dart';
 import 'package:airspothealth/core/services/ble_device_communicator.dart';
 import 'package:airspothealth/core/services/data_logger_service.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:airspothealth/core/services/live_activity_service.dart';
 import 'package:airspothealth/core/services/sync_service.dart';
 import 'package:airspothealth/core/services/ventilation_notification_coordinator.dart';
-import 'package:airspothealth/core/services/widget_service.dart';
-import 'package:airspothealth/core/services/zone_analysis_service.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/utils/local_date_format.dart';
@@ -35,14 +35,15 @@ import 'package:airspothealth/features/device_settings/providers/sensor_error_pr
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:isar_plus/isar_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'ble_device_communication_provider.g.dart';
 
 @Riverpod(name: 'bleDeviceCommunicationProvider', keepAlive: true)
 class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
-  final IsarService _isarService = IsarService();
+  late DeviceReadingsRepository _readings;
+  final _activityUpdates = DeviceSurfaceUpdates();
+  final _widgetUpdates = DeviceSurfaceUpdates();
 
   late BleDeviceCommunicator _communicator;
 
@@ -52,19 +53,12 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
 
   String get deviceId => arg;
 
-  int notifySubscriptionRetryCount = 0;
-
-  StreamSubscription<List<int>>? _notifySubscription;
+  final _session = DeviceSession();
 
   @override
-  dynamic build(String arg) {
-    final dynamic lastValue = _getLastStoredValue(arg);
-
+  int? build(String arg) {
+    _readings = DeviceReadingsRepository(ref.read(isarServiceProvider), arg);
     _communicator = BleCommunicatorService.instance.communicator(arg);
-    _notifySubscription?.cancel();
-    _notifySubscription =
-        _communicator.dataStream.listen(_handleNotificationData);
-
     // Set up refresh callbacks based on platform
     if (Platform.isIOS) {
       _setupLiveActivityRefreshCallback();
@@ -76,13 +70,15 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
     _setupUnifiedDismissalCallback();
 
     ref.onDispose(() {
-      _notifySubscription?.cancel();
+      _session.disconnect();
+      _activityUpdates.cancelPending();
+      _widgetUpdates.cancelPending();
       // Clear refresh callbacks when this provider is disposed
       LiveActivityService().clearDeviceRefreshCallback(deviceId);
       // Clear dismissal callbacks when this provider is disposed
       LiveActivityService().clearDeviceDismissalCallback(deviceId);
     });
-    return lastValue;
+    return _readings.latestValue();
   }
 
   void _setupLiveActivityRefreshCallback() {
@@ -170,40 +166,26 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
     });
   }
 
-  dynamic _getLastStoredValue(String deviceId) {
-    return _isarService.read<dynamic>((isar) {
-      final deviceData = isar.deviceDatas
-          .where()
-          .deviceIdEqualTo(deviceId)
-          .typeEqualTo(DeviceDataType.co2.index)
-          .sortByDateTimeDesc()
-          .findFirst();
-
-      return deviceData?.value;
-    });
+  Future<void> disconnectSession() async {
+    _session.disconnect();
+    _communicator.reset();
+    await Future.wait(
+        [_activityUpdates.cancelPending(), _widgetUpdates.cancelPending()]);
   }
-
-  Future<bool>? _connectionSetup;
 
   Future<bool> setConnected() {
     if (_communicator.isSuspended) return Future.value(false);
-    return _connectionSetup ??= _initializeConnection().whenComplete(() {
-      _connectionSetup = null;
+    return _session.connect(_communicator.dataStream, _handleNotificationData,
+        (current) async {
+      if (!await _communicator.initialize() || !current()) return false;
+      _updateDeviceModel();
+      await _getInitialData(current);
+      if (!current()) return false;
+      ref
+          .read(deviceHistoryDataRequestProvider(deviceId).notifier)
+          .resumeAfterUpdate();
+      return true;
     });
-  }
-
-  Future<bool> _initializeConnection() async {
-    _communicator.reset();
-    if (!await _communicator.initialize()) {
-      debugPrint('BLE GATT setup failed for $deviceId');
-      return false;
-    }
-    _updateDeviceModel();
-    await _getInitialData();
-    ref
-        .read(deviceHistoryDataRequestProvider(deviceId).notifier)
-        .resumeAfterUpdate();
-    return true;
   }
 
   void _updateDeviceModel() {
@@ -228,7 +210,7 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
     }
   }
 
-  void _handleNotificationData(List<int> data) async {
+  void _handleNotificationData(List<int> data) {
     debugPrint(
         'Data received: $deviceId, ${BleDataService.bytesToHexStr(data)}');
 
@@ -263,9 +245,7 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
 
         // Store error in database for diagnostics
         if (co2Data.isLiveCo2) {
-          _isarService.write((isar) {
-            isar.deviceDatas.put(co2Data);
-          });
+          _readings.save(co2Data);
         }
         return;
       }
@@ -277,9 +257,7 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
 
       // Store data in database FIRST (before calculating zone analysis)
       if (co2Data.isLiveCo2) {
-        _isarService.write((isar) {
-          isar.deviceDatas.put(co2Data);
-        });
+        _readings.save(co2Data);
         // Note: Zone cache will be invalidated automatically when data count changes
 
         // Trigger auto-sync to cloud (debounced, non-blocking)
@@ -290,190 +268,68 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
       }
 
       // Update home widget with new CO2 value (after data is stored)
-      setHomeValue(co2Data);
+      _publishReading(co2Data);
     }
   }
 
-  Future<void> setHomeValue(DeviceData co2Data) async {
-    debugPrint(
-        'BLE: FRESH CO2 DATA RECEIVED: ${co2Data.value} - Delegating to LiveActivityService for unified update');
+  void _publishReading(DeviceData reading) {
+    final deviceId = reading.deviceId;
+    final saved = ref.read(bleDeviceProvider(deviceId));
+    final advertisedName = device?.advName ?? '';
+    final name = saved.alias?.isNotEmpty == true
+        ? saved.alias!
+        : advertisedName.isNotEmpty
+            ? advertisedName
+            : saved.name.isNotEmpty
+                ? saved.name
+                : 'AirSpot Device';
+    final at = DateTime.now();
 
-    try {
-      // 1. Get device name (prefer alias over advertised name)
-      // Read directly from Isar to ensure we get the latest alias
-      BleDevice? bleDevice;
-      try {
-        // First try to read from Isar directly to get the latest alias
-        bleDevice = _isarService.read<BleDevice?>((isar) {
-          return isar.bleDevices.where().deviceIdEqualTo(deviceId).findFirst();
-        });
+    // Every reading is evaluated, independent of platform delivery latency.
+    unawaited(ref
+        .read(ventilationCoordinatorProvider)
+        .onReading(
+          deviceId: deviceId,
+          deviceName: name,
+          value: reading.value,
+          at: at,
+        )
+        .catchError((Object error) =>
+            debugPrint('Ventilation reading failed: $error')));
 
-        // If not found in Isar, try the provider as fallback
-        bleDevice ??= ref.read(bleDeviceProvider(deviceId));
-      } catch (e) {
-        debugPrint('BLE: Error reading device: $e');
-        bleDevice = null;
-      }
-
-      String deviceName = 'AirSpot Device';
-
-      // Prefer alias if it exists and is not empty
-      if (bleDevice?.alias != null && bleDevice!.alias!.isNotEmpty) {
-        deviceName = bleDevice.alias!;
-        debugPrint('BLE: Using alias for device name: $deviceName');
-      }
-      // Fall back to advertised name if available
-      else if (device?.advName.isNotEmpty == true) {
-        deviceName = device!.advName;
-        debugPrint('BLE: Using advertised name for device name: $deviceName');
-      }
-      // Fall back to device name if available
-      else if (bleDevice?.name.isNotEmpty == true) {
-        deviceName = bleDevice!.name;
-        debugPrint('BLE: Using device name for device name: $deviceName');
-      } else {
-        debugPrint('BLE: Using default device name: $deviceName');
-      }
-
-      // 2. Get device settings
-      DeviceSettings? deviceSettings;
-      try {
-        deviceSettings = IsarService().read<DeviceSettings?>((isar) {
-          return isar.deviceSettings
-              .where()
-              .deviceIdEqualTo(deviceId)
-              .findFirst();
-        });
-      } catch (e) {
-        debugPrint('BLE: Could not read device settings: $e');
-      }
-
-      // 3. Get battery info
-      String batteryLevel = '0';
-      bool isCharging = false;
-      try {
-        final batteryState = ref.read(deviceBatteryLevelProvider(deviceId));
-        batteryLevel = batteryState.level?.toString() ?? '0';
-        isCharging = batteryState.isCharging;
-      } catch (e) {
-        debugPrint('BLE: Could not read battery state: $e');
-      }
-
-      // 4. Get historical CO2 data
-      final historicalData = _isarService.read<List<int>>((isar) {
-        final co2DataList = isar.deviceDatas
-            .where()
-            .deviceIdEqualTo(deviceId)
-            .typeEqualTo(DeviceDataType.co2.index)
-            .sortByDateTimeDesc()
-            .findAll(limit: 39);
-        return co2DataList.map((e) => e.value).toList().reversed.toList();
-      });
-
-      // 5. Include current value as the latest
-      final co2History = [...historicalData, co2Data.value];
-
-      // 6. Feed the ventilation event engine (persistence, escalation,
-      //    reminders, recovery). Same path for Screen and Slim.
-      try {
-        await ref.read(ventilationCoordinatorProvider).onReading(
-              deviceId: deviceId,
-              deviceName: deviceName,
-              value: co2Data.value,
-              at: DateTime.now(),
-            );
-      } catch (e) {
-        debugPrint('BLE: Error evaluating ventilation event: $e');
-      }
-
-      final readingInterval = bleDevice?.deviceModel == DeviceModel.airspotSlim
-          ? '10 sec'
-          : deviceSettings?.powerMode.name ?? 'Now';
-
-      // 7. Update LiveActivityService (for Live Activity notifications)
-      await LiveActivityService().updateWithCO2Data(
-        deviceId: deviceId,
-        co2Value: co2Data.value.toString(),
-        deviceName: deviceName,
-        deviceSettings: deviceSettings,
-        readingInterval: readingInterval,
-        batteryLevel: batteryLevel,
-        isCharging: isCharging,
-        isConnected: device?.isConnected ?? false,
-        co2History: co2History,
-      );
-
-      // 8. Update WidgetService (for home screen widgets) - INDEPENDENT
-      final widgetData = await _buildLiveActivityModel(
-        deviceId: deviceId,
-        deviceName: deviceName,
-        co2Value: co2Data.value,
-        deviceSettings: deviceSettings,
-        readingInterval: readingInterval,
-        batteryLevel: batteryLevel,
-        isCharging: isCharging,
-        isConnected: device?.isConnected ?? false,
-        co2History: co2History,
-      );
-
-      await WidgetService().updateWidgetData(
-        deviceId: deviceId,
-        data: widgetData,
-      );
-    } catch (e) {
-      debugPrint('BLE: Error updating services: $e');
-    }
+    final settings = ref.read(deviceSettingsProvider(deviceId));
+    final battery = ref.read(deviceBatteryLevelProvider(deviceId));
+    final level = battery.level?.toString() ?? '0';
+    final interval = saved.deviceModel == DeviceModel.airspotSlim
+        ? '10 sec'
+        : settings.powerMode.name;
+    final connected = device?.isConnected ?? false;
+    final history = _readings.windowEndingWith(reading);
+    _activityUpdates.enqueue(() => LiveActivityService().updateWithCO2Data(
+          deviceId: deviceId,
+          co2Value: reading.value.toString(),
+          deviceName: name,
+          deviceSettings: settings,
+          readingInterval: interval,
+          batteryLevel: level,
+          isCharging: battery.isCharging,
+          isConnected: connected,
+          co2History: history,
+        ));
+    _widgetUpdates.enqueue(() => ReadingWidgetService().updateWidget(
+          deviceId: deviceId,
+          deviceName: name,
+          co2Value: reading.value,
+          deviceSettings: settings,
+          readingInterval: interval,
+          batteryLevel: level,
+          isCharging: battery.isCharging,
+          isConnected: connected,
+          co2History: history,
+        ));
   }
 
-  /// Helper method to build LiveActivityModel with zone calculations
-  Future<LiveActivityModel> _buildLiveActivityModel({
-    required String deviceId,
-    required String deviceName,
-    required int co2Value,
-    required DeviceSettings? deviceSettings,
-    required String readingInterval,
-    required String batteryLevel,
-    required bool isCharging,
-    required bool isConnected,
-    required List<int> co2History,
-  }) async {
-    final displayCO2Value = co2Value < 400 ? 400 : co2Value;
-    final displayCO2History =
-        co2History.map((value) => value < 400 ? 400 : value).toList();
-
-    // Calculate zone percentages for today (same as LiveActivityService)
-    final zoneAnalysisService = ZoneAnalysisService();
-    final zoneResult = await zoneAnalysisService.calculateZonePercentages(
-      deviceId: deviceId,
-      greenUpperLimit: deviceSettings?.thresholds.greenUpperLimit ?? 800,
-      yellowUpperLimit: deviceSettings?.thresholds.yellowUpperLimit ?? 1000,
-    );
-
-    return LiveActivityModel(
-      deviceId: deviceId,
-      deviceName: deviceName,
-      co2Value: displayCO2Value,
-      powerMode: readingInterval,
-      batteryLevel: int.parse(batteryLevel),
-      isCharging: isCharging,
-      isConnected: isConnected,
-      alarmEnabled: deviceSettings?.alarmEnabled ?? false,
-      vibrationEnabled: deviceSettings?.vibrationEnabled ?? false,
-      co2History: displayCO2History,
-      greenUpperLimit: deviceSettings?.thresholds.greenUpperLimit ?? 800,
-      yellowUpperLimit: deviceSettings?.thresholds.yellowUpperLimit ?? 1000,
-      graphMaxValue: deviceSettings?.graphMaxValue ?? 1600,
-      graphMinValue: deviceSettings?.graphMinValue ?? 0,
-      isRefreshing: false,
-      greenZonePercentage: zoneResult.greenZonePercentage,
-      yellowZonePercentage: zoneResult.yellowZonePercentage,
-      redZonePercentage: zoneResult.redZonePercentage,
-      dominantZone: zoneResult.dominantZone,
-      dominantZonePercentage: zoneResult.dominantZonePercentage,
-    );
-  }
-
-  Future<void> _getInitialData() async {
+  Future<void> _getInitialData(bool Function() current) async {
     final DeviceSettings? deviceSettings =
         ref.read(deviceSettingsProvider(deviceId));
 
@@ -487,9 +343,11 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
     ];
 
     for (final command in commands) {
+      if (!current()) return;
       await sendCommand(command);
     }
 
+    if (!current()) return;
     // Refresh on reconnect: an OTA may replace a legacy placeholder identity.
     if (ref.read(sensorConfigurationProvider(deviceId).exists)) {
       await ref.read(sensorConfigurationProvider(deviceId).notifier).refresh();
@@ -541,10 +399,8 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
         return;
       }
 
-      // Get device name and alias from Isar
-      final bleDevice = _isarService.read<BleDevice?>((isar) {
-        return isar.bleDevices.where().deviceIdEqualTo(deviceId).findFirst();
-      });
+      final bleDevice =
+          ref.read(bleSavedDevicesProvider.notifier).getDeviceById(deviceId);
 
       ref.read(autoSyncProvider.notifier).triggerSync(
             bleDeviceId: deviceId,

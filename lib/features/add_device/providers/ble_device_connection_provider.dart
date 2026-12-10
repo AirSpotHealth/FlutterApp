@@ -50,6 +50,7 @@ class BleDeviceConnectionNotifier extends _$BleDeviceConnectionNotifier {
         true;
 
     if (alreadyConnected) {
+      _observeConnection();
       // Device was connected before this provider was built (auto-connect).
       // Run model detection now so the UI reflects the correct device type.
       Future.microtask(() => ref
@@ -106,16 +107,7 @@ class BleDeviceConnectionNotifier extends _$BleDeviceConnectionNotifier {
     debugPrint(
         'Connecting to device: $label (${device.remoteId.str}), background=$useBackgroundAutoConnect');
 
-    deviceSubscription?.cancel();
-    deviceSubscription = device.connectionState.listen((bState) {
-      debugPrint('Device connection state ($arg): $bState');
-
-      if (bState == BluetoothConnectionState.connected) {
-        _onConnected();
-      } else if (bState == BluetoothConnectionState.disconnected) {
-        _onDisconnected();
-      }
-    });
+    _observeConnection();
 
     if (!ref.read(deviceSettingsProvider(arg)).autoConnect &&
         deviceSubscription != null) {
@@ -146,6 +138,27 @@ class BleDeviceConnectionNotifier extends _$BleDeviceConnectionNotifier {
         _resetConnectionAttempt();
       }
     });
+  }
+
+  void _observeConnection() {
+    deviceSubscription?.cancel();
+    deviceSubscription = device.connectionState.listen((bState) {
+      debugPrint('Device connection state ($arg): $bState');
+
+      if (bState == BluetoothConnectionState.connected) {
+        _onConnected();
+      } else if (bState == BluetoothConnectionState.disconnected) {
+        _onDisconnected();
+      }
+    });
+  }
+
+  Future<void> _endSession() async {
+    if (ref.read(bleDeviceCommunicationProvider(arg).exists)) {
+      await ref
+          .read(bleDeviceCommunicationProvider(arg).notifier)
+          .disconnectSession();
+    }
   }
 
   void _onConnected() {
@@ -195,7 +208,10 @@ class BleDeviceConnectionNotifier extends _$BleDeviceConnectionNotifier {
           .read(deviceHistoryDataRequestProvider(arg).notifier)
           .handleDisconnected();
     }
-    _updateLiveActivityOnDisconnect();
+    final ended = _endSession();
+    unawaited(ended.then((_) {
+      if (ref.mounted && !device.isConnected) _updateLiveActivityOnDisconnect();
+    }));
     // Stale or missing readings must never satisfy persistence or recovery.
     ref.read(ventilationCoordinatorProvider).onDisconnected(arg);
     _checkRouteAndPop(lowBatteryLockout);
@@ -238,6 +254,7 @@ class BleDeviceConnectionNotifier extends _$BleDeviceConnectionNotifier {
     final subscription = deviceSubscription;
     deviceSubscription = null;
     await subscription?.cancel();
+    await _endSession();
     state = BluetoothBondState.none;
     if (!needsDisconnect) return;
     try {
@@ -253,6 +270,7 @@ class BleDeviceConnectionNotifier extends _$BleDeviceConnectionNotifier {
     _connectTimeout?.cancel();
     _connectInFlight = false;
     await _bleService.disconnect(device);
+    await _endSession();
     deviceSubscription?.cancel();
     state = BluetoothBondState.none;
   }
