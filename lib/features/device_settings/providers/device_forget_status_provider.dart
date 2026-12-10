@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
+import 'package:airspothealth/features/advanced_alarm_settings/providers/advanced_alarm_settings_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -29,6 +30,7 @@ class DeviceForgetStatusNotifier extends _$DeviceForgetStatusNotifier {
     try {
       state = const AsyncLoading();
 
+      ref.invalidate(advancedAlarmSettingsProvider(arg));
       await ref
           .read(bleDeviceConnectionProvider(arg).notifier)
           .disconnectForForget();

@@ -52,6 +52,17 @@ class DeviceRepository {
   void saveSettings(DeviceSettings value) =>
       storage.write((isar) => isar.deviceSettings.put(value));
 
+  DeviceSettings editSettings(DeviceSettings Function(DeviceSettings) change) {
+    late DeviceSettings next;
+    storage.write((isar) {
+      final current = isar.deviceSettings.get(deviceId) ??
+          DeviceSettings.empty(deviceId: deviceId);
+      next = change(current);
+      isar.deviceSettings.put(next);
+    });
+    return next;
+  }
+
   NotificationPreferences preferences() => storage.read((isar) =>
       isar.notificationPreferences.get(deviceId) ??
       NotificationPreferences.empty(deviceId: deviceId));

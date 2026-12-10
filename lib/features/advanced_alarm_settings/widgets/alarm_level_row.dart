@@ -1,144 +1,50 @@
-import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/custom_bottom_picker.dart';
 import 'package:airspothealth/features/advanced_alarm_settings/providers/advanced_alarm_settings_provider.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class AlarmLevelRow extends ConsumerStatefulWidget {
-  final AlarmLevel alarm;
+class AlarmLevelRow extends ConsumerWidget {
+  const AlarmLevelRow(
+      {super.key,
+      required this.deviceId,
+      required this.index,
+      required this.busy});
+
   final int index;
   final String deviceId;
-
-  const AlarmLevelRow({
-    super.key,
-    required this.alarm,
-    required this.index,
-    required this.deviceId,
-  });
+  final bool busy;
 
   @override
-  ConsumerState<AlarmLevelRow> createState() => _AlarmLevelRowState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = advancedAlarmSettingsProvider(deviceId);
+    final currentAlarm =
+        ref.watch(provider.select((s) => s.levels.elementAtOrNull(index)));
+    if (currentAlarm == null) return const SizedBox.shrink();
 
-class _AlarmLevelRowState extends ConsumerState<AlarmLevelRow> {
-  @override
-  void initState() {
-    super.initState();
-
-    if (kDebugMode) {
-      print(
-          'AlarmLevelRow initialized for index ${widget.index} with CO2: ${widget.alarm.co2Threshold}');
+    void pick(
+        {required String title,
+        required int min,
+        required int max,
+        required int step,
+        required int initial,
+        String? suffix,
+        required ValueChanged<int> submit}) {
+      CustomBottomPicker.showNumeric(
+        context: context,
+        min: min,
+        max: max,
+        step: step,
+        initialValue: initial,
+        title: title,
+        suffix: suffix,
+        submitButtonText: 'Done',
+        selectedTextColor: context.theme.primaryColor,
+        onSubmit: (value) {
+          if (context.mounted && value > 0) submit(value);
+        },
+      );
     }
-  }
-
-  @override
-  void didUpdateWidget(AlarmLevelRow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (kDebugMode) {
-      if (oldWidget.alarm != widget.alarm) {
-        print(
-            'AlarmLevelRow for index ${widget.index} updated: ${oldWidget.alarm.co2Threshold} -> ${widget.alarm.co2Threshold}');
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  /// Update the value in the provider
-  void _updateAlarmLevel({int? co2Threshold, int? repeatCount, bool? enabled}) {
-    if (kDebugMode) {
-      print(
-          'Updating alarm level for index ${widget.index}: CO2=$co2Threshold, repeats=$repeatCount, enabled=$enabled');
-    }
-
-    // Get current alarm from the provider to check if we're actually changing anything
-    final currentAlarmFromProvider = ref
-        .read(advancedAlarmSettingsProvider(widget.deviceId))
-        .alarmLevels[widget.index];
-
-    final willChange = (co2Threshold != null &&
-            co2Threshold != currentAlarmFromProvider.co2Threshold) ||
-        (repeatCount != null &&
-            repeatCount != currentAlarmFromProvider.repeatCount) ||
-        (enabled != null && enabled != currentAlarmFromProvider.enabled);
-
-    if (!willChange) {
-      if (kDebugMode) {
-        print(
-            'No actual change in values, skipping update for index ${widget.index}');
-      }
-      return;
-    }
-
-    ref
-        .read(advancedAlarmSettingsProvider(widget.deviceId).notifier)
-        .updateLocalAlarmLevel(
-          widget.index,
-          co2Threshold: co2Threshold,
-          repeatCount: repeatCount,
-          enabled: enabled,
-        );
-  }
-
-  void _showCo2Picker(BuildContext context) {
-    final currentAlarm = ref
-        .read(advancedAlarmSettingsProvider(widget.deviceId))
-        .alarmLevels[widget.index];
-
-    CustomBottomPicker.showNumeric(
-      context: context,
-      min: 100,
-      max: 5000,
-      step: 100,
-      initialValue: currentAlarm.co2Threshold,
-      title: 'Select CO₂ Level',
-      suffix: 'ppm',
-      submitButtonText: 'Done',
-      selectedTextColor: context.theme.primaryColor,
-      onSubmit: (newValue) {
-        if (newValue > 0) {
-          _updateAlarmLevel(co2Threshold: newValue);
-        }
-      },
-    );
-  }
-
-  void _showRepeatsPicker(BuildContext context) {
-    final currentAlarm = ref
-        .read(advancedAlarmSettingsProvider(widget.deviceId))
-        .alarmLevels[widget.index];
-
-    CustomBottomPicker.showNumeric(
-      context: context,
-      min: 1,
-      max: 10,
-      step: 1,
-      initialValue: currentAlarm.repeatCount,
-      title: 'Select Alarm Repeats',
-      submitButtonText: 'Done',
-      selectedTextColor: context.theme.primaryColor,
-      onSubmit: (newValue) {
-        if (newValue > 0) {
-          _updateAlarmLevel(repeatCount: newValue);
-        }
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // Watch for changes to the alarm
-    final currentAlarm = ref.watch(
-      advancedAlarmSettingsProvider(widget.deviceId).select(
-        (state) => state.alarmLevels[widget.index],
-      ),
-    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -147,7 +53,18 @@ class _AlarmLevelRowState extends ConsumerState<AlarmLevelRow> {
           Expanded(
             flex: 2,
             child: InkWell(
-              onTap: () => _showCo2Picker(context),
+              onTap: busy
+                  ? null
+                  : () => pick(
+                      title: 'Select CO₂ Level',
+                      min: 100,
+                      max: 5000,
+                      step: 100,
+                      initial: currentAlarm.co2Threshold,
+                      suffix: 'ppm',
+                      submit: (value) => ref
+                          .read(provider.notifier)
+                          .editLevel(index, co2Threshold: value)),
               borderRadius: BorderRadius.circular(6),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -181,7 +98,17 @@ class _AlarmLevelRowState extends ConsumerState<AlarmLevelRow> {
           Expanded(
             flex: 1,
             child: InkWell(
-              onTap: () => _showRepeatsPicker(context),
+              onTap: busy
+                  ? null
+                  : () => pick(
+                      title: 'Select Alarm Repeats',
+                      min: 1,
+                      max: 10,
+                      step: 1,
+                      initial: currentAlarm.repeatCount,
+                      submit: (value) => ref
+                          .read(provider.notifier)
+                          .editLevel(index, repeatCount: value)),
               borderRadius: BorderRadius.circular(6),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -204,7 +131,11 @@ class _AlarmLevelRowState extends ConsumerState<AlarmLevelRow> {
             flex: 1,
             child: Switch(
               value: currentAlarm.enabled,
-              onChanged: (newValue) => _updateAlarmLevel(enabled: newValue),
+              onChanged: busy
+                  ? null
+                  : (value) => ref
+                      .read(provider.notifier)
+                      .editLevel(index, enabled: value),
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
           ),

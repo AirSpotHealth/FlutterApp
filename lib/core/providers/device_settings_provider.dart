@@ -22,6 +22,10 @@ class DeviceSettingsNotifier extends _$DeviceSettingsNotifier {
     DeviceSettings Function(DeviceSettings settings) update, {
     bool sendCommands = false,
   }) {
+    if (!sendCommands) {
+      state = ref.read(deviceRepositoryProvider(arg)).editSettings(update);
+      return;
+    }
     final settings = update(state);
     updateSettings(settings, sendCommands: sendCommands);
   }

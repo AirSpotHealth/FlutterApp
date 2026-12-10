@@ -1,272 +1,162 @@
-import 'dart:async';
-
-import 'package:airspothealth/core/models/device_settings.dart'; // For AlarmLevel and defaultAlarmLevels
+import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'advanced_alarm_settings_provider.g.dart';
 
-// --- Screen Illumination Setting Provider ---
+class AdvancedAlarmSettingsState {
+  AdvancedAlarmSettingsState._(this.saved, this.levels, this.busy);
 
-@Riverpod(name: 'screenIlluminationSettingsProvider')
-class ScreenIlluminationSettingNotifier
-    extends _$ScreenIlluminationSettingNotifier {
-  bool? _initialValue;
-  static const bool defaultValue = true; // Default for screen illumination
-
-  @override
-  bool build(String deviceId) {
-    final currentValue =
-        ref.watch(deviceSettingsProvider(deviceId)).screenOnAlarm;
-    _initialValue ??= currentValue;
-    return currentValue;
+  factory AdvancedAlarmSettingsState.fromSaved(List<AlarmLevel> levels,
+      {bool busy = false}) {
+    final saved = List<AlarmLevel>.unmodifiable(levels);
+    return AdvancedAlarmSettingsState._(saved, saved, busy);
   }
 
-  bool get hasUnsavedChanges => state != _initialValue;
+  final List<AlarmLevel> saved;
+  final List<AlarmLevel> levels;
+  final bool busy;
 
-  void setEnabled(bool enabled) {
-    if (state == enabled) {
-      return; // Don't do anything if state is already the same
+  bool get hasEdits => !listEquals(saved, levels);
+
+  AdvancedAlarmSettingsState withBusy(bool value) =>
+      AdvancedAlarmSettingsState._(saved, levels, value);
+
+  AdvancedAlarmSettingsState edit(int index, AlarmLevel level) {
+    if (level == levels[index]) return this;
+    final next = levels.toList()..[index] = level;
+    return AdvancedAlarmSettingsState._(saved, List.unmodifiable(next), busy);
+  }
+
+  // A reconnect can refresh a row while the user is editing another field
+  // on that same row. Keep only the field changes the user actually made.
+  AdvancedAlarmSettingsState refresh(List<AlarmLevel> incoming) {
+    if (listEquals(saved, incoming)) return this;
+    final next = incoming.toList();
+    for (var i = 0; i < next.length && i < levels.length; i++) {
+      final draft = levels[i];
+      final before = saved[i];
+      if (draft == before) continue;
+      next[i] = next[i].copyWith(
+        co2Threshold: draft.co2Threshold != before.co2Threshold
+            ? draft.co2Threshold
+            : null,
+        repeatCount:
+            draft.repeatCount != before.repeatCount ? draft.repeatCount : null,
+        enabled: draft.enabled != before.enabled ? draft.enabled : null,
+      );
     }
-    state = enabled;
-    saveSetting(); // Immediately attempt to save
-  }
-
-  Future<void> saveSetting() async {
-    if (!hasUnsavedChanges) return;
-    try {
-      debugPrint('Saving screenOnAlarm: $state for device $deviceId');
-      ref.read(deviceSettingsProvider(deviceId).notifier).updateSetting(
-          (settings) => settings.copyWith(screenOnAlarm: state),
-          sendCommands: true);
-      _initialValue = state;
-      // Trigger rebuild for listeners of hasUnsavedChanges
-      state = state;
-    } catch (e, stackTrace) {
-      debugPrint('Error saving screenOnAlarm for $deviceId: $e\n$stackTrace');
-      rethrow; // Rethrow to allow UI to handle error
-    }
-  }
-
-  Future<void> resetToDefault() async {
-    state = defaultValue;
-    await saveSetting(); // Save the default value
-    _initialValue = defaultValue; // Ensure initial value is also reset
-    // Trigger rebuild
-    state = defaultValue;
-    debugPrint('Screen illumination reset to default: $state');
+    return AdvancedAlarmSettingsState._(
+        List.unmodifiable(incoming), List.unmodifiable(next), busy);
   }
 }
-
-// --- Alarm on CO2 Fall Setting Provider ---
-
-@Riverpod(name: 'alarmOnCo2FallSettingProvider')
-class AlarmOnCo2FallSettingNotifier extends _$AlarmOnCo2FallSettingNotifier {
-  bool? _initialValue;
-  static const bool defaultValue = false; // Default for alarm on CO2 fall
-
-  @override
-  bool build(String deviceId) {
-    final currentValue =
-        ref.watch(deviceSettingsProvider(deviceId)).alarmOnCo2Fall;
-    _initialValue ??= currentValue;
-    return currentValue;
-  }
-
-  bool get hasUnsavedChanges => state != _initialValue;
-
-  void setEnabled(bool enabled) {
-    if (state == enabled) {
-      return; // Don't do anything if state is already the same
-    }
-    state = enabled;
-    saveSetting(); // Immediately attempt to save
-  }
-
-  Future<void> saveSetting() async {
-    if (!hasUnsavedChanges) return;
-    try {
-      debugPrint('Saving alarmOnCo2Fall: $state for device $deviceId');
-      ref.read(deviceSettingsProvider(deviceId).notifier).updateSetting(
-          (settings) => settings.copyWith(alarmOnCo2Fall: state),
-          sendCommands: true);
-      _initialValue = state;
-      state = state;
-    } catch (e, stackTrace) {
-      debugPrint('Error saving alarmOnCo2Fall for $deviceId: $e\n$stackTrace');
-      rethrow;
-    }
-  }
-
-  Future<void> resetToDefault() async {
-    state = defaultValue;
-    await saveSetting();
-    _initialValue = defaultValue;
-    state = defaultValue;
-    debugPrint('Alarm on CO2 fall reset to default: $state');
-  }
-}
-
-// --- Advanced Alarm Levels Setting Provider (Modified) ---
 
 @Riverpod(name: 'advancedAlarmSettingsProvider')
 class AdvancedAlarmSettingsNotifier extends _$AdvancedAlarmSettingsNotifier {
-  AdvancedAlarmSettingsState? _initialSettings;
+  int _generation = 0;
 
   @override
   AdvancedAlarmSettingsState build(String deviceId) {
-    final initialDeviceSettings = ref.read(deviceSettingsProvider(deviceId));
-    final initialState = AdvancedAlarmSettingsState(
-      alarmLevels: List<AlarmLevel>.from(initialDeviceSettings.alarmLevels
-          .map((level) => level.copyWith())), // Deep copy
-    );
-    _initialSettings = initialState.copyWith();
-    return initialState;
+    // Invalidation runs onDispose before Riverpod rebuilds the provider.
+    ref.onDispose(() => _generation++);
+    final levels = deviceSettingsProvider(deviceId)
+        .select((settings) => settings.alarmLevels);
+    ref.listen(levels, (_, next) => state = state.refresh(next));
+    return AdvancedAlarmSettingsState.fromSaved(ref.read(levels));
   }
 
-  bool get hasUnsavedChanges {
-    if (_initialSettings == null) return false;
-    // Only compare alarmLevels
-    if (listEquals(state.alarmLevels, _initialSettings!.alarmLevels) == false) {
-      return true;
-    }
-    return false;
-  }
-
-  void updateLocalAlarmLevel(int index,
+  void editLevel(int index,
       {int? co2Threshold, int? repeatCount, bool? enabled}) {
-    final currentData = state;
-
-    final currentLevel = currentData.alarmLevels[index];
-    final updatedLevel = currentLevel.copyWith(
-      co2Threshold: co2Threshold ?? currentLevel.co2Threshold,
-      repeatCount: repeatCount ?? currentLevel.repeatCount,
-      enabled: enabled ?? currentLevel.enabled,
-    );
-
-    final updatedList = List<AlarmLevel>.from(currentData.alarmLevels);
-    updatedList[index] = updatedLevel;
-
-    state = currentData.copyWith(alarmLevels: updatedList);
+    if (index < 0 || index >= state.levels.length || state.busy) return;
+    state = state.edit(
+        index,
+        state.levels[index].copyWith(
+            co2Threshold: co2Threshold,
+            repeatCount: repeatCount,
+            enabled: enabled));
   }
 
-  Future<void> saveAllAlarmLevels() async {
-    if (!hasUnsavedChanges) {
-      debugPrint('No unsaved alarm level changes to save.');
-      return;
-    }
-
-    bool alarmLevelsUpdated = false;
-
-    // Save individual alarm levels if changed
-    for (int i = 0; i < state.alarmLevels.length; i++) {
-      if (state.alarmLevels[i] != _initialSettings!.alarmLevels[i]) {
-        final alarmToSave = state.alarmLevels[i];
-        final command = DeviceCmdUtils.setAdvancedAlarmLevels(i,
-            co2Threshold: alarmToSave.co2Threshold,
-            repeatCount: alarmToSave.repeatCount,
-            enabled: alarmToSave.enabled);
-        try {
-          debugPrint(
-              'Sending command to save alarm level $i for device $deviceId: ${command.map((b) => b.toRadixString(16)).join(' ')}');
-          await ref
-              .read(bleDeviceCommunicationProvider(deviceId).notifier)
-              .sendCommand(command);
-          alarmLevelsUpdated = true;
-        } catch (e, stackTrace) {
-          debugPrint(
-              'Error sending save command for alarm level $i, device $deviceId: $e\n$stackTrace');
-          // Optionally, rethrow or collect errors
+  Future<void> setScreenOnAlarm(bool enabled) => _runWrite(() async {
+        if (ref.read(deviceSettingsProvider(deviceId)).screenOnAlarm ==
+            enabled) {
+          return;
         }
-      }
-    }
+        await _writeSetting(DeviceCmdUtils.setScreenOnAlarm(enabled),
+            (settings) => settings.copyWith(screenOnAlarm: enabled));
+      });
 
-    if (alarmLevelsUpdated) {
-      ref.read(deviceSettingsProvider(deviceId).notifier).updateSetting(
-          (settings) => settings.copyWith(
-              alarmLevels: List<AlarmLevel>.from(state.alarmLevels
-                  .map((l) => l.copyWith())) // ensure fresh list
-              ));
-    }
+  Future<void> setAlarmOnCo2Fall(bool enabled) => _runWrite(() async {
+        if (ref.read(deviceSettingsProvider(deviceId)).alarmOnCo2Fall ==
+            enabled) {
+          return;
+        }
+        await _writeSetting(DeviceCmdUtils.setAlarmOnCo2Fall(enabled),
+            (settings) => settings.copyWith(alarmOnCo2Fall: enabled));
+      });
 
-    _initialSettings = state.copyWith(
-        alarmLevels: List<AlarmLevel>.from(
-            state.alarmLevels.map((level) => level.copyWith())) // Deep copy
-        );
-    state = state.copyWith(); // Trigger rebuild
-    debugPrint('All alarm level changes saved. Initial settings updated.');
+  Future<void> saveLevels() => _runWrite(() async {
+        final generation = _generation;
+        for (var index = 0;
+            generation == _generation && index < state.levels.length;
+            index++) {
+          final level = state.levels[index];
+          if (level == state.saved[index]) continue;
+          await _writeSetting(
+              DeviceCmdUtils.setAdvancedAlarmLevels(index,
+                  co2Threshold: level.co2Threshold,
+                  repeatCount: level.repeatCount,
+                  enabled: level.enabled), (settings) {
+            final levels = settings.alarmLevels.toList()..[index] = level;
+            return settings.copyWith(alarmLevels: levels);
+          });
+        }
+      });
+
+  Future<void> resetToDefaults() => _runWrite(() async {
+        await _writeSetting(
+            DeviceCmdUtils.resetAdvancedAlarmsToDefault(),
+            (settings) => settings.copyWith(
+                alarmLevels: defaultAlarmLevels,
+                screenOnAlarm: true,
+                alarmOnCo2Fall: false),
+            discardEdits: true);
+      });
+
+  Future<void> _writeSetting(
+      List<int> command, DeviceSettings Function(DeviceSettings) change,
+      {bool discardEdits = false}) async {
+    final generation = _generation;
+    final sent = await ref
+        .read(bleDeviceCommunicationProvider(deviceId).notifier)
+        .sendCommand(command);
+    if (generation != _generation || !sent) {
+      throw StateError('Bluetooth write did not complete');
+    }
+    final settings = deviceSettingsProvider(deviceId);
+    ref.read(settings.notifier).updateSetting(change);
+    final saved = ref.read(settings).alarmLevels;
+    state = discardEdits
+        ? AdvancedAlarmSettingsState.fromSaved(saved, busy: true)
+        : state.refresh(saved);
   }
 
-  Future<void> resetAlarmLevelsToDefaults() async {
+  Future<void> _runWrite(Future<void> Function() write) async {
+    if (state.busy) throw StateError('An alarm settings write is in progress');
+    final generation = _generation;
+    final link = ref.keepAlive();
+    state = state.withBusy(true);
     try {
-      await ref
-          .read(bleDeviceCommunicationProvider(deviceId).notifier)
-          .sendCommand(DeviceCmdUtils.resetAdvancedAlarmsToDefault());
-      debugPrint(
-          'Reset advanced settings command sent for $deviceId (assumed to reset illumination and CO2 fall too)');
-
-      // Update local state for alarmLevels
-      final defaultAlarmLevelsOnlyState = AdvancedAlarmSettingsState(
-        alarmLevels:
-            defaultAlarmLevels.map((level) => level.copyWith()).toList(),
-      );
-      state = defaultAlarmLevelsOnlyState;
-      _initialSettings = defaultAlarmLevelsOnlyState
-          .copyWith(); // This already deep copies alarmLevels
-
-      // Update the main deviceSettingsProvider for ALL relevant advanced settings
-      ref
-          .read(deviceSettingsProvider(deviceId).notifier)
-          .updateSetting((settings) => settings.copyWith(
-                alarmLevels: defaultAlarmLevels
-                    .map((level) => level.copyWith())
-                    .toList(),
-                screenOnAlarm: ScreenIlluminationSettingNotifier.defaultValue,
-                alarmOnCo2Fall: AlarmOnCo2FallSettingNotifier.defaultValue,
-              ));
-
-      // Invalidate the other notifiers so they rebuild and pick up new defaults from deviceSettingsProvider
-      ref.invalidate(screenIlluminationSettingsProvider(deviceId));
-      ref.invalidate(alarmOnCo2FallSettingProvider(deviceId));
-
-      debugPrint(
-          'Advanced settings (levels, illumination, CO2 fall) state reset to defaults for $deviceId after master command.');
-    } catch (e, stackTrace) {
-      debugPrint(
-          'Error sending resetAlarmLevelsToDefaults command for $deviceId: $e\n$stackTrace');
+      await write();
+      if (_generation != generation) {
+        throw StateError('Alarm settings editor was closed');
+      }
+    } finally {
+      if (generation == _generation) state = state.withBusy(false);
+      link.close();
     }
   }
-
-  // setScreenOnAlarm and setAlarmOnCo2Fall methods are removed
-}
-
-// AdvancedAlarmSettingsState only contains alarmLevels now
-class AdvancedAlarmSettingsState {
-  final List<AlarmLevel> alarmLevels;
-
-  AdvancedAlarmSettingsState({
-    required this.alarmLevels,
-  });
-
-  AdvancedAlarmSettingsState copyWith({
-    List<AlarmLevel>? alarmLevels,
-  }) {
-    return AdvancedAlarmSettingsState(
-      alarmLevels:
-          alarmLevels ?? this.alarmLevels.map((e) => e.copyWith()).toList(),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is AdvancedAlarmSettingsState &&
-        listEquals(other.alarmLevels, alarmLevels);
-  }
-
-  @override
-  int get hashCode => alarmLevels.hashCode;
 }
