@@ -22,6 +22,9 @@ class NotificationService {
   static final FirebaseMessaging _firebaseMessaging =
       FirebaseMessaging.instance;
 
+  static String? _fcmRegistrationId;
+  static StreamSubscription<String>? _onRegisteredSubscription;
+
   static void checkNotificationPermission() async {
     // For iOS, permission is requested during initialization or first notification.
     // For Android 13+, explicit permission is needed.
@@ -174,9 +177,14 @@ class NotificationService {
     debugPrint('📱 Badge setting: ${settings.badge}');
     debugPrint('📱 Sound setting: ${settings.sound}');
 
-    // Get FCM token
-    String? token = await _firebaseMessaging.getToken();
-    debugPrint('FCM Token: $token');
+    // Register with FCM and listen for the Firebase Installation ID (FID)
+    await _onRegisteredSubscription?.cancel();
+    _onRegisteredSubscription =
+        _firebaseMessaging.onRegistered.listen((String fid) {
+      _fcmRegistrationId = fid;
+      debugPrint('FCM Registration ID: $fid');
+    });
+    await _firebaseMessaging.register();
 
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
@@ -700,12 +708,19 @@ class NotificationService {
     }
   }
 
-  /// Get FCM token for remote notifications
+  /// Get FCM registration ID (Firebase Installation ID) for remote notifications
   static Future<String?> getFCMToken() async {
+    if (_fcmRegistrationId != null) {
+      return _fcmRegistrationId;
+    }
     try {
-      return await _firebaseMessaging.getToken();
+      final fidFuture = _firebaseMessaging.onRegistered.first
+          .timeout(const Duration(seconds: 10));
+      await _firebaseMessaging.register();
+      _fcmRegistrationId = await fidFuture;
+      return _fcmRegistrationId;
     } catch (e) {
-      debugPrint('Error getting FCM token: $e');
+      debugPrint('Error getting FCM registration ID: $e');
       return null;
     }
   }
