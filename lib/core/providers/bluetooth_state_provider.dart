@@ -1,4 +1,4 @@
-import 'package:airspothealth/core/models/ble_device.dart';
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/core/services/ble_service.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
@@ -14,31 +14,33 @@ class BluetoothStateNotifier extends _$BluetoothStateNotifier {
 
   @override
   BluetoothAdapterState build() {
-    _bleService.adapterState.listen((newState) {
-      if (newState == BluetoothAdapterState.on &&
-          state != BluetoothAdapterState.on) {
-        _connectToDevices();
+    var transition = 0;
+    ref.onDispose(() => transition++);
+    final subscription = _bleService.adapterState.listen((newState) {
+      if (newState == state) return;
+      final current = ++transition;
+      if (newState == BluetoothAdapterState.on) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (current == transition) _connectToDevices();
+        });
       }
 
       state = newState;
     });
 
+    ref.onDispose(subscription.cancel);
     return _bleService.adapterStateNow;
   }
 
   void _connectToDevices() {
-    final List<BleDevice> savedDevicesList = ref.read(bleSavedDevicesProvider);
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final device in savedDevicesList) {
-        debugPrint(
-            'State: Connecting to device: ${device.name}, ${device.settings.toString()} ');
-
-        if (device.settings?.autoConnect == false) continue;
+    for (final device in ref.read(bleSavedDevicesProvider)) {
+      final settings =
+          ref.read(deviceRepositoryProvider(device.deviceId)).settings();
+      if (settings.autoConnect) {
         ref
             .read(bleDeviceConnectionProvider(device.deviceId).notifier)
             .connectBackground();
       }
-    });
+    }
   }
 }

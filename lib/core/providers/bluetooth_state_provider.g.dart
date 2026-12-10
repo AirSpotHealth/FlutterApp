@@ -42,7 +42,7 @@ final class BluetoothStateNotifierProvider
 }
 
 String _$bluetoothStateNotifierHash() =>
-    r'df0dd9a697f1ddd262771db6e088486295200f53';
+    r'0b8ae9c36a3bd78d41c4fe42fd1f100631873c29';
 
 abstract class _$BluetoothStateNotifier
     extends $Notifier<BluetoothAdapterState> {

@@ -1,7 +1,5 @@
 import 'package:airspothealth/core/models/device_capabilities.dart';
 import 'package:airspothealth/core/models/device_model.dart';
-import 'package:airspothealth/core/models/device_settings.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:isar_plus/isar_plus.dart';
 
@@ -80,10 +78,6 @@ class BleDevice {
       deviceModelValue: deviceModelValue ?? this.deviceModelValue,
     );
   }
-
-  @ignore
-  DeviceSettings? get settings => IsarService().read<DeviceSettings?>((isar) =>
-      isar.deviceSettings.where().deviceIdEqualTo(deviceId).findFirst());
 
   /// Get device capabilities based on device model
   /// Defaults to Screen capabilities if model is unknown or null (backward compatibility)
