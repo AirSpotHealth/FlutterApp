@@ -59,7 +59,7 @@ final class FactoryTestNotifierProvider
 }
 
 String _$factoryTestNotifierHash() =>
-    r'8d25c7c99a19b049e66c74226cc0caf6c3338130';
+    r'44a0d05ba599c6bb8d4783a2d44865881753b2b2';
 
 final class FactoryTestNotifierFamily extends $Family
     with

@@ -34,6 +34,7 @@ class FactoryTestNotifier extends _$FactoryTestNotifier {
 
   @override
   DeviceFactoryTestState build(String deviceId) {
+    ref.onDispose(_cleanup);
     return DeviceFactoryTestState.emptyState(
       ref.read(factoryTestDevicesProvider).devices.firstWhere(
             (device) => device.deviceId == deviceId,

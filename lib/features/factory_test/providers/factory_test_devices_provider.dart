@@ -91,31 +91,12 @@ class FactoryTestDevicesNotifier extends _$FactoryTestDevicesNotifier {
 
   @override
   FactoryTestDevicesState build() {
-    _bleService.startScan();
-
-    FlutterBluePlus.isScanning.listen((isScanning) {
+    final scanning = FlutterBluePlus.isScanning.listen((isScanning) {
       state = state.copyWith(isScanning: isScanning);
     });
 
-    return FactoryTestDevicesState(devices: [], scannedDevices: []);
-  }
-
-  /// Start device scanning
-  void startScanning() {
-    if (state.isScanning) return;
-    final devices = state.devices;
-
-    state = state.copyWith(
-      isScanning: true,
-      error: null, // Clear any previous errors
-      devices: devices,
-      scannedDevices: [],
-    );
-
-    _bleService.startScan();
-
     // Use scan results with ScanResult to get RSSI
-    FlutterBluePlus.scanResults.listen(
+    final results = FlutterBluePlus.scanResults.listen(
       (scanResults) {
         final factoryTestDevices = scanResults
             .where((scanResult) =>
@@ -146,6 +127,25 @@ class FactoryTestDevicesNotifier extends _$FactoryTestDevicesNotifier {
         );
       },
     );
+    ref.onDispose(scanning.cancel);
+    ref.onDispose(results.cancel);
+
+    return FactoryTestDevicesState(devices: [], scannedDevices: []);
+  }
+
+  /// Start device scanning
+  void startScanning() {
+    if (state.isScanning) return;
+    final devices = state.devices;
+
+    state = state.copyWith(
+      isScanning: true,
+      error: null, // Clear any previous errors
+      devices: devices,
+      scannedDevices: [],
+    );
+
+    _bleService.startScan();
   }
 
   /// Stop device scanning
