@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Attachment picker widget with image preview and remove functionality.
 class AttachmentPicker extends StatelessWidget {

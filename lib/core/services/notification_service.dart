@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 
 import 'package:airspothealth/core/models/ventilation_level.dart';
 import 'package:airspothealth/core/services/ventilation_action_handler.dart';
@@ -6,6 +9,7 @@ import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -17,6 +21,9 @@ class NotificationService {
 
   static final FirebaseMessaging _firebaseMessaging =
       FirebaseMessaging.instance;
+
+  static String? _fcmRegistrationId;
+  static StreamSubscription<String>? _onRegisteredSubscription;
 
   static void checkNotificationPermission() async {
     // For iOS, permission is requested during initialization or first notification.
@@ -170,9 +177,14 @@ class NotificationService {
     debugPrint('📱 Badge setting: ${settings.badge}');
     debugPrint('📱 Sound setting: ${settings.sound}');
 
-    // Get FCM token
-    String? token = await _firebaseMessaging.getToken();
-    debugPrint('FCM Token: $token');
+    // Register with FCM and listen for the Firebase Installation ID (FID)
+    await _onRegisteredSubscription?.cancel();
+    _onRegisteredSubscription =
+        _firebaseMessaging.onRegistered.listen((String fid) {
+      _fcmRegistrationId = fid;
+      debugPrint('FCM Registration ID: $fid');
+    });
+    await _firebaseMessaging.register();
 
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
@@ -202,6 +214,60 @@ class NotificationService {
     if (initialMessage != null) {
       debugPrint('App opened from terminated state via notification');
       _handleNotificationTap(initialMessage.data);
+    }
+  }
+
+  static final _chargingTimers = <String, Timer>{};
+  static Future<void> _chargingQueue = Future.value();
+
+  static void setChargingAlert(String deviceId, {String? deviceName}) {
+    _chargingQueue = _chargingQueue.then((_) async {
+      _chargingTimers.remove(deviceId)?.cancel();
+      // Stable across launches, so a reconnect can clear an earlier alert.
+      final digest = sha256.convert(utf8.encode('charging:$deviceId')).bytes;
+      final id = 0x40000000 |
+          (ByteData.sublistView(Uint8List.fromList(digest)).getUint32(0) & 0x3fffffff);
+      if (deviceName == null) {
+        await _notificationsPlugin.cancel(id: id);
+        return;
+      }
+      await _showChargingStarted(id, deviceName);
+      _chargingTimers[deviceId] = Timer(const Duration(seconds: 8), () {
+        setChargingAlert(deviceId);
+      });
+    }).catchError((Object error) {
+      debugPrint('Could not update charging alert: $error');
+    });
+  }
+
+  static Future<void> _showChargingStarted(int id, String deviceName) async {
+    Directory? directory;
+    try {
+      final image =
+          await rootBundle.load('assets/images/charging_bolt.jpg');
+      directory = await (await getTemporaryDirectory()).createTemp('charging-');
+      final file = File('${directory.path}/charging-bolt.jpg');
+      await file.writeAsBytes(
+          image.buffer.asUint8List(image.offsetInBytes, image.lengthInBytes));
+      await _notificationsPlugin.show(
+        id: id,
+        title: deviceName,
+        body: 'Charging',
+        notificationDetails: NotificationDetails(
+            iOS: DarwinNotificationDetails(
+          presentBanner: true,
+          presentList: true,
+          presentBadge: false,
+          attachments: [
+            DarwinNotificationAttachment(file.path,
+                identifier: 'charging-bolt', hideThumbnail: false),
+          ],
+        )),
+      );
+    } finally {
+      if (directory != null && await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
     }
   }
 
@@ -642,12 +708,19 @@ class NotificationService {
     }
   }
 
-  /// Get FCM token for remote notifications
+  /// Get FCM registration ID (Firebase Installation ID) for remote notifications
   static Future<String?> getFCMToken() async {
+    if (_fcmRegistrationId != null) {
+      return _fcmRegistrationId;
+    }
     try {
-      return await _firebaseMessaging.getToken();
+      final fidFuture = _firebaseMessaging.onRegistered.first
+          .timeout(const Duration(seconds: 10));
+      await _firebaseMessaging.register();
+      _fcmRegistrationId = await fidFuture;
+      return _fcmRegistrationId;
     } catch (e) {
-      debugPrint('Error getting FCM token: $e');
+      debugPrint('Error getting FCM registration ID: $e');
       return null;
     }
   }

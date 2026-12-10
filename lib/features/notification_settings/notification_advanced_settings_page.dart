@@ -8,7 +8,7 @@ import 'package:airspothealth/core/widgets/custom_bottom_picker.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_time_picker_submit_button.dart';
 import 'package:airspothealth/features/notification_settings/widgets/notification_settings_widgets.dart';
 import 'package:bottom_picker/bottom_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Thresholds, timing and quiet hours for smart notifications.

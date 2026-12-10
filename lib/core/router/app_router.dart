@@ -28,7 +28,7 @@ import 'package:airspothealth/features/notification_settings/notification_settin
 import 'package:airspothealth/features/notification_settings/ventilation_event_detail_page.dart';
 import 'package:airspothealth/features/report_issue/report_issue_page.dart';
 import 'package:airspothealth/features/solutions/solutions_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 class AppRouter {

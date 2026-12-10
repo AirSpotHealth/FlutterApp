@@ -14,7 +14,7 @@ import 'package:airspothealth/features/device_settings/widgets/device_version_up
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:airspothealth/features/device_settings/service/firmware_update_error.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeviceUpdatePage extends ConsumerStatefulWidget {

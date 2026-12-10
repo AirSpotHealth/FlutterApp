@@ -16,9 +16,9 @@ class LocalDateFormat {
   late final DateFormat systemTimeFormat;
 
   Future<void> initialize() async {
-    systemDateFormat = DateFormat(
-        await SystemDateTimeFormat().getDatePattern() ?? 'yyyy-MM-dd');
+    systemDateFormat =
+        DateFormat(SystemDateTimeFormat.datePattern ?? 'yyyy-MM-dd');
     systemTimeFormat =
-        DateFormat(await SystemDateTimeFormat().getTimePattern() ?? 'HH:mm:ss');
+        DateFormat(SystemDateTimeFormat.timePattern ?? 'HH:mm:ss');
   }
 }

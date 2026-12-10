@@ -1,7 +1,7 @@
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GraphLegends extends StatelessWidget {
   const GraphLegends({

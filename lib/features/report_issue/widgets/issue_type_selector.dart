@@ -1,5 +1,5 @@
 import 'package:airspothealth/features/report_issue/models/issue_report.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Dropdown selector for choosing an issue type.
 class IssueTypeSelector extends StatelessWidget {

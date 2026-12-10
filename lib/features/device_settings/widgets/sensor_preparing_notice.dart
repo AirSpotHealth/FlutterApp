@@ -1,5 +1,5 @@
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Startup is an unavailable reading, not a failed sensor or a green CO2 zone.
 class SensorPreparingNotice extends StatelessWidget {

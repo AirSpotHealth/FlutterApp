@@ -1,5 +1,5 @@
 import 'package:airspothealth/core/utils/extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 class GraphDataDuration {

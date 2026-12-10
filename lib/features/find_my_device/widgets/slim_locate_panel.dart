@@ -1,6 +1,6 @@
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/widgets/button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Presentation and request feedback; the page owns the Bluetooth command.
 class SlimLocatePanel extends StatefulWidget {

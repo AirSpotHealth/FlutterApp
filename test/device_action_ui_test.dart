@@ -6,7 +6,7 @@ import 'package:airspothealth/features/device_settings/widgets/restart_device_ac
 import 'package:airspothealth/features/device_settings/widgets/slim_diagnostics_export.dart';
 import 'package:airspothealth/features/app_setup/providers/patch_update_provider.dart';
 import 'package:airspothealth/features/app_setup/widgets/patch_update_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

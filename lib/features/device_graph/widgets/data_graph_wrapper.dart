@@ -17,7 +17,7 @@ import 'package:airspothealth/features/device_graph/widgets/graph_legends.dart';
 import 'package:airspothealth/features/device_graph/widgets/graph_range_selector.dart';
 import 'package:airspothealth/features/device_graph/widgets/mini_pie_chart_icon.dart';
 import 'package:airspothealth/features/device_graph/widgets/zone_pie_chart_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher_string.dart';

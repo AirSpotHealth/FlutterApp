@@ -7,7 +7,7 @@ import 'package:airspothealth/features/factory_test/widgets/device_queue_status_
 import 'package:airspothealth/features/factory_test/widgets/device_selection_sheet.dart';
 import 'package:airspothealth/features/factory_test/widgets/device_tabs_bar.dart';
 import 'package:airspothealth/features/factory_test/widgets/factory_test_empty_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class FactoryTestWrapper extends ConsumerStatefulWidget {

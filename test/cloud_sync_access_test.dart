@@ -8,7 +8,7 @@ import 'package:airspothealth/core/services/prefs_service.dart';
 import 'package:airspothealth/core/widgets/sync_status_indicator.dart';
 import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/cloud_sync_setting_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

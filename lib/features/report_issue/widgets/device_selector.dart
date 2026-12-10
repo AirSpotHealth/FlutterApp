@@ -1,5 +1,5 @@
 import 'package:airspothealth/core/models/ble_device.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Dropdown selector for choosing a BLE device.
 class DeviceSelector extends StatelessWidget {

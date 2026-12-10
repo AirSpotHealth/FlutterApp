@@ -11,7 +11,7 @@ import 'package:airspothealth/core/utils/storage_keys.dart';
 import 'package:airspothealth/core/widgets/ventilation_alert_card.dart';
 import 'package:airspothealth/features/home/widgets/services_banner.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart' hide DateUtils;
+import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:package_info_plus/package_info_plus.dart';

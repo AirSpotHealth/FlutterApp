@@ -1,5 +1,5 @@
 import 'package:airspothealth/features/device_settings/widgets/cloud_sync_animation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CloudSyncHero extends StatelessWidget {
   const CloudSyncHero({

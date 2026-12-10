@@ -3,7 +3,7 @@ import 'package:airspothealth/features/app_setup/providers/app_version_provider.
 import 'dart:async';
 import 'package:airspothealth/features/app_setup/providers/patch_update_provider.dart';
 import 'package:airspothealth/features/app_setup/widgets/patch_update_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

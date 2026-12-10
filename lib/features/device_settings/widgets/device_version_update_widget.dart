@@ -6,11 +6,11 @@ import 'package:airspothealth/features/device_settings/providers/ble_device_vers
 import 'package:airspothealth/features/device_settings/providers/firmware_remote_version_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_firmware_update_dialog.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:airspothealth/features/device_settings/service/firmware_update_error.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeviceVersionUpdateWidget extends ConsumerWidget {

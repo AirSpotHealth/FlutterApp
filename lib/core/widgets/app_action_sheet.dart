@@ -1,6 +1,6 @@
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/widgets/app_bottomsheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Uses the same sheet chrome, spacing and artwork as device settings.
 class AppActionSheet extends StatelessWidget {

@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/widgets/button.dart';
-import 'package:flutter/cupertino.dart'
+import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoTimerPicker, CupertinoTimerPickerMode;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppUtils {
   /// get color from value

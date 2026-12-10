@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Matches the full-bleed blue tiles and bold white circular marks of the
 /// existing reading-rate assets, with a distinct symbol for each acquisition mode.

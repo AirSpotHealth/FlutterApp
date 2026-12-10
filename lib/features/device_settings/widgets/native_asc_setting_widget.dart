@@ -1,7 +1,7 @@
 import '../models/slim_settling_state.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/widgets/button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:airspothealth/features/device_settings/models/native_asc_state.dart';
 import 'package:airspothealth/features/device_settings/providers/native_asc_provider.dart';

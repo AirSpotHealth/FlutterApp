@@ -6,7 +6,7 @@ import 'package:airspothealth/features/device_settings/service/slim_dfu_service.
 import 'package:airspothealth/features/device_settings/service/slim_update_verification.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_firmware_update_dialog.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

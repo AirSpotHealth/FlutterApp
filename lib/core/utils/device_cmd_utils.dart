@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/utils/constants.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DeviceCmdUtils {
   static const int prefixHigh = 0xFF;
