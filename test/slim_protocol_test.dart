@@ -78,6 +78,29 @@ void main() {
     expect(battery.level, 85);
     expect(battery.isCharging, true);
   });
+  test(
+      'charging notifications need an observed model-specific power transition',
+      () {
+    final screen = parser(DeviceModel.airspotScreen);
+    final off = screen.parseBatteryLevel(frame(0x20, [70, 0], length: 1));
+    final on = screen.parseBatteryLevel(frame(0x20, [70, 1], length: 1));
+    const missing = BatteryState(null, false);
+    expect(on.startedChargingAfter(off, DeviceModel.airspotScreen), isTrue);
+    expect(on.startedChargingAfter(on, DeviceModel.airspotScreen), isFalse);
+    expect(
+        on.startedChargingAfter(missing, DeviceModel.airspotScreen), isFalse);
+    expect(on.startedChargingAfter(off, DeviceModel.airspotSlim), isFalse);
+    BatteryState status(int flags) =>
+        slim.parseBatteryLevel(frame(0x20, [70, 1, flags], length: 1));
+    final idle = status(0x80), charging = status(0x81), fault = status(0x82);
+    expect(
+        charging.startedChargingAfter(idle, DeviceModel.airspotSlim), isTrue);
+    expect(charging.startedChargingAfter(charging, DeviceModel.airspotSlim),
+        isFalse);
+    expect(fault.startedChargingAfter(idle, DeviceModel.airspotSlim), isFalse);
+    expect(charging.startedChargingAfter(missing, DeviceModel.airspotSlim),
+        isFalse);
+  });
   test('nPM charger status byte distinguishes the four charging states', () {
     SlimChargeStatus? status(int qi, int flags) => slim
         .parseBatteryLevel(frame(0x20, [60, qi, flags], length: 1))

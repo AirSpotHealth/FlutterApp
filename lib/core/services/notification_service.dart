@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 
 import 'package:airspothealth/core/models/ventilation_level.dart';
 import 'package:airspothealth/core/services/ventilation_action_handler.dart';
@@ -6,6 +9,7 @@ import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -202,6 +206,56 @@ class NotificationService {
     if (initialMessage != null) {
       debugPrint('App opened from terminated state via notification');
       _handleNotificationTap(initialMessage.data);
+    }
+  }
+
+  static final _chargingTimers = <String, Timer>{};
+  static Future<void> _chargingQueue = Future.value();
+
+  static void setChargingAlert(String deviceId, {String? deviceName}) {
+    _chargingQueue = _chargingQueue.then((_) async {
+      _chargingTimers.remove(deviceId)?.cancel();
+      // Stable across launches, so a reconnect can clear an earlier alert.
+      final digest = sha256.convert(utf8.encode('charging:$deviceId')).bytes;
+      final id = 0x40000000 |
+          (ByteData.sublistView(Uint8List.fromList(digest)).getUint32(0) & 0x3fffffff);
+      if (deviceName == null) {
+        await _notificationsPlugin.cancel(id: id);
+        return;
+      }
+      await _showChargingStarted(id, deviceName);
+      _chargingTimers[deviceId] = Timer(const Duration(seconds: 8), () {
+        setChargingAlert(deviceId);
+      });
+    }).catchError((Object error) {
+      debugPrint('Could not update charging alert: $error');
+    });
+  }
+
+  static Future<void> _showChargingStarted(int id, String deviceName) async {
+    Directory? directory;
+    try {
+      final image =
+          await rootBundle.load('assets/images/charging_notification.gif');
+      directory = await (await getTemporaryDirectory()).createTemp('charging-');
+      final file = File('${directory.path}/charging.gif');
+      await file.writeAsBytes(
+          image.buffer.asUint8List(image.offsetInBytes, image.lengthInBytes));
+      await _notificationsPlugin.show(
+        id: id,
+        body: '⚡ $deviceName',
+        notificationDetails: NotificationDetails(
+            iOS: DarwinNotificationDetails(
+          presentBanner: true,
+          presentList: true,
+          presentBadge: false,
+          attachments: [DarwinNotificationAttachment(file.path)],
+        )),
+      );
+    } finally {
+      if (directory != null && await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
     }
   }
 

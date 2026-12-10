@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:airspothealth/core/services/notification_service.dart';
 import 'package:airspothealth/core/services/history_coverage_service.dart';
 import 'dart:typed_data';
 import 'package:airspothealth/features/device_settings/providers/native_asc_provider.dart';
@@ -200,9 +202,23 @@ class BleDataService {
         ref.read(deviceDataEraseProvider(deviceId).notifier).setSuccess();
         break;
       case ResponseCommand.batteryLevel:
+        final battery = value as BatteryState;
+        final previous = ref.read(deviceBatteryLevelProvider(deviceId));
         ref
             .read(deviceBatteryLevelProvider(deviceId).notifier)
-            .updateBatteryLevel(value);
+            .updateBatteryLevel(battery);
+        if (Platform.isIOS) {
+          final model = bleDevice.deviceModel ??
+              DeviceModel.fromDeviceName(bleDevice.name);
+          if (battery.startedChargingAfter(previous, model)) {
+            final alias = bleDevice.alias?.trim() ?? '';
+            NotificationService.setChargingAlert(deviceId,
+                deviceName: alias.isNotEmpty ? alias : bleDevice.name);
+          } else if (!battery.batteryCharging &&
+              (previous.batteryCharging || previous.level == null)) {
+            NotificationService.setChargingAlert(deviceId);
+          }
+        }
         break;
       case ResponseCommand.lowBatteryLockout:
         // Device is about to drop BLE to protect a near-empty cell. Carry the

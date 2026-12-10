@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/models/device_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final deviceBatteryLevelProvider =
@@ -63,6 +64,24 @@ class BatteryState {
   bool get batteryCharging => chargeStatus == null
       ? isCharging
       : chargeStatus == SlimChargeStatus.charging;
+
+  /// A disconnect resets the level to unknown. Wait for an observed edge so
+  /// reconnecting to a device already on power doesn't announce it again.
+  bool startedChargingAfter(BatteryState previous, DeviceModel model) {
+    if (previous.level == null ||
+        previous.lowBatteryLockout ||
+        lowBatteryLockout) {
+      return false;
+    }
+    if (model == DeviceModel.airspotSlim) {
+      return previous.chargeStatus != null &&
+          previous.chargeStatus != SlimChargeStatus.charging &&
+          chargeStatus == SlimChargeStatus.charging;
+    }
+    return model == DeviceModel.airspotScreen &&
+        !previous.isCharging &&
+        isCharging;
+  }
 
   BatteryState copyWith(
       {int? level,
