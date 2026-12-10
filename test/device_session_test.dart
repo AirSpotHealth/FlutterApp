@@ -37,6 +37,19 @@ void main() {
     await stream.close();
   });
 
+  test('a late write from a disconnected session cannot complete a new write',
+      () async {
+    final session = DeviceSession();
+    final pending = Completer<bool>();
+    final old = session.write(() => pending.future);
+    session.disconnect();
+    final current = session.write(() async => true);
+    pending.complete(true);
+    expect(await old, false);
+    expect(await current, true);
+    expect(await session.write(() async => false), false);
+  });
+
   test('two simultaneous devices keep subscriptions and reconnects independent',
       () async {
     final screen = DeviceSession();

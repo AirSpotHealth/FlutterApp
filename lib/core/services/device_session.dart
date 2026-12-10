@@ -28,6 +28,13 @@ class DeviceSession {
     });
   }
 
+  /// Bluetooth may finish a write after this connection has already ended.
+  Future<bool> write(Future<bool> Function() send) async {
+    final generation = _generation;
+    final sent = await send();
+    return sent && generation == _generation;
+  }
+
   void disconnect() {
     _generation++;
     _setup = null;

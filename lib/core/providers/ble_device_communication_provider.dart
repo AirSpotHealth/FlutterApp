@@ -158,12 +158,13 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
 
   Future<bool> sendCommand(List<int> data) async {
     if (_communicator.isSuspended) return false;
-    if (device == null || device!.isConnected == false) {
+    final target = device;
+    if (target == null || !target.isConnected) {
       debugPrint('Device not found or not connected');
       return false;
     }
 
-    final bool success = await _communicator.sendCommand(data);
+    final success = await _session.write(() => _communicator.sendCommand(data));
     final DateTime dateTime = DateTime.now();
 
     if (success) {
@@ -172,7 +173,7 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
       _checkIfLogData(data, dateTime, sent: true, st: true);
     } else {
       DataLoggerService().logData(
-        deviceId: device?.advName ?? deviceId,
+        deviceId: target.advName,
         value: BleDataService.bytesToHexStr(data),
         dateTime: dateTime,
         sent: true,
