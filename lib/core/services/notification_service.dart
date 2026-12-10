@@ -236,20 +236,24 @@ class NotificationService {
     Directory? directory;
     try {
       final image =
-          await rootBundle.load('assets/images/charging_notification.gif');
+          await rootBundle.load('assets/images/charging_bolt.jpg');
       directory = await (await getTemporaryDirectory()).createTemp('charging-');
-      final file = File('${directory.path}/charging.gif');
+      final file = File('${directory.path}/charging-bolt.jpg');
       await file.writeAsBytes(
           image.buffer.asUint8List(image.offsetInBytes, image.lengthInBytes));
       await _notificationsPlugin.show(
         id: id,
-        body: '⚡ $deviceName',
+        title: deviceName,
+        body: 'Charging',
         notificationDetails: NotificationDetails(
             iOS: DarwinNotificationDetails(
           presentBanner: true,
           presentList: true,
           presentBadge: false,
-          attachments: [DarwinNotificationAttachment(file.path)],
+          attachments: [
+            DarwinNotificationAttachment(file.path,
+                identifier: 'charging-bolt', hideThumbnail: false),
+          ],
         )),
       );
     } finally {
