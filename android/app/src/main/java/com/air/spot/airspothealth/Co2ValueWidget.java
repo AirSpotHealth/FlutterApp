@@ -10,15 +10,11 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 
-import java.util.Calendar;
-import java.util.Locale;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,7 +22,6 @@ import org.json.JSONObject;
 import org.json.JSONArray;
 import org.json.JSONException;
 
-import es.antonborri.home_widget.HomeWidgetBackgroundIntent;
 import es.antonborri.home_widget.HomeWidgetPlugin;
 
 /**
@@ -36,8 +31,6 @@ public class Co2ValueWidget extends AppWidgetProvider {
 
     private static final String TAG = "Co2ValueWidget";
     private static final String WIDGET_DATA_KEY = "widget_data_json";
-    private static final String WIDGET_DEVICE_LIST_KEY = "widget_device_list";
-
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
         Log.d(TAG, "Updating widget: " + appWidgetId);
         
@@ -60,7 +53,7 @@ public class Co2ValueWidget extends AppWidgetProvider {
             // This ensures widgets show aliases even if widget_devices_data has BLE name
             String aliasFromList = "";
             if (!deviceId.isEmpty()) {
-                aliasFromList = getDeviceNameFromList(context, deviceId);
+                aliasFromList = Co2WidgetViews.getDeviceNameFromList(context, deviceId);
             }
             
             // Use alias from list if available, otherwise fall back to deviceName from data
@@ -125,7 +118,7 @@ public class Co2ValueWidget extends AppWidgetProvider {
                                  graphMaxValue, graphMinValue);
 
             // Handle refresh state and connection state (similar to notification)
-            setupRefreshState(views, isRefreshing, isConnected);
+            Co2WidgetViews.showRefreshState(views, isRefreshing, isConnected);
             
             // Set up refresh button with device ID
             setupRefreshButton(context, views, appWidgetId, deviceId);
@@ -152,31 +145,6 @@ public class Co2ValueWidget extends AppWidgetProvider {
             }
         }
         return intList;
-    }
-
-    private static void setupRefreshState(RemoteViews views, boolean isRefreshing, boolean isConnected) {
-        Log.d(TAG, "Setting up refresh state - isRefreshing: " + isRefreshing + ", isConnected: " + isConnected);
-        
-        if (isRefreshing && isConnected) {
-            // Show progress bar, hide refresh button
-            Log.d(TAG, "Showing refresh animation");
-            views.setViewVisibility(R.id.progress_refresh, View.VISIBLE);
-            views.setViewVisibility(R.id.refresh_button, View.GONE);
-        } else {
-            // Hide progress bar, show refresh button
-            Log.d(TAG, "Hiding refresh animation");
-            views.setViewVisibility(R.id.progress_refresh, View.GONE);
-            views.setViewVisibility(R.id.refresh_button, View.VISIBLE);
-            
-            // Set appropriate refresh button icon based on connection state
-            if (isConnected && !isRefreshing) {
-                // Show normal refresh icon when connected
-                views.setImageViewResource(R.id.refresh_button, R.drawable.refresh_button_widget);
-            } else {
-                // Show disabled/disconnected icon when not connected
-                views.setImageViewResource(R.id.refresh_button, R.drawable.ic_bt_off);
-            }
-        }
     }
 
     private static void setupRefreshButton(Context context, RemoteViews views, int appWidgetId, String deviceId) {
@@ -286,7 +254,7 @@ public class Co2ValueWidget extends AppWidgetProvider {
             float barBottom = height - padding;
             
             // Set bar color based on dynamic thresholds (same as iOS)
-            int barColor = getDynamicColorForCO2Value(co2Value, greenUpperLimit, yellowUpperLimit);
+            int barColor = Co2WidgetViews.getDynamicColorForCO2Value(co2Value, greenUpperLimit, yellowUpperLimit);
             coloredBarPaint.setColor(barColor);
             
             // Draw the colored overlay bar with rounded corners
@@ -302,22 +270,12 @@ public class Co2ValueWidget extends AppWidgetProvider {
         return bitmap;
     }
     
-    private static int getDynamicColorForCO2Value(int co2Value, int greenUpperLimit, int yellowUpperLimit) {
-        // Dynamic color logic - exactly like iOS co2Color(for:green:yellow:)
-        if (co2Value <= greenUpperLimit) {
-            return Color.parseColor("#4CAF50"); // Green
-        } else if (co2Value <= yellowUpperLimit) {
-            return Color.parseColor("#FF9800"); // Orange  
-        } else {
-            return Color.parseColor("#F44336"); // Red
-        }
-    }
     
     // Legacy method with hardcoded thresholds (kept for compatibility)
     private static int getColorForCO2Value(String co2ValueStr) {
         try {
             int co2Value = Integer.parseInt(co2ValueStr);
-            return getDynamicColorForCO2Value(co2Value, 800, 1000); // Use defaults
+            return Co2WidgetViews.getDynamicColorForCO2Value(co2Value, 800, 1000); // Use defaults
         } catch (NumberFormatException e) {
             return Color.parseColor("#4CAF50"); // Default green for invalid values
         }
@@ -327,39 +285,10 @@ public class Co2ValueWidget extends AppWidgetProvider {
     private static int getColorForCO2Value(String co2ValueStr, int greenUpperLimit, int yellowUpperLimit) {
         try {
             int co2Value = Integer.parseInt(co2ValueStr);
-            return getDynamicColorForCO2Value(co2Value, greenUpperLimit, yellowUpperLimit);
+            return Co2WidgetViews.getDynamicColorForCO2Value(co2Value, greenUpperLimit, yellowUpperLimit);
         } catch (NumberFormatException e) {
             return Color.parseColor("#4CAF50"); // Default green for invalid values
         }
-    }
-
-    /**
-     * Get device name (alias) from widget_device_list as fallback
-     * This ensures widgets show aliases even when widget data hasn't been updated yet
-     */
-    private static String getDeviceNameFromList(Context context, String deviceId) {
-        try {
-            String deviceListJson = HomeWidgetPlugin.Companion.getData(context)
-                    .getString(WIDGET_DEVICE_LIST_KEY, "[]");
-            
-            if (deviceListJson.isEmpty() || deviceListJson.equals("[]")) {
-                return "";
-            }
-            
-            JSONArray deviceList = new JSONArray(deviceListJson);
-            for (int i = 0; i < deviceList.length(); i++) {
-                JSONObject device = deviceList.getJSONObject(i);
-                String id = device.optString("deviceId", "");
-                if (id.equals(deviceId)) {
-                    String name = device.optString("deviceName", "");
-                    Log.d(TAG, "Found device name from list: " + name + " for device: " + deviceId);
-                    return name;
-                }
-            }
-        } catch (JSONException e) {
-            Log.e(TAG, "Error reading device list for fallback name", e);
-        }
-        return "";
     }
 
     // Add a static method to send the REFRESH_DATA broadcast

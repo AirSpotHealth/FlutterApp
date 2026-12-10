@@ -107,6 +107,13 @@ struct LiveActivityWidgetAttributes: ActivityAttributes {
     }
 }
 
+/// Shared by the widget and Live Activity, which use different middle-zone colors.
+func widgetZoneColor(_ value: Int, green: Int, yellow: Int, middle: Color = .orange) -> Color {
+    if value <= green { return .green }
+    if value <= yellow { return middle }
+    return .red
+}
+
 // CO2 Value component with blink animation
 struct Co2ValueView: View {
     let co2Value: Int
@@ -118,25 +125,10 @@ struct Co2ValueView: View {
 
     @State private var isAnimating: Bool = false
 
-    private func co2Color(for value: Int) -> Color {
-        // Show grey when disconnected, normal colors when connected
-        if !isConnected {
-            return .gray
-        }
-        
-        if value <= greenUpperLimit {
-            return .green
-        } else if value <= yellowUpperLimit {
-            return .orange
-        } else {
-            return .red
-        }
-    }
-
     var body: some View {
         Text("\(co2Value)")
             .font(.system(size: fontSize, weight: .bold, design: .rounded))
-            .foregroundColor(co2Color(for: co2Value))
+            .foregroundColor(isConnected ? widgetZoneColor(co2Value, green: greenUpperLimit, yellow: yellowUpperLimit) : .gray)
             .opacity(isRefreshing ? (isAnimating ? 0.3 : 1.0) : 1.0)
             .animation(
                 isRefreshing
@@ -176,20 +168,10 @@ struct Co2GraphView: View {
     let graphMaxValue: Int
     let graphMinValue: Int
 
-    private func co2Color(for value: Int) -> Color {
-        if value <= greenUpperLimit {
-            return .green
-        } else if value <= yellowUpperLimit {
-            return .orange
-        } else {
-            return .red
-        }
-    }
-
     private func normalizedHeight(for value: Int) -> CGFloat {
-        let range = graphMaxValue - graphMinValue
-        let normalizedValue = max(0, min(value - graphMinValue, range))
-        return CGFloat(normalizedValue) / CGFloat(range)
+        let range = CGFloat(graphMaxValue) - CGFloat(graphMinValue)
+        guard range > 0 else { return 0 }
+        return max(0, min(1, (CGFloat(value) - CGFloat(graphMinValue)) / range))
     }
 
     var body: some View {
@@ -239,7 +221,7 @@ struct Co2GraphView: View {
                         VStack {
                             Spacer(minLength: 0)
                             RoundedRectangle(cornerRadius: 1)
-                                .fill(co2Color(for: value))
+                                .fill(widgetZoneColor(value, green: greenUpperLimit, yellow: yellowUpperLimit))
                                 .frame(height: barHeight)
                         }
                         .frame(width: barWidth)
@@ -576,18 +558,7 @@ struct LiveActivityWidgetLiveActivity: Widget {
     // MARK: - Helper functions for dynamic colors and icons
 
     private func co2Color(for value: Int, green: Int, yellow: Int, isConnected: Bool = true) -> Color {
-        // Show grey when disconnected
-        if !isConnected {
-            return .gray
-        }
-        
-        if value <= green {
-            return .green
-        } else if value <= yellow {
-            return .yellow
-        } else {
-            return .red
-        }
+        isConnected ? widgetZoneColor(value, green: green, yellow: yellow, middle: .yellow) : .gray
     }
 
     private func batteryColor(for level: Int, isCharging: Bool) -> Color {

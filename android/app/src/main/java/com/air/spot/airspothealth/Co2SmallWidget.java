@@ -5,29 +5,16 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.RectF;
 import android.net.Uri;
-import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 
-import java.util.Calendar;
-import java.util.Locale;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
 
 import org.json.JSONObject;
-import org.json.JSONArray;
 import org.json.JSONException;
 
-import es.antonborri.home_widget.HomeWidgetBackgroundIntent;
 import es.antonborri.home_widget.HomeWidgetPlugin;
 
 /**
@@ -38,8 +25,6 @@ public class Co2SmallWidget extends AppWidgetProvider {
     private static final String TAG = "Co2SmallWidget";
     private static final String WIDGET_DATA_KEY = "widget_data_json";
     private static final String WIDGET_DEVICES_DATA_KEY = "widget_devices_data";
-    private static final String WIDGET_DEVICE_LIST_KEY = "widget_device_list";
-
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
         Log.d(TAG, "Updating small widget: " + appWidgetId);
         
@@ -82,7 +67,7 @@ public class Co2SmallWidget extends AppWidgetProvider {
             // This ensures widgets show aliases even if widget_devices_data has BLE name
             String aliasFromList = "";
             if (configuredDeviceId != null) {
-                aliasFromList = getDeviceNameFromList(context, configuredDeviceId);
+                aliasFromList = Co2WidgetViews.getDeviceNameFromList(context, configuredDeviceId);
             }
             
             // Use alias from list if available, otherwise fall back to deviceName from data
@@ -104,7 +89,7 @@ public class Co2SmallWidget extends AppWidgetProvider {
             
             // Extract lastUpdated timestamp
             long lastUpdatedMs = widgetData.optLong("lastUpdated", System.currentTimeMillis());
-            String lastUpdatedTime = formatDataTimestamp(lastUpdatedMs);
+            String lastUpdatedTime = Co2WidgetViews.formatDataTimestamp(lastUpdatedMs);
 
             // Check if we have a valid device connection
             boolean hasValidDevice = !deviceId.isEmpty() && isConnected;
@@ -116,14 +101,14 @@ public class Co2SmallWidget extends AppWidgetProvider {
                 
                 // CO2 value with color coding
                 views.setTextViewText(R.id.co2_value, co2Value);
-                int co2Color = co2Int == 0 ? Color.GRAY : getDynamicColorForCO2Value(co2Int, 800, 1000);
+                int co2Color = co2Int == 0 ? Color.GRAY : Co2WidgetViews.getDynamicColorForCO2Value(co2Int, 800, 1000);
                 views.setTextColor(R.id.co2_value, co2Color);
                 
                 // Status icons
                 updateStatusIcons(views, batteryLevel, isCharging, alarmEnabled, vibrationEnabled, powerMode, isConnected);
                 
                 // Handle refresh state and setup refresh button
-                setupRefreshState(views, isRefreshing, isConnected);
+                Co2WidgetViews.showRefreshState(views, isRefreshing, isConnected);
                 setupRefreshButton(context, views, appWidgetId, deviceId);
                 
             } else {
@@ -162,7 +147,7 @@ public class Co2SmallWidget extends AppWidgetProvider {
         // Battery icon (no percentage text in small widget)
         views.setViewVisibility(R.id.battery_icon, View.VISIBLE);
         int batteryLevelInt = Integer.parseInt(batteryLevel);
-        int batteryIcon = getBatteryIcon(batteryLevelInt, isCharging);
+        int batteryIcon = Co2WidgetViews.getBatteryIcon(batteryLevelInt, isCharging);
         views.setImageViewResource(R.id.battery_icon, batteryIcon);
         
         // Alarm icon
@@ -173,31 +158,6 @@ public class Co2SmallWidget extends AppWidgetProvider {
         // Vibration icon
         views.setViewVisibility(R.id.vibration_icon, View.VISIBLE);
         views.setImageViewResource(R.id.vibration_icon, vibrationEnabled ? R.drawable.ic_iphone_radiowaves : R.drawable.ic_iphone_slash);
-    }
-
-    private static void setupRefreshState(RemoteViews views, boolean isRefreshing, boolean isConnected) {
-        Log.d(TAG, "Setting up refresh state - isRefreshing: " + isRefreshing + ", isConnected: " + isConnected);
-        
-        if (isRefreshing && isConnected) {
-            // Show progress bar, hide refresh button
-            Log.d(TAG, "Showing refresh animation");
-            views.setViewVisibility(R.id.progress_refresh, View.VISIBLE);
-            views.setViewVisibility(R.id.refresh_button, View.GONE);
-        } else {
-            // Hide progress bar, show refresh button
-            Log.d(TAG, "Hiding refresh animation");
-            views.setViewVisibility(R.id.progress_refresh, View.GONE);
-            views.setViewVisibility(R.id.refresh_button, View.VISIBLE);
-            
-            // Set appropriate refresh button icon based on connection state
-            if (isConnected && !isRefreshing) {
-                // Show normal refresh icon when connected
-                views.setImageViewResource(R.id.refresh_button, R.drawable.refresh_button_widget);
-            } else {
-                // Show disabled/disconnected icon when not connected
-                views.setImageViewResource(R.id.refresh_button, R.drawable.ic_bt_off);
-            }
-        }
     }
 
     private static void setupRefreshButton(Context context, RemoteViews views, int appWidgetId, String deviceId) {
@@ -211,67 +171,6 @@ public class Co2SmallWidget extends AppWidgetProvider {
         PendingIntent refreshPendingIntent = PendingIntent.getBroadcast(context, appWidgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.refresh_button, refreshPendingIntent);
         Log.d(TAG, "Refresh button setup to send REFRESH_DATA broadcast");
-    }
-
-    private static int getDynamicColorForCO2Value(int co2Value, int greenUpperLimit, int yellowUpperLimit) {
-        if (co2Value <= greenUpperLimit) {
-            return Color.parseColor("#4CAF50"); // Brand Green
-        } else if (co2Value <= yellowUpperLimit) {
-            return Color.parseColor("#FF9800"); // Brand Amber
-        } else {
-            return Color.parseColor("#F44336"); // Brand Red
-        }
-    }
-
-    private static int getBatteryIcon(int level, boolean isCharging) {
-        if (isCharging) {
-            return R.drawable.battery_100percent_bolt;
-        } else if (level > 75) {
-            return R.drawable.battery_100percent;
-        } else if (level > 50) {
-            return R.drawable.battery_75percent;
-        } else if (level > 25) {
-            return R.drawable.battery_50percent;
-        } else if (level > 10) {
-            return R.drawable.battery_25percent;
-        } else {
-            return R.drawable.battery_0percent;
-        }
-    }
-
-    private static String formatDataTimestamp(long timestampMs) {
-        Date date = new Date(timestampMs);
-        SimpleDateFormat timeFormat = new SimpleDateFormat("h:mm a", Locale.getDefault());
-        return "at " + timeFormat.format(date);
-    }
-
-    /**
-     * Get device name (alias) from widget_device_list as fallback
-     * This ensures widgets show aliases even when widget data hasn't been updated yet
-     */
-    private static String getDeviceNameFromList(Context context, String deviceId) {
-        try {
-            String deviceListJson = HomeWidgetPlugin.Companion.getData(context)
-                    .getString(WIDGET_DEVICE_LIST_KEY, "[]");
-            
-            if (deviceListJson.isEmpty() || deviceListJson.equals("[]")) {
-                return "";
-            }
-            
-            JSONArray deviceList = new JSONArray(deviceListJson);
-            for (int i = 0; i < deviceList.length(); i++) {
-                JSONObject device = deviceList.getJSONObject(i);
-                String id = device.optString("deviceId", "");
-                if (id.equals(deviceId)) {
-                    String name = device.optString("deviceName", "");
-                    Log.d(TAG, "Found device name from list: " + name + " for device: " + deviceId);
-                    return name;
-                }
-            }
-        } catch (JSONException e) {
-            Log.e(TAG, "Error reading device list for fallback name", e);
-        }
-        return "";
     }
 
     @Override

@@ -11,23 +11,16 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.net.Uri;
-import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 
-import java.util.Calendar;
-import java.util.Locale;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 import org.json.JSONObject;
 import org.json.JSONArray;
 import org.json.JSONException;
 
-import es.antonborri.home_widget.HomeWidgetBackgroundIntent;
 import es.antonborri.home_widget.HomeWidgetPlugin;
 
 /**
@@ -38,8 +31,6 @@ public class Co2LargeWidget extends AppWidgetProvider {
     private static final String TAG = "Co2LargeWidget";
     private static final String WIDGET_DATA_KEY = "widget_data_json";
     private static final String WIDGET_DEVICES_DATA_KEY = "widget_devices_data";
-    private static final String WIDGET_DEVICE_LIST_KEY = "widget_device_list";
-
     static void updateAppWidget(Context context, AppWidgetManager appWidgetManager, int appWidgetId) {
         Log.d(TAG, "Updating large widget: " + appWidgetId);
         
@@ -82,7 +73,7 @@ public class Co2LargeWidget extends AppWidgetProvider {
             // This ensures widgets show aliases even if widget_devices_data has BLE name
             String aliasFromList = "";
             if (configuredDeviceId != null) {
-                aliasFromList = getDeviceNameFromList(context, configuredDeviceId);
+                aliasFromList = Co2WidgetViews.getDeviceNameFromList(context, configuredDeviceId);
             }
             
             // Use alias from list if available, otherwise fall back to deviceName from data
@@ -104,11 +95,11 @@ public class Co2LargeWidget extends AppWidgetProvider {
             
             // Extract lastUpdated timestamp
             long lastUpdatedMs = widgetData.optLong("lastUpdated", System.currentTimeMillis());
-            String lastUpdatedTime = formatDataTimestamp(lastUpdatedMs);
+            String lastUpdatedTime = Co2WidgetViews.formatDataTimestamp(lastUpdatedMs);
             
             // Graph data
             JSONArray co2HistoryArray = widgetData.optJSONArray("co2History");
-            List<Integer> co2History = parseJsonArrayToIntList(co2HistoryArray);
+            List<Integer> co2History = Co2WidgetViews.parseJsonArrayToIntList(co2HistoryArray);
             int greenUpperLimit = widgetData.optInt("greenUpperLimit", 800);
             int yellowUpperLimit = widgetData.optInt("yellowUpperLimit", 1000);
             
@@ -129,14 +120,14 @@ public class Co2LargeWidget extends AppWidgetProvider {
                 
                 // CO2 value with color coding
                 views.setTextViewText(R.id.co2_value, co2Value);
-                int co2Color = co2Int == 0 ? Color.GRAY : getDynamicColorForCO2Value(co2Int, greenUpperLimit, yellowUpperLimit);
+                int co2Color = co2Int == 0 ? Color.GRAY : Co2WidgetViews.getDynamicColorForCO2Value(co2Int, greenUpperLimit, yellowUpperLimit);
                 views.setTextColor(R.id.co2_value, co2Color);
                 
                 // Status icons
-                updateStatusIcons(views, batteryLevel, isCharging, alarmEnabled, vibrationEnabled, powerMode, isConnected);
+                Co2WidgetViews.updateStatusIcons(views, batteryLevel, isCharging, alarmEnabled, vibrationEnabled, powerMode, isConnected);
                 
                 // CO2 History Graph (bar-style like Co2ValueWidget)
-                Bitmap graphBitmap = createBarGraph(context, co2History, greenUpperLimit, yellowUpperLimit);
+                Bitmap graphBitmap = Co2WidgetViews.createBarGraph(context, co2History, greenUpperLimit, yellowUpperLimit);
                 views.setImageViewBitmap(R.id.co2_graph, graphBitmap);
                 
                 // Zone Analysis - Pie Chart and Summary
@@ -170,7 +161,8 @@ public class Co2LargeWidget extends AppWidgetProvider {
             }
             
             // ALWAYS handle refresh state and setup refresh button (regardless of device connection)
-            setupRefreshState(views, isRefreshing, isConnected);
+            Co2WidgetViews.showRefreshState(views, isRefreshing, isConnected);
+            if (!isRefreshing || !isConnected) views.setBoolean(R.id.refresh_button, "setEnabled", true);
             setupRefreshButton(context, views, appWidgetId, deviceId);
             
             // Set up click intent using deep link with widget flag
@@ -190,86 +182,6 @@ public class Co2LargeWidget extends AppWidgetProvider {
         
         // Update the widget
         appWidgetManager.updateAppWidget(appWidgetId, views);
-    }
-
-    private static void updateStatusIcons(RemoteViews views, String batteryLevel, boolean isCharging, 
-                                        boolean alarmEnabled, boolean vibrationEnabled, String powerMode, boolean isConnected) {
-        // Battery icon and percentage
-        views.setViewVisibility(R.id.battery_icon, View.VISIBLE);
-        views.setViewVisibility(R.id.battery_percentage, View.VISIBLE);
-        int batteryLevelInt = Integer.parseInt(batteryLevel);
-        int batteryIcon = getBatteryIcon(batteryLevelInt, isCharging);
-        views.setImageViewResource(R.id.battery_icon, batteryIcon);
-        views.setTextViewText(R.id.battery_percentage, batteryLevel + "%");
-        
-        // Alarm icon
-        views.setViewVisibility(R.id.alarm_icon, View.VISIBLE);
-        views.setImageViewResource(R.id.alarm_icon, alarmEnabled ? R.drawable.ic_bell : R.drawable.ic_bell_slash);
-        
-        // Timer icon and power mode
-        views.setViewVisibility(R.id.timer_icon, View.VISIBLE);
-        views.setViewVisibility(R.id.power_mode, View.VISIBLE);
-        views.setImageViewResource(R.id.timer_icon, R.drawable.ic_timer);
-        views.setTextViewText(R.id.power_mode, powerMode);
-        
-        // Vibration icon
-        views.setViewVisibility(R.id.vibration_icon, View.VISIBLE);
-        views.setImageViewResource(R.id.vibration_icon, vibrationEnabled ? R.drawable.ic_iphone_radiowaves : R.drawable.ic_iphone_slash);
-    }
-
-    private static Bitmap createBarGraph(Context context, List<Integer> co2History, int greenUpperLimit, int yellowUpperLimit) {
-        float density = context.getResources().getDisplayMetrics().density;
-        int width = (int)(300 * density);
-        int height = (int)(60 * density);
-        int padding = (int)(8 * density);
-        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-
-        // Background rounded rect
-        Paint bg = new Paint();
-        bg.setAntiAlias(true);
-        bg.setColor(Color.parseColor("#1A000000"));
-        canvas.drawRoundRect(new android.graphics.RectF(0,0,width,height), 8 * density, 8 * density, bg);
-
-        float drawableWidth = width - (2 * padding);
-        float drawableHeight = height - (2 * padding);
-
-        if (co2History == null) co2History = new ArrayList<>();
-        int maxBars = Math.min(40, co2History.size());
-        int startIndex = Math.max(0, co2History.size() - maxBars);
-
-        float barSpacing = 2 * density;
-        float barWidth = (drawableWidth - (barSpacing * (40 - 1))) / 40f;
-
-        // Grey background bars
-        Paint grey = new Paint();
-        grey.setAntiAlias(true);
-        grey.setColor(Color.parseColor("#40808080"));
-        for (int i = 0; i < 40; i++) {
-            float left = padding + (i * (barWidth + barSpacing));
-            android.graphics.RectF r = new android.graphics.RectF(left, padding, left + barWidth, height - padding);
-            canvas.drawRoundRect(r, 2 * density, 2 * density, grey);
-        }
-
-        // Colored overlay bars
-        Paint bar = new Paint();
-        bar.setAntiAlias(true);
-        int graphMinValue = 0;
-        int graphMaxValue = Math.max(yellowUpperLimit * 2, 1600);
-        for (int i = 0; i < maxBars; i++) {
-            int value = co2History.get(startIndex + i);
-            float ratio = (float)(value - graphMinValue) / (graphMaxValue - graphMinValue);
-            ratio = Math.max(0.05f, Math.min(1.0f, ratio));
-            float barHeight = drawableHeight * ratio;
-            int barIndex = (40 - maxBars) + i;
-            float left = padding + (barIndex * (barWidth + barSpacing));
-            float top = height - padding - barHeight;
-            android.graphics.RectF r = new android.graphics.RectF(left, top, left + barWidth, height - padding);
-            int color = getDynamicColorForCO2Value(value, greenUpperLimit, yellowUpperLimit);
-            bar.setColor(color);
-            canvas.drawRoundRect(r, 2 * density, 2 * density, bar);
-        }
-        return bitmap;
     }
 
     private static Bitmap createZonePieChart(Context context, int greenPercentage, int yellowPercentage, int redPercentage) {
@@ -317,36 +229,6 @@ public class Co2LargeWidget extends AppWidgetProvider {
         return bitmap;
     }
 
-    private static void setupRefreshState(RemoteViews views, boolean isRefreshing, boolean isConnected) {
-        Log.d(TAG, "Setting up refresh state - isRefreshing: " + isRefreshing + ", isConnected: " + isConnected);
-        
-        if (isRefreshing && isConnected) {
-            // Show progress bar, hide refresh button
-            Log.d(TAG, "Showing refresh animation");
-            views.setViewVisibility(R.id.progress_refresh, View.VISIBLE);
-            views.setViewVisibility(R.id.refresh_button, View.GONE);
-        } else {
-            // Hide progress bar, show refresh button
-            Log.d(TAG, "Hiding refresh animation, showing refresh button");
-            views.setViewVisibility(R.id.progress_refresh, View.GONE);
-            views.setViewVisibility(R.id.refresh_button, View.VISIBLE);
-            
-            // Set appropriate refresh button icon based on connection state
-            if (isConnected && !isRefreshing) {
-                // Show normal refresh icon when connected
-                Log.d(TAG, "Setting refresh button icon (connected)");
-                views.setImageViewResource(R.id.refresh_button, R.drawable.refresh_button_widget);
-            } else {
-                // Show disabled/disconnected icon when not connected
-                Log.d(TAG, "Setting refresh button icon (disconnected)");
-                views.setImageViewResource(R.id.refresh_button, R.drawable.ic_bt_off);
-            }
-            
-            // Ensure button is properly enabled/clickable
-            views.setBoolean(R.id.refresh_button, "setEnabled", true);
-        }
-    }
-
     private static void setupRefreshButton(Context context, RemoteViews views, int appWidgetId, String deviceId) {
         // When the refresh button is clicked, send the REFRESH_DATA broadcast
         Intent intent = new Intent(context, Co2LargeWidget.class);
@@ -358,81 +240,6 @@ public class Co2LargeWidget extends AppWidgetProvider {
         PendingIntent refreshPendingIntent = PendingIntent.getBroadcast(context, appWidgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.refresh_button, refreshPendingIntent);
         Log.d(TAG, "Refresh button setup to send REFRESH_DATA broadcast");
-    }
-
-    private static List<Integer> parseJsonArrayToIntList(JSONArray jsonArray) {
-        List<Integer> list = new ArrayList<>();
-        if (jsonArray != null) {
-            for (int i = 0; i < jsonArray.length(); i++) {
-                try {
-                    list.add(jsonArray.getInt(i));
-                } catch (JSONException e) {
-                    Log.e(TAG, "Error parsing CO2 history array", e);
-                }
-            }
-        }
-        return list;
-    }
-
-    private static int getDynamicColorForCO2Value(int co2Value, int greenUpperLimit, int yellowUpperLimit) {
-        if (co2Value <= greenUpperLimit) {
-            return Color.parseColor("#4CAF50"); // Green
-        } else if (co2Value <= yellowUpperLimit) {
-            return Color.parseColor("#FF9800"); // Yellow (match iOS)
-        } else {
-            return Color.parseColor("#F44336"); // Red
-        }
-    }
-
-    private static int getBatteryIcon(int level, boolean isCharging) {
-        if (isCharging) {
-            return R.drawable.battery_100percent_bolt;
-        } else if (level > 75) {
-            return R.drawable.battery_100percent;
-        } else if (level > 50) {
-            return R.drawable.battery_75percent;
-        } else if (level > 25) {
-            return R.drawable.battery_50percent;
-        } else if (level > 10) {
-            return R.drawable.battery_25percent;
-        } else {
-            return R.drawable.battery_0percent;
-        }
-    }
-
-    private static String formatDataTimestamp(long timestampMs) {
-        Date date = new Date(timestampMs);
-        SimpleDateFormat timeFormat = new SimpleDateFormat("h:mm a", Locale.getDefault());
-        return "at " + timeFormat.format(date);
-    }
-
-    /**
-     * Get device name (alias) from widget_device_list as fallback
-     * This ensures widgets show aliases even when widget data hasn't been updated yet
-     */
-    private static String getDeviceNameFromList(Context context, String deviceId) {
-        try {
-            String deviceListJson = HomeWidgetPlugin.Companion.getData(context)
-                    .getString(WIDGET_DEVICE_LIST_KEY, "[]");
-            
-            if (deviceListJson.isEmpty() || deviceListJson.equals("[]")) {
-                return "";
-            }
-            
-            JSONArray deviceList = new JSONArray(deviceListJson);
-            for (int i = 0; i < deviceList.length(); i++) {
-                JSONObject device = deviceList.getJSONObject(i);
-                String id = device.optString("deviceId", "");
-                if (id.equals(deviceId)) {
-                    String name = device.optString("deviceName", "");
-                    Log.d(TAG, "Found device name from list: " + name + " for device: " + deviceId);
-                    return name;
-                }
-            }
-        } catch (JSONException e) {
-            Log.e(TAG, "Error reading device list for fallback name", e);
-        }
-        return "";
     }
 
     @Override
