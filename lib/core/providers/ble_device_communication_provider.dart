@@ -20,6 +20,7 @@ import 'package:airspothealth/features/device_graph/providers/ble_device_provide
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/sensor_configuration_provider.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -47,110 +48,29 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
     _delivery = LiveReadingDelivery(
         ref, repository, () => device, (value) => state = value);
     _communicator = BleCommunicatorService.instance.communicator(arg);
-    // Set up refresh callbacks based on platform
-    if (Platform.isIOS) {
-      _setupLiveActivityRefreshCallback();
-    } else if (Platform.isAndroid) {
-      _setupWidgetRefreshCallback();
-    }
-
-    // Set up unified dismissal callback for both platforms
-    _setupUnifiedDismissalCallback();
-
+    final unregister = LiveActivityService().registerDeviceCallbacks(arg,
+        onRefresh:
+            Platform.isIOS || Platform.isAndroid ? _refreshReading : null,
+        onDismiss: _disableLiveActivity);
     ref.onDispose(() {
+      unregister();
       _session.disconnect();
       _delivery.disconnect();
-      // Clear refresh callbacks when this provider is disposed
-      LiveActivityService().clearDeviceRefreshCallback(deviceId);
-      // Clear dismissal callbacks when this provider is disposed
-      LiveActivityService().clearDeviceDismissalCallback(deviceId);
     });
     return repository.latestValue();
   }
 
-  void _setupLiveActivityRefreshCallback() {
-    LiveActivityService().setDeviceRefreshCallback(deviceId, () {
-      debugPrint('Live Activity refresh triggered for device: $deviceId');
-      _handleLiveActivityRefresh();
-    });
-  }
-
-  void _setupUnifiedDismissalCallback() {
-    LiveActivityService().setDeviceDismissalCallback(deviceId,
-        (String dismissedDeviceId) {
-      debugPrint(
-          'Live Activity/Notification dismissed for device: $dismissedDeviceId');
-      _handleUnifiedDismissal(dismissedDeviceId);
-    });
-  }
-
-  void _handleUnifiedDismissal(String dismissedDeviceId) {
-    debugPrint(
-        'Handling unified dismissal for device: $dismissedDeviceId, disabling setting');
-
+  void _disableLiveActivity() {
     try {
-      // Update the device settings to disable live activity
-      final currentSettings =
-          ref.read(deviceSettingsProvider(dismissedDeviceId));
-      ref
-          .read(deviceSettingsProvider(dismissedDeviceId).notifier)
-          .updateSettings(
-            currentSettings.copyWith(showLiveActivity: false),
-            sendCommands: false, // Don't send BLE commands for this setting
-          );
-
-      debugPrint(
-          'Live Activity setting disabled for device: $dismissedDeviceId');
-    } catch (e) {
-      debugPrint(
-          'Error disabling live activity setting for device $dismissedDeviceId: $e');
+      ref.read(deviceSettingsProvider(deviceId).notifier).updateSetting(
+          (settings) => settings.copyWith(showLiveActivity: false));
+    } catch (error) {
+      debugPrint('Could not disable Live Activity for $deviceId: $error');
     }
   }
 
-  void _handleLiveActivityRefresh() {
-    // Request fresh CO2 data from the device
-    debugPrint('Requesting fresh CO2 data for Live Activity refresh');
-
-    if (device == null || device!.isConnected == false) {
-      debugPrint('Device not connected, cannot refresh CO2 data');
-      return;
-    }
-
-    // Send CO2 request command to get fresh data
-    sendCommand(DeviceCmdUtils.refreshCO2()).then((success) {
-      if (success) {
-        debugPrint('CO2 refresh command sent successfully');
-      } else {
-        debugPrint('Failed to send CO2 refresh command');
-      }
-    });
-  }
-
-  void _setupWidgetRefreshCallback() {
-    // Use unified LiveActivityService for both widget and notification refresh
-    LiveActivityService().setDeviceRefreshCallback(deviceId, () {
-      debugPrint('Unified refresh triggered for device: $deviceId');
-      _handleWidgetRefresh();
-    });
-  }
-
-  void _handleWidgetRefresh() {
-    // Request fresh CO2 data from the device
-    debugPrint('Requesting fresh CO2 data for Widget refresh');
-
-    if (device == null || device!.isConnected == false) {
-      debugPrint('Device not connected, cannot refresh CO2 data');
-      return;
-    }
-
-    // Send CO2 request command to get fresh data
-    sendCommand(DeviceCmdUtils.refreshCO2()).then((success) {
-      if (success) {
-        debugPrint('CO2 refresh command sent successfully');
-      } else {
-        debugPrint('Failed to send CO2 refresh command');
-      }
-    });
+  void _refreshReading() {
+    if (device?.isConnected == true) sendCommand(DeviceCmdUtils.refreshCO2());
   }
 
   Future<void> disconnectSession() async {
@@ -197,8 +117,10 @@ class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
   }
 
   void _handleNotificationData(List<int> data) {
-    debugPrint(
-        'Data received: $deviceId, ${BleDataService.bytesToHexStr(data)}');
+    if (kDebugMode) {
+      debugPrint(
+          'Data received: $deviceId, ${BleDataService.bytesToHexStr(data)}');
+    }
 
     _checkIfLogData(data, DateTime.now());
 

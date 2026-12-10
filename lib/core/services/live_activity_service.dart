@@ -9,73 +9,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:isar_plus/isar_plus.dart';
 
-/// Enum for different types of device callbacks
-enum CallbackType {
-  refresh,
-  dismissal,
-  // Future callback types can be added here:
-  // connectionChange,
-  // dataUpdate,
-  // errorOccurred,
-}
-
-/// Model to hold all callback types for a device
-class DeviceCallbacks {
-  VoidCallback? refreshCallback;
-  Function(String deviceId)? dismissalCallback;
-
-  DeviceCallbacks({
-    this.refreshCallback,
-    this.dismissalCallback,
-  });
-
-  /// Check if any callbacks are registered for this device
-  bool get hasCallbacks => refreshCallback != null || dismissalCallback != null;
-
-  /// Check if a specific callback type is registered
-  bool hasCallback(CallbackType type) {
-    switch (type) {
-      case CallbackType.refresh:
-        return refreshCallback != null;
-      case CallbackType.dismissal:
-        return dismissalCallback != null;
-    }
-  }
-
-  /// Set a callback of specific type
-  void setCallback(CallbackType type, dynamic callback) {
-    switch (type) {
-      case CallbackType.refresh:
-        refreshCallback = callback as VoidCallback?;
-        break;
-      case CallbackType.dismissal:
-        dismissalCallback = callback as Function(String deviceId)?;
-        break;
-    }
-  }
-
-  /// Clear a specific callback type
-  void clearCallback(CallbackType type) {
-    switch (type) {
-      case CallbackType.refresh:
-        refreshCallback = null;
-        break;
-      case CallbackType.dismissal:
-        dismissalCallback = null;
-        break;
-    }
-  }
-
-  /// Clear all callbacks for this device
-  void clear() {
-    refreshCallback = null;
-    dismissalCallback = null;
-  }
-
-  /// Get registered callback types for debugging
-  List<CallbackType> get registeredCallbacks {
-    return CallbackType.values.where((type) => hasCallback(type)).toList();
-  }
+class _DeviceCallbacks {
+  const _DeviceCallbacks(this.refresh, this.dismiss);
+  final VoidCallback? refresh;
+  final VoidCallback dismiss;
 }
 
 class LiveActivityService {
@@ -88,8 +25,7 @@ class LiveActivityService {
     _setupMethodCallHandler();
   }
 
-  // Unified map of device callbacks using wrapper model
-  final Map<String, DeviceCallbacks> _deviceCallbacks = {};
+  final Map<String, _DeviceCallbacks> _deviceCallbacks = {};
 
   // Track which devices currently have active Live Activities (max 3)
   final Set<String> _activeDeviceIds = <String>{};
@@ -106,164 +42,51 @@ class LiveActivityService {
   // Set up method call handler to listen for refresh requests and dismissal events
   void _setupMethodCallHandler() {
     platform.setMethodCallHandler((call) async {
-      debugPrint('🔔 Received method call from native: ${call.method}');
-      debugPrint('🔔 Arguments: ${call.arguments}');
-
+      final arguments = call.arguments;
+      if (arguments != null && arguments is! Map) return;
+      final target = arguments is Map ? arguments['deviceId'] : null;
+      if (target != null && target is! String) return;
+      final deviceId = target as String?;
       switch (call.method) {
         case 'onRefreshRequested':
-          debugPrint('📲 Live Activity refresh requested');
-          final String? deviceId = call.arguments != null
-              ? call.arguments['deviceId'] as String?
-              : null;
-          _handleRefreshRequest(deviceId);
-          break;
+          final ids =
+              deviceId == null ? _deviceCallbacks.keys.toList() : [deviceId];
+          for (final id in ids) {
+            _refreshDevice(id);
+          }
         case 'onLiveActivityDismissed':
-          debugPrint('🚫 Live Activity dismissed by user');
-          final String? deviceId = call.arguments != null
-              ? call.arguments['deviceId'] as String?
-              : null;
-          debugPrint('🆔 Device ID from dismissal: $deviceId');
           _handleDismissalEvent(deviceId);
-          break;
         case 'onRestartLiveActivityRequested':
-          debugPrint('🔄 Live Activity restart requested');
-          final String? deviceId = call.arguments != null
-              ? call.arguments['deviceId'] as String?
-              : null;
-          _handleRestartRequest(deviceId!);
-          break;
+          if (deviceId != null) _handleRestartRequest(deviceId);
         case 'onAutoDisableLiveActivity':
-          debugPrint('🔄 Auto-disable Live Activity requested');
-          final String? deviceId = call.arguments != null
-              ? call.arguments['deviceId'] as String?
-              : null;
-          _handleAutoDisableRequest(deviceId!);
-          break;
-        default:
-          debugPrint('❓ Unknown method call: ${call.method}');
+          if (deviceId != null) _handleAutoDisableRequest(deviceId);
       }
     });
   }
 
-  void _handleRefreshRequest(String? deviceId) {
-    if (deviceId != null) {
-      // Refresh specific device (from widget)
-      debugPrint('Refreshing specific device from widget: $deviceId');
-
-      if (_deviceCallbacks.containsKey(deviceId)) {
-        final refreshCallback = _deviceCallbacks[deviceId]?.refreshCallback;
-        if (refreshCallback != null) {
-          debugPrint('Calling refresh callback for device: $deviceId');
-
-          // Update widget refreshing state FIRST (for immediate UI feedback)
-          WidgetService()
-              .setRefreshingState(deviceId: deviceId, isRefreshing: true);
-
-          // Then call the refresh callback
-          refreshCallback.call();
-
-          // Update the specific device's Live Activity with refreshing state if active
-          if (_activeDeviceIds.contains(deviceId)) {
-            final deviceData = _activeLiveActivities[deviceId];
-            if (deviceData != null) {
-              _updateDeviceLiveActivity(
-                deviceId: deviceId,
-                data: deviceData.copyWith(isRefreshing: true),
-              );
-            }
-          }
-        } else {
-          debugPrint('No refresh callback registered for device: $deviceId');
-        }
-      } else {
-        debugPrint('Device not found in callbacks: $deviceId');
-      }
-    } else {
-      // Refresh all devices with callbacks (from notification or legacy)
-      debugPrint(
-          'Refreshing all devices with callbacks (${_deviceCallbacks.length} devices)');
-
-      for (final deviceId in _deviceCallbacks.keys) {
-        final refreshCallback = _deviceCallbacks[deviceId]?.refreshCallback;
-        if (refreshCallback != null) {
-          debugPrint('Refreshing device: $deviceId');
-
-          // Update widget refreshing state FIRST (for immediate UI feedback)
-          WidgetService()
-              .setRefreshingState(deviceId: deviceId, isRefreshing: true);
-
-          // Then call the refresh callback
-          refreshCallback.call();
-
-          // Update the specific device's Live Activity with refreshing state if active
-          if (_activeDeviceIds.contains(deviceId)) {
-            final deviceData = _activeLiveActivities[deviceId];
-            if (deviceData != null) {
-              _updateDeviceLiveActivity(
-                deviceId: deviceId,
-                data: deviceData.copyWith(isRefreshing: true),
-              );
-            }
-          }
-        }
-      }
+  void _refreshDevice(String deviceId) {
+    final refresh = _deviceCallbacks[deviceId]?.refresh;
+    if (refresh == null) return;
+    WidgetService().setRefreshingState(deviceId: deviceId, isRefreshing: true);
+    refresh();
+    final data = _activeLiveActivities[deviceId];
+    if (data != null && _activeDeviceIds.contains(deviceId)) {
+      _updateDeviceLiveActivity(
+          deviceId: deviceId, data: data.copyWith(isRefreshing: true));
     }
   }
 
   void _handleDismissalEvent(String? deviceId) {
-    debugPrint('🚫 Processing dismissal event...');
-    debugPrint('🆔 Device ID parameter: $deviceId');
-    debugPrint('🎯 Current active devices: ${_activeDeviceIds.toList()}');
-    debugPrint('📋 Registered callbacks: ${_deviceCallbacks.keys.toList()}');
-    debugPrint('📊 Total callback devices: ${_deviceCallbacks.length}');
-
-    if (deviceId != null &&
-        deviceId != 'all' &&
-        _deviceCallbacks.containsKey(deviceId)) {
-      // Specific device dismissal
-      final dismissalCallback = _deviceCallbacks[deviceId]?.dismissalCallback;
-      debugPrint(
-          '🔄 Found callback for target device: ${dismissalCallback != null}');
-
-      if (dismissalCallback != null) {
-        debugPrint('✅ Calling dismissal callback for device: $deviceId');
-        dismissalCallback.call(deviceId);
-
-        // Remove from active devices but keep data for widgets
-        _activeDeviceIds.remove(deviceId);
-        // NOTE: We keep _activeLiveActivities for widgets to continue showing data
-        _activityStartTimes.remove(deviceId);
-
-        // CRITICAL: Update the persistent setting to OFF so the UI reflects the dismissal
-        _immediatelyDisableLiveActivitySetting(deviceId);
-
-        debugPrint(
-            '🗑️ Removed device from active devices: $deviceId (widget data retained)');
-        return;
-      } else {
-        debugPrint('⚠️ No dismissal callback registered for device: $deviceId');
-      }
-    } else if (deviceId == null || deviceId == 'all') {
-      // No specific device or "all" - dismiss all active devices
-      debugPrint(
-          '🔄 Dismissing all active devices (${_activeDeviceIds.length} devices)');
-      for (final activeDeviceId in _activeDeviceIds.toList()) {
-        if (_deviceCallbacks.containsKey(activeDeviceId)) {
-          final dismissalCallback =
-              _deviceCallbacks[activeDeviceId]?.dismissalCallback;
-          if (dismissalCallback != null) {
-            debugPrint(
-                '✅ Calling dismissal callback for device: $activeDeviceId');
-            dismissalCallback.call(activeDeviceId);
-          }
-        }
-        // NOTE: We keep _activeLiveActivities for widgets to continue showing data
-        _activityStartTimes.remove(activeDeviceId);
-      }
-      _activeDeviceIds.clear();
-      debugPrint('🗑️ Cleared all active devices (widget data retained)');
-    } else {
-      debugPrint('⚠️ Target device not found in callbacks: $deviceId');
+    final broadcast = deviceId == null || deviceId == 'all';
+    final targets = broadcast ? _activeDeviceIds.toList() : [deviceId];
+    for (final id in targets) {
+      final callbacks = _deviceCallbacks[id];
+      if (!broadcast && callbacks == null) continue;
+      callbacks?.dismiss();
+      // Widgets continue to display the last reading after an activity ends.
+      _activeDeviceIds.remove(id);
+      _activityStartTimes.remove(id);
+      if (!broadcast) _immediatelyDisableLiveActivitySetting(id);
     }
   }
 
@@ -334,98 +157,21 @@ class LiveActivityService {
     }
   }
 
-  // Set the callback for refresh requests for a specific device
-  void setDeviceRefreshCallback(String deviceId, VoidCallback callback) {
-    _deviceCallbacks.putIfAbsent(deviceId, () => DeviceCallbacks());
-    _deviceCallbacks[deviceId]!.refreshCallback = callback;
-    debugPrint('Live Activity refresh callback set for device: $deviceId');
-  }
-
-  // Set the callback for dismissal events for a specific device
-  void setDeviceDismissalCallback(
-      String deviceId, Function(String deviceId) callback) {
-    _deviceCallbacks.putIfAbsent(deviceId, () => DeviceCallbacks());
-    _deviceCallbacks[deviceId]!.dismissalCallback = callback;
-    debugPrint('Live Activity dismissal callback set for device: $deviceId');
-  }
-
-  // Clear the refresh callback for a specific device
-  void clearDeviceRefreshCallback(String deviceId) {
-    if (_deviceCallbacks.containsKey(deviceId)) {
-      _deviceCallbacks[deviceId]!.refreshCallback = null;
-
-      // Remove the device entry if no callbacks remain
-      if (!_deviceCallbacks[deviceId]!.hasCallbacks) {
-        _deviceCallbacks.remove(deviceId);
+  VoidCallback registerDeviceCallbacks(String deviceId,
+      {VoidCallback? onRefresh, required VoidCallback onDismiss}) {
+    final callbacks = _DeviceCallbacks(onRefresh, onDismiss);
+    _deviceCallbacks[deviceId] = callbacks;
+    return () {
+      if (identical(_deviceCallbacks[deviceId], callbacks)) {
+        clearAllDeviceCallbacks(deviceId);
       }
-
-      _activeDeviceIds.remove(deviceId);
-    }
-    debugPrint('Live Activity refresh callback cleared for device: $deviceId');
+    };
   }
 
-  // Clear the dismissal callback for a specific device
-  void clearDeviceDismissalCallback(String deviceId) {
-    if (_deviceCallbacks.containsKey(deviceId)) {
-      _deviceCallbacks[deviceId]!.dismissalCallback = null;
-
-      // Remove the device entry if no callbacks remain
-      if (!_deviceCallbacks[deviceId]!.hasCallbacks) {
-        _deviceCallbacks.remove(deviceId);
-      }
-    }
-    debugPrint(
-        'Live Activity dismissal callback cleared for device: $deviceId');
-  }
-
-  // Clear all callbacks for a specific device
   void clearAllDeviceCallbacks(String deviceId) {
-    if (_deviceCallbacks.containsKey(deviceId)) {
-      _deviceCallbacks[deviceId]!.clear();
-      _deviceCallbacks.remove(deviceId);
-
-      _activeDeviceIds.remove(deviceId);
-      // NOTE: We keep _activeLiveActivities for widgets to continue showing data
-    }
-    debugPrint(
-        'All Live Activity callbacks cleared for device: $deviceId (widget data retained)');
-  }
-
-  // MARK: - Convenience and Debugging Methods
-
-  /// Check if a device has any callbacks registered
-  bool hasDeviceCallbacks(String deviceId) {
-    return _deviceCallbacks.containsKey(deviceId) &&
-        _deviceCallbacks[deviceId]!.hasCallbacks;
-  }
-
-  /// Check if a device has a specific callback type registered
-  bool hasDeviceCallback(String deviceId, CallbackType type) {
-    return _deviceCallbacks.containsKey(deviceId) &&
-        _deviceCallbacks[deviceId]!.hasCallback(type);
-  }
-
-  /// Get all registered device IDs with callbacks
-  List<String> get registeredDeviceIds => _deviceCallbacks.keys.toList();
-
-  /// Get callback types registered for a specific device (for debugging)
-  List<CallbackType> getRegisteredCallbackTypes(String deviceId) {
-    return _deviceCallbacks[deviceId]?.registeredCallbacks ?? [];
-  }
-
-  /// Print debug information about all registered callbacks
-  void debugPrintCallbackStatus() {
-    debugPrint('=== Live Activity Callback Status ===');
-    debugPrint('Active devices: ${_activeDeviceIds.toList()}');
-    debugPrint('Total devices with callbacks: ${_deviceCallbacks.length}');
-
-    for (final entry in _deviceCallbacks.entries) {
-      final deviceId = entry.key;
-      final callbacks = entry.value;
-      final types = callbacks.registeredCallbacks.map((t) => t.name).join(', ');
-      debugPrint('Device $deviceId: [$types]');
-    }
-    debugPrint('=====================================');
+    _deviceCallbacks.remove(deviceId);
+    _activeDeviceIds.remove(deviceId);
+    _activityStartTimes.remove(deviceId);
   }
 
   // Clear stored Live Activity data for a specific device
@@ -442,21 +188,6 @@ class LiveActivityService {
   // Check if we have stored data for a device
   bool hasDataForDevice(String deviceId) {
     return _activeLiveActivities.containsKey(deviceId);
-  }
-
-  // Legacy method for backward compatibility
-  void setOnRefreshCallback(VoidCallback callback) {
-    debugPrint(
-        'Using legacy setOnRefreshCallback - consider using setDeviceRefreshCallback instead');
-    // Use a default device ID for legacy support
-    setDeviceRefreshCallback('default', callback);
-  }
-
-  // Legacy method for backward compatibility
-  void clearOnRefreshCallback() {
-    debugPrint(
-        'Using legacy clearOnRefreshCallback - consider using clearDeviceRefreshCallback instead');
-    clearDeviceRefreshCallback('default');
   }
 
   // Get all currently active devices
