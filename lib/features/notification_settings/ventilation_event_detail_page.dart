@@ -64,7 +64,8 @@ class _Body extends StatelessWidget {
       outcome =
           'Readings stopped before the air was confirmed to have improved, so no result was recorded.';
     } else {
-      outcome = 'Still monitoring. AirSpot will let you know when the air improves.';
+      outcome =
+          'Still monitoring. AirSpot will let you know when the air improves.';
     }
 
     return ListView(
@@ -100,8 +101,7 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
-        const SettingsSectionHeader('Readings'),
-        SettingsCard(children: [
+        SettingsSection(title: 'Readings', children: [
           _row('Started', '${VentilationCopy.ppm(event.startValue)} ppm',
               fmt(event.startedAt)),
           _row('Peak', '${VentilationCopy.ppm(event.peakValue)} ppm',
@@ -110,11 +110,14 @@ class _Body extends StatelessWidget {
               recovered ? 'Improved to' : 'Latest',
               '${VentilationCopy.ppm(endValue)} ppm',
               fmt(event.recoveredAt ?? event.lastReadingAt)),
-          _row('Elapsed', VentilationCopy.elapsed(elapsed),
-              event.userActionAt != null ? 'Since your action' : 'Since the peak'),
+          _row(
+              'Elapsed',
+              VentilationCopy.elapsed(elapsed),
+              event.userActionAt != null
+                  ? 'Since your action'
+                  : 'Since the peak'),
         ]),
-        const SettingsSectionHeader('Your action'),
-        SettingsCard(children: [
+        SettingsSection(title: 'Your action', children: [
           ListTile(
             leading: Icon(event.userAction.icon,
                 color: event.userAction == VentilationUserAction.none
@@ -128,8 +131,8 @@ class _Body extends StatelessWidget {
                     style: const TextStyle(fontSize: 12)),
             trailing: event.isActive
                 ? TextButton(
-                    onPressed: () => showTakenActionSheet(context,
-                        deviceId: event.deviceId),
+                    onPressed: () =>
+                        showTakenActionSheet(context, deviceId: event.deviceId),
                     child: Text(event.userAction == VentilationUserAction.none
                         ? 'Record'
                         : 'Change'),
@@ -137,10 +140,8 @@ class _Body extends StatelessWidget {
                 : null,
           ),
         ]),
-        const SettingsSectionHeader('Notifications sent'),
-        SettingsCard(children: [
-          if (event.notifications.isEmpty)
-            const ListTile(title: Text('None')),
+        SettingsSection(title: 'Notifications sent', children: [
+          if (event.notifications.isEmpty) const ListTile(title: Text('None')),
           for (final n in event.notifications)
             ListTile(
               leading: Icon(

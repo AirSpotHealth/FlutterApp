@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/core/utils/local_date_format.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:intl/intl.dart';
@@ -176,7 +177,7 @@ class Constants {
 
   /// Half-page count for circular CO₂ flash log. Valid indices are
   /// `0` .. [maxFlashPageIndex] (16382). Index 16383 is rejected by Slim firmware.
-  static const int maxFlashPageCount = 16383;
+  static const int maxFlashPageCount = DeviceCmdUtils.maxFlashPageCount;
 
   static int get maxFlashPageIndex => maxFlashPageCount - 1;
 

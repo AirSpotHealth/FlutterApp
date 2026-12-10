@@ -91,7 +91,7 @@ void main() {
     final notifier =
         ControlledNativeAsc(AsyncData(NativeAscState.fromFrame(response(2))));
     await tester.pumpWidget(ProviderScope(
-        overrides: [nativeAscProvider.overrideWith(() => notifier)],
+        overrides: [nativeAscProvider.overrideWith2((_) => notifier)],
         child: const MaterialApp(
             home: Scaffold(
                 body: SingleChildScrollView(
@@ -111,7 +111,7 @@ void main() {
       final notifier = ControlledNativeAsc(
           AsyncData(NativeAscState.fromFrame(response(mode))));
       await tester.pumpWidget(ProviderScope(
-          overrides: [nativeAscProvider.overrideWith(() => notifier)],
+          overrides: [nativeAscProvider.overrideWith2((_) => notifier)],
           child: const MaterialApp(
               home: Scaffold(
                   body: SingleChildScrollView(
@@ -137,7 +137,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
         overrides: [
           nativeAscProvider
-              .overrideWith(() => ControlledNativeAsc(const AsyncLoading()))
+              .overrideWith2((_) => ControlledNativeAsc(const AsyncLoading()))
         ],
         child: const MaterialApp(
             home: Scaffold(

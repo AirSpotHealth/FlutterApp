@@ -1,3 +1,5 @@
+import 'package:airspothealth/core/models/device_settings.dart';
+import 'package:airspothealth/core/models/ventilation_event.dart';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +61,18 @@ void main() {
         isar.historyCoverages
             .put(HistoryCoverage(deviceId: id, startSecond: 1, endSecond: 100));
       }
+      isar.deviceSettings.put(DeviceSettings(
+          deviceId: 'keep', showLiveActivity: true, autoConnect: false));
+      isar.ventilationEvents.put(VentilationEvent(
+          id: 'event',
+          deviceId: 'keep',
+          deviceName: 'keep',
+          startedAt: retained.dateTime,
+          startValue: 900,
+          peakValue: 1200,
+          peakAt: retained.dateTime,
+          lastValue: 1000,
+          lastReadingAt: retained.dateTime));
       isar.deviceDatas.put(retained);
     });
     var full = false;
@@ -103,6 +117,9 @@ void main() {
             isar.historyCoverages.where().deviceIdEqualTo('remove').count(), 0);
         expect(isar.notificationPreferences.get('remove'), isNull);
         expect(isar.bleDevices.get('keep'), isNotNull);
+        expect(isar.deviceSettings.get('keep')!.showLiveActivity, isTrue);
+        expect(isar.deviceSettings.get('keep')!.autoConnect, isFalse);
+        expect(isar.ventilationEvents.get('event')!.peakValue, 1200);
         final kept = isar.deviceDatas.get(retained.id)!;
         expect(kept.value, retained.value);
         expect(kept.dateTime.isAtSameMomentAs(retained.dateTime), isTrue);

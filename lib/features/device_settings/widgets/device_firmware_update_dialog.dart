@@ -70,23 +70,17 @@ class _DeviceFirmwareUpdateDialogState
   @override
   Widget build(BuildContext context) {
     ref.listen(dfuUpdateProvider, (oldState, newState) {
-      if (newState is AsyncFailure && newState != oldState) {
-        return;
-      }
-
-      if (newState is AsyncSuccess) {
-        context.showSnackBar(newState.data is String
-            ? newState.data as String
-            : 'Firmware updated successfully');
+      if (newState is AsyncSuccess<String?>) {
+        context.showSnackBar(newState.data ?? 'Firmware updated successfully');
 
         Navigator.of(context).pop();
         Navigator.of(context).pop();
       }
     });
 
-    final AsyncProgressValue updateState = ref.watch(dfuUpdateProvider);
+    final updateState = ref.watch(dfuUpdateProvider);
 
-    final failure = updateState is AsyncFailure
+    final failure = updateState is AsyncFailure<String?>
         ? firmwareUpdateError(updateState.error)
         : null;
     return AlertDialog.adaptive(
@@ -102,7 +96,7 @@ class _DeviceFirmwareUpdateDialogState
               icon: const Icon(Icons.close),
               tooltip: 'Close update',
               onPressed: () {
-                if (updateState is AsyncInProgress) {
+                if (updateState is AsyncInProgress<String?>) {
                   context.showSnackBar('Firmware update in progress...');
                   return;
                 }
@@ -118,7 +112,7 @@ class _DeviceFirmwareUpdateDialogState
             style: context.textTheme.bodyLarge?.weight700,
             textAlign: TextAlign.center,
           ),
-          if (remoteVersion != null && updateState is AsyncNone) ...[
+          if (remoteVersion != null && updateState is AsyncNone<String?>) ...[
             Text(
               remoteVersion!.changeLog ?? 'No change log available',
               style: context.textTheme.bodySmall?.copyWith(
@@ -142,7 +136,7 @@ class _DeviceFirmwareUpdateDialogState
             WarningText(text: 'Failed to read installed firmware version.'),
           ],
           const SizedBox(height: 16),
-          if (updateState is AsyncInProgress) ...[
+          if (updateState is AsyncInProgress<String?>) ...[
             LinearProgressIndicator(
               value: updateState.progress,
               valueColor: const AlwaysStoppedAnimation(AppColors.primaryColor),
@@ -152,13 +146,13 @@ class _DeviceFirmwareUpdateDialogState
             if (updateState.message != null)
               Text(updateState.message!, style: context.textTheme.bodySmall),
           ] else ...[
-            if (updateState is AsyncFailure) ...[
+            if (updateState is AsyncFailure<String?>) ...[
               FirmwareUpdateFailureNotice(error: updateState.error),
               const SizedBox(height: 16),
               FirmwareUpdateLogShare(deviceId: deviceId),
               const SizedBox(height: 8),
             ],
-            if (updateState is AsyncFailure &&
+            if (updateState is AsyncFailure<String?> &&
                 ref.read(dfuUpdateProvider.notifier).canRecheck(deviceId)) ...[
               Button(
                 label: 'Reconnect and check',
@@ -174,10 +168,12 @@ class _DeviceFirmwareUpdateDialogState
                   type: ButtonType.outlined,
                   onPressed: () => Navigator.of(context).pop())
             else if ((remoteVersion != null || localFilePath != null) &&
-                (updateState is AsyncNone || updateState is AsyncFailure))
+                (updateState is AsyncNone<String?> ||
+                    updateState is AsyncFailure<String?>))
               Button(
-                label:
-                    updateState is AsyncFailure ? 'Try again' : 'Start update',
+                label: updateState is AsyncFailure<String?>
+                    ? 'Try again'
+                    : 'Start update',
                 onPressed: () =>
                     ref.read(dfuUpdateProvider.notifier).updateFirmware(
                           url: remoteVersion?.downloadUrl ?? localFilePath!,

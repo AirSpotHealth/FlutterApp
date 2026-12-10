@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'zone_pie_painter.dart';
 
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
@@ -43,29 +43,9 @@ class ZonePieChartWidget extends ConsumerWidget {
       return _buildEmptyState(context);
     }
 
-    // Always use compact list view format
-    List<DailyZoneAnalysisData> dailyData;
-
-    if (zoneAnalysisResult.isMultiDay && zoneAnalysisResult.dailyData != null) {
-      dailyData = zoneAnalysisResult.dailyData!;
-    } else if (zoneAnalysisResult.aggregatedData != null) {
-      // Convert single day to list format with the date from duration
-      dailyData = [
-        DailyZoneAnalysisData(
-          date: duration.dateTimeRange.start,
-          zoneData: zoneAnalysisResult.aggregatedData!,
-        ),
-      ];
-    } else {
-      return _buildEmptyState(context);
-    }
-
-    // Sort by date descending (newest first)
-    dailyData.sort((a, b) => b.date.compareTo(a.date));
-
     return Padding(
       padding: const EdgeInsets.only(top: 54),
-      child: _buildCompactListView(ref, dailyData),
+      child: _buildCompactListView(ref, zoneAnalysisResult.dailyData),
     );
   }
 
@@ -169,7 +149,7 @@ class ZonePieChartWidget extends ConsumerWidget {
               width: 60,
               height: 60,
               child: CustomPaint(
-                painter: _CompactPieChartPainter(
+                painter: ZonePiePainter(
                   greenPercentage: zoneData.greenPercentage,
                   yellowPercentage: zoneData.yellowPercentage,
                   redPercentage: zoneData.redPercentage,
@@ -220,88 +200,5 @@ class ZonePieChartWidget extends ConsumerWidget {
 
     // Switch to graph mode
     ref.read(graphViewModeProvider.notifier).setViewMode(GraphViewMode.graph);
-  }
-}
-
-/// Compact pie chart painter for multi-day list view
-class _CompactPieChartPainter extends CustomPainter {
-  final int greenPercentage;
-  final int yellowPercentage;
-  final int redPercentage;
-
-  _CompactPieChartPainter({
-    required this.greenPercentage,
-    required this.yellowPercentage,
-    required this.redPercentage,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = math.min(size.width, size.height) / 2;
-
-    // Draw background circle
-    final backgroundPaint = Paint()
-      ..color = const Color(0xFFEEEEEE)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, radius, backgroundPaint);
-
-    // Draw pie slices
-    const startAngle = -math.pi / 2;
-    double currentAngle = startAngle;
-
-    // Green slice
-    if (greenPercentage > 0) {
-      final greenPaint = Paint()
-        ..color = const Color(0xFF4CAF50)
-        ..style = PaintingStyle.fill;
-      final sweepAngle = (greenPercentage * 2 * math.pi) / 100;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius - 2),
-        currentAngle,
-        sweepAngle,
-        true,
-        greenPaint,
-      );
-      currentAngle += sweepAngle;
-    }
-
-    // Yellow slice
-    if (yellowPercentage > 0) {
-      final yellowPaint = Paint()
-        ..color = const Color(0xFFFF9800)
-        ..style = PaintingStyle.fill;
-      final sweepAngle = (yellowPercentage * 2 * math.pi) / 100;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius - 2),
-        currentAngle,
-        sweepAngle,
-        true,
-        yellowPaint,
-      );
-      currentAngle += sweepAngle;
-    }
-
-    // Red slice
-    if (redPercentage > 0) {
-      final redPaint = Paint()
-        ..color = const Color(0xFFF44336)
-        ..style = PaintingStyle.fill;
-      final sweepAngle = (redPercentage * 2 * math.pi) / 100;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius - 2),
-        currentAngle,
-        sweepAngle,
-        true,
-        redPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CompactPieChartPainter oldDelegate) {
-    return oldDelegate.greenPercentage != greenPercentage ||
-        oldDelegate.yellowPercentage != yellowPercentage ||
-        oldDelegate.redPercentage != redPercentage;
   }
 }

@@ -12,8 +12,7 @@ class CalibrationCorrectionWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue ascDataProgress =
-        ref.watch(deviceASCDataProvider(deviceId));
+    final ascDataProgress = ref.watch(deviceASCDataProvider(deviceId));
 
     return GestureDetector(
       onTap: () {
@@ -41,9 +40,9 @@ class CalibrationCorrectionWidget extends ConsumerWidget {
                 'Could not read calibration details. Reconnect to your device and try again.',
                 style: const TextStyle(color: Colors.red),
               )
-            else if (ascDataProgress is AsyncSuccess) ...[
+            else if (ascDataProgress is AsyncSuccess<AscData>) ...[
               Text(
-                "The last correction applied was ${(ascDataProgress.data as AscData).correction}.",
+                "The last correction applied was ${ascDataProgress.data.correction}.",
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

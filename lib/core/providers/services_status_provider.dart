@@ -1,14 +1,13 @@
 import 'package:airspothealth/core/providers/bluetooth_state_provider.dart';
 import 'package:airspothealth/core/providers/gps_state_provider.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final servicesStatusProvider =
-    NotifierProvider<_ServicesStatusNotifier, Map<Service, bool>>(
-        _ServicesStatusNotifier.new);
+part 'services_status_provider.g.dart';
 
-class _ServicesStatusNotifier extends Notifier<Map<Service, bool>> {
+@Riverpod(name: 'servicesStatusProvider', keepAlive: true)
+class ServicesStatusNotifier extends _$ServicesStatusNotifier {
   @override
   Map<Service, bool> build() {
     final bluetoothEnabled =

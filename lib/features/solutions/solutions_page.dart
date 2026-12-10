@@ -3,12 +3,11 @@ import 'package:airspothealth/core/utils/constants.dart';
 import 'package:airspothealth/features/home/models/menu_item.dart';
 import 'package:airspothealth/features/solutions/widgets/solution_widget.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class SolutionsPage extends ConsumerWidget {
+class SolutionsPage extends StatelessWidget {
   const SolutionsPage({super.key});
 
-  static final _solutionsList = <MenuItem>[
+  static const _solutionsList = <MenuItem>[
     MenuItem(
         title: 'Natural Vent',
         iconAsset: Assets.naturalVentIcon,
@@ -52,7 +51,7 @@ class SolutionsPage extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Solutions'),

@@ -1,17 +1,16 @@
 import 'dart:async';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:airspothealth/features/device_settings/models/native_asc_state.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final nativeAscProvider = NotifierProvider.family<NativeAscNotifier,
-    AsyncValue<NativeAscState>, String>(NativeAscNotifier.new);
+part 'native_asc_provider.g.dart';
 
-class NativeAscNotifier
-    extends FamilyNotifier<AsyncValue<NativeAscState>, String> {
+@Riverpod(name: 'nativeAscProvider', keepAlive: true)
+class NativeAscNotifier extends _$NativeAscNotifier {
   Timer? _timeout;
   int _generation = 0;
   bool _disposed = false;
@@ -40,7 +39,7 @@ class NativeAscNotifier
 
   Future<void> refresh() => _send(DeviceCmdUtils.getNativeAsc());
   Future<void> _send(List<int> command) async {
-    if (ref.read(bleDeviceConnectionProvider(arg)) !=
+    if (ref.read(bleDeviceConnectionProvider(deviceId)) !=
         BluetoothBondState.bonded) {
       state = AsyncError('Connect to the device first.', StackTrace.current);
       return;
@@ -55,7 +54,7 @@ class NativeAscNotifier
       }
     });
     final sent = await ref
-        .read(bleDeviceCommunicationProvider(arg).notifier)
+        .read(bleDeviceCommunicationProvider(deviceId).notifier)
         .sendCommand(command);
     if (!sent && !_disposed && generation == _generation && state.isLoading) {
       _timeout?.cancel();

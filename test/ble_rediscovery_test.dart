@@ -59,6 +59,8 @@ class FailingWriteService implements IsarService {
   final IsarService delegate;
   Object? failure;
   @override
+  T read<T>(T Function(Isar) fn) => delegate.read(fn);
+  @override
   void write(void Function(Isar) fn) {
     if (failure != null) throw failure!;
     delegate.write(fn);

@@ -1,6 +1,3 @@
-import 'package:flutter/foundation.dart';
-
-@immutable
 class DeviceSensorConfigData {
   final double temperatureOffset;
   final int sensorAltitude;

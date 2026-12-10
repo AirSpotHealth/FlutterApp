@@ -3,11 +3,14 @@ import 'dart:math' as math;
 import 'package:airspothealth/core/models/history_coverage.dart';
 import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final historyCoverageServiceProvider = Provider<HistoryCoverageService>(
-    (ref) => ref.read(isarServiceProvider).read(HistoryCoverageService.new));
+part 'history_coverage_service.g.dart';
+
+@Riverpod(keepAlive: true)
+HistoryCoverageService historyCoverageService(Ref ref) =>
+    ref.read(isarServiceProvider).read(HistoryCoverageService.new);
 
 class HistoryCoverageService {
   HistoryCoverageService(this._isar);

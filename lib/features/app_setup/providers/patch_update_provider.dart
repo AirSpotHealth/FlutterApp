@@ -1,7 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'patch_update_provider.g.dart';
 
 enum PatchPhase {
   idle,
@@ -31,19 +33,19 @@ class PatchUpdateState {
       phase == PatchPhase.available || phase == PatchPhase.ready;
 }
 
-final shorebirdUpdaterProvider =
-    Provider<ShorebirdUpdater>((ref) => ShorebirdUpdater());
-final patchPreferencesProvider =
-    FutureProvider<SharedPreferences>((ref) => SharedPreferences.getInstance());
-final patchReleaseProvider = FutureProvider<String>((ref) async {
+@Riverpod(keepAlive: true)
+ShorebirdUpdater shorebirdUpdater(Ref ref) => ShorebirdUpdater();
+@Riverpod(keepAlive: true)
+Future<SharedPreferences> patchPreferences(Ref ref) =>
+    SharedPreferences.getInstance();
+@Riverpod(keepAlive: true)
+Future<String> patchRelease(Ref ref) async {
   final info = await PackageInfo.fromPlatform();
   return '${info.version}+${info.buildNumber}';
-});
-final patchUpdateProvider =
-    NotifierProvider<PatchUpdateNotifier, PatchUpdateState>(
-        PatchUpdateNotifier.new);
+}
 
-class PatchUpdateNotifier extends Notifier<PatchUpdateState> {
+@Riverpod(name: 'patchUpdateProvider', keepAlive: true)
+class PatchUpdateNotifier extends _$PatchUpdateNotifier {
   bool _startupChecked = false;
   bool _disposed = false;
   @override

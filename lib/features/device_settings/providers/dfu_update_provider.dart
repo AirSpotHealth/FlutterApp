@@ -24,15 +24,14 @@ import 'package:airspothealth/features/add_device/providers/ble_device_connectio
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nordic_dfu/nordic_dfu.dart';
+import 'package:airspothealth/features/device_settings/service/screen_firmware_transfer.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final dfuUpdateProvider =
-    NotifierProvider.autoDispose<DfuUpdateNotifier, AsyncProgressValue>(
-        DfuUpdateNotifier.new);
+part 'dfu_update_provider.g.dart';
 
-class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
+@Riverpod(name: 'dfuUpdateProvider')
+class DfuUpdateNotifier extends _$DfuUpdateNotifier {
   ({String deviceId, SlimFirmwareImage firmware})? _recoveryTarget;
   String? _logId;
   String? _lastLoggedProgress;
@@ -66,7 +65,7 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
       ref.read(deviceBatteryLevelProvider(deviceId)).level;
 
   bool canRecheck(String deviceId) =>
-      _recoveryTarget?.deviceId == deviceId && state is AsyncFailure;
+      _recoveryTarget?.deviceId == deviceId && state is AsyncFailure<String?>;
 
   Future<void> recheckInstallation(String deviceId) async {
     final target = _recoveryTarget;
@@ -85,18 +84,18 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
   }
 
   @override
-  AsyncProgressValue build() {
+  AsyncProgressValue<String?> build() {
     listenSelf((previous, next) {
-      if (next is AsyncInProgress) {
+      if (next is AsyncInProgress<String?>) {
         final stage = (next.message ?? '').replaceAll(RegExp(r'\d+%'), '');
         final bucket = (next.progress * 10).floor();
         final key = '$stage:$bucket';
         if (key == _lastLoggedProgress) return;
         _lastLoggedProgress = key;
         _log('progress', {'stage': stage, 'percent': bucket * 10});
-      } else if (next is AsyncFailure) {
+      } else if (next is AsyncFailure<String?>) {
         _log('failed', FirmwareUpdateLog.errorDetails(next.error));
-      } else if (next is AsyncSuccess) {
+      } else if (next is AsyncSuccess<String?>) {
         _log('success', {'message': next.data.toString()});
       }
     });
@@ -109,7 +108,7 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
     bool isLocal = false,
     RemoteVersion? release,
   }) async {
-    if (state is AsyncInProgress) return;
+    if (state is AsyncInProgress<String?>) return;
     final keepAlive = ref.keepAlive();
     _recoveryTarget = null;
     _startLog(deviceId, version: release?.versionName);
@@ -205,7 +204,10 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
       await _uploadSlimDfu(deviceId, filePath, validatedImage: slimImage);
       return;
     }
-    _uploadNordicDfu(deviceId, filePath);
+    await transferScreenFirmware(deviceId, filePath, (progress, message) {
+      state = AsyncInProgress(progress, message: message);
+    });
+    _disconnectDevice(deviceId);
   }
 
   Future<void> _uploadSlimDfu(String deviceId, String filePath,
@@ -251,8 +253,8 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
             onProgress: (progress) => state = AsyncInProgress(progress,
                 message: 'Uploading firmware... ${(progress * 100).round()}%'),
             onStatus: (message) => state = AsyncInProgress(
-                state is AsyncInProgress
-                    ? (state as AsyncInProgress).progress
+                state is AsyncInProgress<String?>
+                    ? (state as AsyncInProgress<String?>).progress
                     : 0,
                 message: message),
           );
@@ -294,74 +296,6 @@ class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
         : alreadyCurrent
             ? 'Firmware already current; device verified'
             : 'Firmware updated and device verified');
-  }
-
-  void _uploadNordicDfu(String deviceId, String filePath) {
-    NordicDfu().startDfu(
-      deviceId,
-      filePath,
-      darwinParameters: const DarwinParameters(
-        connectionTimeout: 30,
-        alternativeAdvertisingNameEnabled: false,
-      ),
-      dfuEventHandler: DfuEventHandler(
-        onProgressChanged:
-            (address, percent, speed, avgSpeed, currentPart, totalParts) {
-          state = AsyncInProgress(
-            percent / 100,
-            message: 'Updating firmware.... $percent%',
-          );
-        },
-        onDeviceDisconnected: (address) {
-          state = state is AsyncInProgress
-              ? (state as AsyncInProgress)
-                  .copyWithMessage('Device disconnected')
-              : const AsyncInProgress(0.0, message: 'Device disconnected');
-        },
-        onDeviceConnected: (address) {
-          state = state is AsyncInProgress
-              ? (state as AsyncInProgress).copyWithMessage('Device connected')
-              : const AsyncInProgress(0.0, message: 'Device connected');
-        },
-        onDeviceConnecting: (address) {
-          state =
-              const AsyncInProgress(0.0, message: 'Connecting to device...');
-        },
-        onDeviceDisconnecting: (address) {
-          state = state is AsyncInProgress
-              ? (state as AsyncInProgress)
-                  .copyWithMessage('Disconnecting device')
-              : const AsyncInProgress(0.0, message: 'Disconnecting device...');
-        },
-        onEnablingDfuMode: (address) {
-          state = const AsyncInProgress(0.0, message: 'Enabling DFU mode...');
-        },
-        onDfuAborted: (address) {
-          state =
-              AsyncFailure(firmwareUpdateError(StateError('Update cancelled')));
-        },
-        onDfuCompleted: (address) {
-          state = const AsyncInProgress(
-            1,
-            message: 'DFU completed!!, rebooting...',
-          );
-          _disconnectDevice(deviceId);
-        },
-        onFirmwareValidating: (address) {
-          state = const AsyncInProgress(1.0, message: 'Validating firmware...');
-        },
-        onDfuProcessStarting: (address) {
-          state =
-              const AsyncInProgress(0.0, message: 'Starting DFU process...');
-        },
-        onDfuProcessStarted: (address) {
-          state = const AsyncInProgress(0.0, message: 'DFU process started...');
-        },
-        onError: (address, error, errorType, message) {
-          state = AsyncFailure(firmwareUpdateError(message));
-        },
-      ),
-    );
   }
 
   void _disconnectDevice(String deviceId) {

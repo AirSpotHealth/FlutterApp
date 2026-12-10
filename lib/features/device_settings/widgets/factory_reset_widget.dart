@@ -56,7 +56,7 @@ class _FactoryResetSheet extends ConsumerWidget {
     final isSlim = ref.watch(bleDeviceProvider(deviceId)).deviceModel ==
         DeviceModel.airspotSlim;
     ref.listen(deviceFactoryResetProvider(deviceId), (_, state) {
-      if (state is AsyncSuccess) {
+      if (state is AsyncSuccess<bool>) {
         context.pop();
         context.pop();
         context.showSnackBar(isSlim
@@ -64,11 +64,10 @@ class _FactoryResetSheet extends ConsumerWidget {
             : 'Device factory reset successfully');
       }
     });
-    final AsyncProgressValue resetProgress =
-        ref.watch(deviceFactoryResetProvider(deviceId));
+    final resetProgress = ref.watch(deviceFactoryResetProvider(deviceId));
 
     return AppBottomSheet(
-      canBeDismissed: resetProgress is! AsyncInProgress,
+      canBeDismissed: resetProgress is! AsyncInProgress<bool>,
       child: Padding(
         padding: const EdgeInsets.only(left: 16, right: 16, bottom: 24, top: 6),
         child: SingleChildScrollView(
@@ -91,7 +90,7 @@ class _FactoryResetSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            if (resetProgress is AsyncFailure)
+            if (resetProgress is AsyncFailure<bool>)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
@@ -102,7 +101,7 @@ class _FactoryResetSheet extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 16),
-            if (resetProgress is AsyncFailure) ...[
+            if (resetProgress is AsyncFailure<bool>) ...[
               FirmwareUpdateLogShare(deviceId: deviceId),
               const SizedBox(height: 12),
             ],
@@ -110,7 +109,7 @@ class _FactoryResetSheet extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 Button(
-                  disabled: resetProgress is AsyncInProgress,
+                  disabled: resetProgress is AsyncInProgress<bool>,
                   label: 'Cancel',
                   type: ButtonType.outlined,
                   wrapWidth: true,
@@ -119,11 +118,11 @@ class _FactoryResetSheet extends ConsumerWidget {
                   },
                 ),
                 Button(
-                  disabled: resetProgress is AsyncInProgress,
-                  label: resetProgress is AsyncInProgress
+                  disabled: resetProgress is AsyncInProgress<bool>,
+                  label: resetProgress is AsyncInProgress<bool>
                       ? resetProgress.message ?? 'Resetting device....'
                       : 'Factory Reset',
-                  suffixIcon: resetProgress is AsyncInProgress
+                  suffixIcon: resetProgress is AsyncInProgress<bool>
                       ? const SizedBox(
                           height: 20,
                           width: 20,

@@ -1,11 +1,11 @@
 import 'package:airspothealth/core/services/prefs_service.dart';
 import 'package:airspothealth/core/utils/storage_keys.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final devModeProvider =
-    NotifierProvider<_DevModeNotifier, bool>(_DevModeNotifier.new);
+part 'dev_mode_provider.g.dart';
 
-class _DevModeNotifier extends Notifier<bool> {
+@Riverpod(name: 'devModeProvider', keepAlive: true)
+class DevModeNotifier extends _$DevModeNotifier {
   final PrefsService _prefsService = PrefsService();
 
   @override

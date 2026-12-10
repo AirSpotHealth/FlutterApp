@@ -5,17 +5,12 @@ import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/device_settings/models/device_sensor_config_data.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final sensorConfigurationProvider = NotifierProvider.family<
-    SensorConfigurationNotifier,
-    AsyncProgressValue<DeviceSensorConfigData?>,
-    String>(
-  SensorConfigurationNotifier.new,
-);
+part 'sensor_configuration_provider.g.dart';
 
-class SensorConfigurationNotifier extends FamilyNotifier<
-    AsyncProgressValue<DeviceSensorConfigData?>, String> {
+@Riverpod(name: 'sensorConfigurationProvider', keepAlive: true)
+class SensorConfigurationNotifier extends _$SensorConfigurationNotifier {
   @override
   AsyncProgressValue<DeviceSensorConfigData?> build(String deviceId) {
     _fetchConfiguration(deviceId);
@@ -47,7 +42,6 @@ class SensorConfigurationNotifier extends FamilyNotifier<
   }
 
   Future<void> refresh() async {
-    final deviceId = arg;
     await _fetchConfiguration(deviceId, isRefresh: true);
   }
 }

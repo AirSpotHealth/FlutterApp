@@ -155,7 +155,7 @@ void main() {
     await show(
         tester,
         ProviderScope(
-            overrides: [nativeAscProvider.overrideWith(() => notifier)],
+            overrides: [nativeAscProvider.overrideWith2((_) => notifier)],
             child: const SingleChildScrollView(
                 padding: EdgeInsets.all(16),
                 child: NativeAscSettingWidget(
@@ -177,7 +177,7 @@ void main() {
     await show(
         tester,
         ProviderScope(
-            overrides: [nativeAscProvider.overrideWith(EnabledAsc.new)],
+            overrides: [nativeAscProvider.overrideWith2((_) => EnabledAsc())],
             child: const SingleChildScrollView(
                 padding: EdgeInsets.all(16),
                 child: Column(children: [

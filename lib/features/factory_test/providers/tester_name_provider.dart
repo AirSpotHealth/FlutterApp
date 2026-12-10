@@ -1,13 +1,12 @@
 import 'package:airspothealth/core/services/prefs_service.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'tester_name_provider.g.dart';
 
 const String _testerNameKey = 'factory_test_tester_name';
 
-final testerNameProvider = NotifierProvider<TesterNameNotifier, String>(
-  TesterNameNotifier.new,
-);
-
-class TesterNameNotifier extends Notifier<String> {
+@Riverpod(name: 'testerNameProvider', keepAlive: true)
+class TesterNameNotifier extends _$TesterNameNotifier {
   late final PrefsService _prefs;
 
   @override

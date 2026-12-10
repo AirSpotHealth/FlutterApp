@@ -20,7 +20,8 @@ class SyncService {
       {required String targetDeviceId, required String sourceDeviceId}) async {
     requireUniqueCloudIdentity(targetDeviceId);
     CloudSyncAccess.requireEnabled();
-    if (_supabaseService.currentUser == null) return;
+    final userId = _supabaseService.currentUser?.id;
+    if (userId == null) return;
 
     if (!_activeDevices.add(sourceDeviceId)) {
       throw StateError('This device is already syncing.');
@@ -29,7 +30,9 @@ class SyncService {
 
     try {
       await _uploadUnsyncedData(
-          targetDeviceId: targetDeviceId, sourceDeviceId: sourceDeviceId);
+          userId: userId,
+          targetDeviceId: targetDeviceId,
+          sourceDeviceId: sourceDeviceId);
     } catch (e) {
       debugPrint('Sync failed: $e');
       rethrow; // Rethrow to let the caller know it failed
@@ -44,34 +47,18 @@ class SyncService {
       {required String targetDeviceId}) async {
     if (!CloudSyncAccess.enabled) return;
     // Basic checks
-    if (_supabaseService.currentUser == null) return;
+    final userId = _supabaseService.currentUser?.id;
+    if (userId == null) return;
 
     try {
       requireUniqueCloudIdentity(targetDeviceId);
       // 1. Upload to Supabase
-      await _supabaseService
-          .uploadReadings([reading], targetDeviceId: targetDeviceId);
+      await _supabaseService.uploadReadings([reading],
+          targetDeviceId: targetDeviceId, expectedUserId: userId);
+      if (_supabaseService.currentUser?.id != userId) return;
 
-      // 2. Mark as synced locally
-      // We need to re-read the object from Isar to ensure we have the latest version/id if needed,
-      // but since we just saved it in the provider, we can likely just update it.
-      // However, to be safe and use Isar correctly:
       await _isarService.writeAsync((isar) {
-        // We find the specific record by deviceId + timestamp + type
-        // Or if we have the ID, use that. DeviceData has an ID.
-        // But the reading passed in might not have the ID set if it was just created?
-        // Wait, DeviceData in the provider was just saved.
-        // Let's look at how it's saved in provider.
-        // It calls isar.deviceDatas.put(co2Data).
-        // So the object passed here should be the one we want to update.
-        // Let's query it by composite key to be sure.
-        final readingToUpdate = isar.deviceDatas
-            .where()
-            .deviceIdEqualTo(reading.deviceId)
-            .dateTimeEqualTo(reading.dateTime)
-            .typeEqualTo(reading.type)
-            .findFirst();
-
+        final readingToUpdate = isar.deviceDatas.get(reading.id);
         if (readingToUpdate != null) {
           readingToUpdate.synced = true;
           isar.deviceDatas.put(readingToUpdate);
@@ -87,7 +74,9 @@ class SyncService {
   }
 
   Future<void> _uploadUnsyncedData(
-      {required String targetDeviceId, required String sourceDeviceId}) async {
+      {required String userId,
+      required String targetDeviceId,
+      required String sourceDeviceId}) async {
     // 1. Get unsynced data from Isar
     // We need to query for synced == false.
     // Note: We need to update DeviceData model first to include 'synced' field.
@@ -115,13 +104,19 @@ class SyncService {
       // 2. Upload to Supabase
       try {
         await _supabaseService.uploadReadings(batch,
-            targetDeviceId: targetDeviceId);
+            targetDeviceId: targetDeviceId, expectedUserId: userId);
+        if (_supabaseService.currentUser?.id != userId) {
+          throw StateError('The signed-in account changed during sync.');
+        }
 
         // 3. Mark as synced locally
         await _isarService.writeAsync((isar) {
           for (var item in batch) {
-            item.synced = true;
-            isar.deviceDatas.put(item);
+            final current = isar.deviceDatas.get(item.id);
+            if (current != null && !current.synced) {
+              current.synced = true;
+              isar.deviceDatas.put(current);
+            }
           }
         });
 

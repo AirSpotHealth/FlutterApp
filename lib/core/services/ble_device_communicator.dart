@@ -57,10 +57,11 @@ class BleDeviceCommunicator {
       await _initCompleter!.future;
       return _initialized;
     }
-    _initCompleter = Completer<void>();
+    final attemptToken = _initCompleter = Completer<void>();
 
     const maxAttempts = 3;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      if (_initCompleter != attemptToken) return false;
       if (device.isDisconnected) {
         debugPrint(
             'Device not connected, cannot initialize communicator for $deviceId');
@@ -73,6 +74,7 @@ class BleDeviceCommunicator {
           timeout: Constants.gattDiscoverTimeoutSeconds,
         );
 
+        if (_initCompleter != attemptToken) return false;
         _logDiscoveredServices(services);
 
         _isSlimDevice = services.any((s) => s.uuid == Constants.smpServiceGuid);
@@ -103,6 +105,7 @@ class BleDeviceCommunicator {
             break;
           }
           await notifyCharacteristic.setNotifyValue(true);
+          if (_initCompleter != attemptToken) return false;
           _notifySubscription?.cancel();
           _notifySubscription =
               notifyCharacteristic.onValueReceived.listen((data) {
@@ -131,6 +134,7 @@ class BleDeviceCommunicator {
       }
     }
 
+    if (_initCompleter != attemptToken) return false;
     if (_initCompleter != null && !_initCompleter!.isCompleted) {
       _initCompleter!.complete();
     }
@@ -163,6 +167,8 @@ class BleDeviceCommunicator {
   }
 
   void reset() {
+    final pending = _initCompleter;
+    if (pending != null && !pending.isCompleted) pending.complete();
     _writeCharacteristic = null;
     _initCompleter = null;
     _isSlimDevice = false;
@@ -206,7 +212,7 @@ class BleDeviceCommunicator {
   }
 
   void dispose() {
-    _notifySubscription?.cancel();
+    reset();
     _dataStreamController.close();
   }
 }

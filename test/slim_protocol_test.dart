@@ -1,3 +1,7 @@
+import 'package:airspothealth/core/protocol/initial_settings_reply.dart';
+import 'package:airspothealth/core/protocol/device_reply_decoder.dart';
+import 'package:airspothealth/core/protocol/live_reading.dart';
+import 'package:airspothealth/core/protocol/history_reply.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:airspothealth/features/device_settings/models/slim_settling_state.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
@@ -43,16 +47,68 @@ void main() {
     expect(ResponseCommand.tryFromValue(0x01), ResponseCommand.co2Value);
     expect(ResponseCommand.tryFromValue(0x20), ResponseCommand.batteryLevel);
   });
-  ResponseCommandParser parser(DeviceModel model) =>
-      ResponseCommandParser(BleDevice(
-          deviceId: 'test',
-          name: 'AirSpot-test',
-          address: 'test',
-          platform: 'test',
-          firmwareVersion:
-              model == DeviceModel.airspotSlim ? '0.14.6' : '3.0.0',
-          deviceModelValue: model.index));
+  DeviceReplyDecoder parser(DeviceModel model) => DeviceReplyDecoder(
+      slim: model == DeviceModel.airspotSlim, legacyScreen: false);
   final slim = parser(DeviceModel.airspotSlim);
+  test('recorded Screen and Slim live readings retain their wire semantics',
+      () {
+    // Screen offset-probe (13 Oct) and Slim comparison (22 Oct 2026).
+    final screen = LiveReading.decode(
+        [0xff, 0xaa, 0x01, 0x02, 0x6a, 0xce, 0xae, 0x35, 0x02, 0x2f, 0xf8],
+        DateTime.now()) as Co2Sample;
+    expect(screen.ppm, 559);
+
+    expect(screen.temperature, isNull);
+    final slim = LiveReading.decode([
+      0xff,
+      0xaa,
+      0x01,
+      0x0a,
+      0x6a,
+      0xd9,
+      0xf5,
+      0xb9,
+      0x01,
+      0xc2,
+      0x09,
+      0xf1,
+      0x15,
+      0x8d,
+      0x04
+    ], DateTime.now()) as Co2Sample;
+    expect(slim.ppm, 450);
+    expect(slim.temperature, 25.45);
+    expect(slim.humidity, 55.17);
+  });
+
+  test('legacy Screen history preserves the device clock and sample interval',
+      () {
+    final packet = frame(0x0c, [0x6a, 0xce, 0xae, 0x35, 2, 2, 47, 2, 51]);
+    final decoded = HistoryReply.decode(packet,
+        slim: false,
+        legacyScreen: true,
+        localOffset: Duration.zero) as LegacyHistory;
+    expect(decoded.samples.map((s) => s.value), [559, 563]);
+    expect(decoded.samples.map((s) => s.at.millisecondsSinceEpoch ~/ 1000),
+        [0x6aceae35 + 5, 0x6aceae35 + 10]);
+    expect(
+        HistoryReply.decode(packet.sublist(0, 9),
+            slim: false, legacyScreen: true, localOffset: Duration.zero),
+        isNull);
+  });
+
+  test(
+      'short initial settings leave optional fields at their firmware defaults',
+      () {
+    final reply =
+        InitialSettingsReply(frame(0x08, [1, 0, 2, 3, 32, 4, 176, 1, 1]));
+    expect((reply.greenLimit, reply.yellowLimit), (800, 1200));
+    expect((reply.powerMode, reply.dnd, reply.alarms, reply.scaling),
+        (2, false, null, null));
+    expect((reply.calibrationTarget, reply.graphMax, reply.screenOnAlarm),
+        (426, 1600, true));
+  });
+
   test('Slim excludes Screen-only controls', () {
     final slimCaps = DeviceCapabilities.fromModel(DeviceModel.airspotSlim);
     expect(slimCaps.hasScreen(), isFalse);
@@ -69,9 +125,10 @@ void main() {
         isTrue);
   });
   test('extended live reading and legacy battery response', () {
-    final reading = slim
-        .parseCo2Value(frame(1, [0, 0, 0, 1, 3, 32, 0xff, 0x9c, 0x13, 0x88]));
-    expect(reading.value, 800);
+    final reading = LiveReading.decode(
+        frame(1, [0, 0, 0, 1, 3, 32, 0xff, 0x9c, 0x13, 0x88]),
+        DateTime.now()) as Co2Sample;
+    expect(reading.ppm, 800);
     expect(reading.temperature, -1);
     expect(reading.humidity, 50);
     final battery = slim.parseBatteryLevel(frame(0x20, [85, 1], length: 1));
@@ -137,18 +194,28 @@ void main() {
     expect(unavailable.level, isNull);
     expect(unavailable.isCharging, true);
     expect(slim.parseLowBatteryLockout(frame(0x46, [255, 0])).level, isNull);
-    final error =
-        slim.parseCo2Value(frame(1, [0x43, 0, 0, 0, 255, 255, 0, 0, 0, 0]));
-    expect(error.type, DeviceDataType.sensorError.index);
-    expect(error.value, 0x43);
+    final error = LiveReading.decode(
+            frame(1, [0x43, 0, 0, 0, 255, 255, 0, 0, 0, 0]), DateTime.now())
+        as SensorFault;
+    expect(error.recoveryAttempts, 0);
+    expect(error.code, 0x43);
   });
   test('Slim history uses little endian, Screen retains existing decoding', () {
     final page = frame(0x0c, [0, 0, 0, 1, 0x20, 3, 0, 0, 0, 1], length: 8);
-    expect(slim.parseGetCo2History(page).single.value, 800);
+    expect((slim.parseGetCo2History(page) as HistoryPage).samples.single.value,
+        800);
     expect(
-        parser(DeviceModel.airspotScreen).parseGetCo2History(page).single.value,
+        (parser(DeviceModel.airspotScreen).parseGetCo2History(page)
+                as HistoryPage)
+            .samples
+            .single
+            .value,
         8195);
-    expect(slim.parseGetCo2History(frame(0x0c, [1, 2], length: 1)), 258);
+    expect(
+        (slim.parseGetCo2History(frame(0x0c, [1, 2], length: 1))
+                as HistoryPointer)
+            .page,
+        258);
   });
   test('diagnostic IDs and signed corrections preserve recovery payloads', () {
     for (final model in [DeviceModel.airspotSlim, DeviceModel.airspotScreen]) {
@@ -170,12 +237,12 @@ void main() {
         final bytes = model == DeviceModel.airspotSlim
             ? [item[1] & 255, item[1] >> 8]
             : [item[1] >> 8, item[1] & 255];
-        final record = decoder
-            .parseGetCo2History(frame(
-                0x0c, [0, 0, 0, 1, ...bytes, item[0], 0, 0, 1],
-                length: 8))
+        final record = (decoder.parseGetCo2History(frame(
+                    0x0c, [0, 0, 0, 1, ...bytes, item[0], 0, 0, 1], length: 8))
+                as HistoryPage)
+            .samples
             .single;
-        expect(record.type, item[2]);
+        expect(record.type.index, item[2]);
         expect(record.value, item[3]);
       }
     }

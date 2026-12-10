@@ -1,7 +1,5 @@
 import 'package:airspothealth/core/models/device_capabilities.dart';
 import 'package:airspothealth/core/models/device_model.dart';
-import 'package:airspothealth/core/models/device_settings.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:isar_plus/isar_plus.dart';
 
@@ -49,9 +47,8 @@ class BleDevice {
 
   /// Computed from [deviceModelValue]. Not stored directly in Isar.
   @ignore
-  DeviceModel? get deviceModel => deviceModelValue != null
-      ? DeviceModel.values[deviceModelValue!]
-      : null;
+  DeviceModel? get deviceModel =>
+      deviceModelValue != null ? DeviceModel.values[deviceModelValue!] : null;
 
   BleDevice copyWith({
     String? deviceId,
@@ -63,6 +60,7 @@ class BleDevice {
     DateTime? lastFetchedStartDate,
     DateTime? lastFetchedEndDate,
     int? deviceModelValue,
+    bool clearFetchDates = false,
   }) {
     return BleDevice(
       deviceId: deviceId ?? this.deviceId,
@@ -71,15 +69,15 @@ class BleDevice {
       platform: platform ?? this.platform,
       alias: alias ?? this.alias,
       firmwareVersion: firmwareVersion ?? this.firmwareVersion,
-      lastFetchedStartDate: lastFetchedStartDate ?? this.lastFetchedStartDate,
-      lastFetchedEndDate: lastFetchedEndDate ?? this.lastFetchedEndDate,
+      lastFetchedStartDate: clearFetchDates
+          ? null
+          : lastFetchedStartDate ?? this.lastFetchedStartDate,
+      lastFetchedEndDate: clearFetchDates
+          ? null
+          : lastFetchedEndDate ?? this.lastFetchedEndDate,
       deviceModelValue: deviceModelValue ?? this.deviceModelValue,
     );
   }
-
-  @ignore
-  DeviceSettings? get settings => IsarService().read<DeviceSettings?>((isar) =>
-      isar.deviceSettings.where().deviceIdEqualTo(deviceId).findFirst());
 
   /// Get device capabilities based on device model
   /// Defaults to Screen capabilities if model is unknown or null (backward compatibility)

@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/models/slim_firmware_version.dart';
 import 'slim_settling_state.dart';
 
 /// Authoritative sensor learning policy, returned by Slim firmware 0.18.0+.
@@ -15,16 +16,11 @@ class NativeAscState {
   bool get enabled => mode == 2;
   bool get manualAllowed => verified && error == 0 && !enabled;
 
-  static bool supported(String version) {
-    final match = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(version);
-    if (match == null) return false;
-    final major = int.parse(match[1]!);
-    final minor = int.parse(match[2]!);
-    return major > 0 || minor >= 18;
-  }
+  static bool supported(String version) =>
+      slimFirmwareAtLeast(version, minor: 18);
 
   static bool canCalibrate(String version, NativeAscState? state) {
-    if (!RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version)) return false;
+    if (!slimFirmwareAtLeast(version, minor: 0)) return false;
     if (SlimSettlingState.nativeTestModesSupported(version)) {
       return state?.verified == true && state?.error == 0;
     }

@@ -16,6 +16,12 @@ class StartupState extends SensorErrorNotifier {
       recoveryAttempts: 0,
       timestamp: DateTime.now(),
       deviceId: arg);
+  void fault() => state = SensorErrorState(
+      errorCode: 0x41,
+      isSlim: true,
+      recoveryAttempts: 1,
+      timestamp: DateTime.now(),
+      deviceId: 'test');
   void ready() => state = null;
 }
 
@@ -48,7 +54,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final notifier = StartupState();
     await tester.pumpWidget(ProviderScope(
-        overrides: [sensorErrorProvider.overrideWith(() => notifier)],
+        overrides: [sensorErrorProvider.overrideWith2((_) => notifier)],
         child: MaterialApp(
             theme: AppTheme.theme,
             builder: (context, child) => MediaQuery(
@@ -59,8 +65,11 @@ void main() {
                 body: SingleChildScrollView(
                     child: SensorErrorBanner(deviceId: 'test'))))));
     expect(find.text('Preparing sensor…'), findsOneWidget);
-    expect(find.text('Sensor Issue Detected'), findsNothing);
-    expect(find.text('Report Issue'), findsNothing);
+    expect(find.text('Report'), findsNothing);
+    notifier.fault();
+    await tester.pump();
+    expect(find.text('Report'), findsOneWidget);
+    expect(find.textContaining('Reset Sensor'), findsOneWidget);
     expect(tester.takeException(), null);
     notifier.ready();
     await tester.pump();

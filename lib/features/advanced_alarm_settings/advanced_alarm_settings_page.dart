@@ -1,6 +1,5 @@
-// ignore_for_file: use_build_context_synchronously
-
-import 'package:airspothealth/core/models/device_settings.dart';
+import 'package:airspothealth/core/widgets/settings_switch_tile.dart';
+import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/button.dart';
 import 'package:airspothealth/features/advanced_alarm_settings/providers/advanced_alarm_settings_provider.dart';
@@ -8,76 +7,77 @@ import 'package:airspothealth/features/advanced_alarm_settings/widgets/alarm_lev
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class AdvancedAlarmSettingsPage extends ConsumerStatefulWidget {
-  final String deviceId;
+class AdvancedAlarmSettingsPage extends ConsumerWidget {
   const AdvancedAlarmSettingsPage({super.key, required this.deviceId});
+  final String deviceId;
+
+  Future<void> _submit(BuildContext context, Future<void> Function() action,
+      {String? success, required String failure}) async {
+    try {
+      await action();
+      if (context.mounted && success != null) context.showSnackBar(success);
+    } catch (_) {
+      if (context.mounted) context.showSnackBar(failure);
+    }
+  }
 
   @override
-  ConsumerState<AdvancedAlarmSettingsPage> createState() =>
-      _AdvancedAlarmSettingsPageState();
-}
-
-class _AdvancedAlarmSettingsPageState
-    extends ConsumerState<AdvancedAlarmSettingsPage> {
-  @override
-  Widget build(BuildContext context) {
-    // Watch individual providers
-    final alarmLevelsState =
-        ref.watch(advancedAlarmSettingsProvider(widget.deviceId));
-    final screenIlluminationEnabled =
-        ref.watch(screenIlluminationSettingsProvider(widget.deviceId));
-    final alarmOnCo2FallEnabled =
-        ref.watch(alarmOnCo2FallSettingProvider(widget.deviceId));
-
-    // Read notifiers
-    final alarmLevelsNotifier =
-        ref.read(advancedAlarmSettingsProvider(widget.deviceId).notifier);
-    final screenIlluminationNotifier =
-        ref.read(screenIlluminationSettingsProvider(widget.deviceId).notifier);
-    final alarmOnCo2FallNotifier =
-        ref.read(alarmOnCo2FallSettingProvider(widget.deviceId).notifier);
-
-    // Global save button now only depends on alarm levels changes
-    final bool hasUnsavedChanges = alarmLevelsNotifier.hasUnsavedChanges;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final editor = advancedAlarmSettingsProvider(deviceId);
+    final (count, hasUnsavedChanges, busy) =
+        ref.watch(editor.select((s) => (s.levels.length, s.hasEdits, s.busy)));
+    final (illuminate, alarmOnFall) = ref.watch(deviceSettingsProvider(deviceId)
+        .select((s) => (s.screenOnAlarm, s.alarmOnCo2Fall)));
+    final actions = ref.read(editor.notifier);
 
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: AppBar(
         title: const Text('Advanced Alarm Settings',
-            style: TextStyle(fontSize: 18)), // Slightly smaller title
+            style: TextStyle(fontSize: 18)),
         actions: [
           IconButton(
             icon: const Icon(Icons.restore),
             tooltip: 'Reset to Defaults',
-            onPressed: () async {
-              // Only call the main reset method on alarmLevelsNotifier
-              await alarmLevelsNotifier.resetAlarmLevelsToDefaults();
-              // screenIlluminationNotifier.resetToDefault(); // No longer called from here
-              // alarmOnCo2FallNotifier.resetToDefault(); // No longer called from here
-
-              if (mounted) {
-                context.showSnackBar('All advanced settings reset to defaults');
-              }
-            },
+            onPressed: busy
+                ? null
+                : () => _submit(context, actions.resetToDefaults,
+                    success: 'All advanced settings reset to defaults',
+                    failure:
+                        'Could not reset alarm settings. Reconnect and try again.'),
           )
         ],
       ),
       body: Stack(
         children: [
           ListView(
-            padding: const EdgeInsets.fromLTRB(
-                12, 12, 12, 70), // Reduced bottom padding
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 70),
             children: [
-              _buildScreenOnAlarmSetting(
-                  screenIlluminationEnabled, screenIlluminationNotifier),
-              const SizedBox(height: 10), // Reduced spacing
-              _buildAlarmOnCo2FallSetting(
-                  alarmOnCo2FallEnabled, alarmOnCo2FallNotifier),
-              const SizedBox(height: 10), // Reduced spacing
-              _buildAlarmLevelsSection(alarmLevelsState.alarmLevels, false),
+              SettingsSwitchTile(
+                  title: 'Screen Illumination',
+                  subtitle: 'Turn on screen when alarm triggers',
+                  value: illuminate,
+                  onChanged: busy
+                      ? null
+                      : (value) => _submit(
+                          context, () => actions.setScreenOnAlarm(value),
+                          failure:
+                              'Could not change screen illumination. Please try again.')),
+              const SizedBox(height: 10),
+              SettingsSwitchTile(
+                  title: 'Alarm on CO₂ Fall',
+                  subtitle: 'Trigger alarm on CO₂ fall',
+                  value: alarmOnFall,
+                  onChanged: busy
+                      ? null
+                      : (value) => _submit(
+                          context, () => actions.setAlarmOnCo2Fall(value),
+                          failure:
+                              'Could not change the CO₂ fall alarm. Please try again.')),
+              const SizedBox(height: 10),
+              _buildAlarmLevelsSection(context, count, busy),
             ],
           ),
-          // Use AnimatedSwitcher for the Save Changes button
           Align(
             alignment: Alignment.bottomCenter,
             child: AnimatedSwitcher(
@@ -104,39 +104,20 @@ class _AdvancedAlarmSettingsPageState
               },
               child: hasUnsavedChanges
                   ? Padding(
-                      key: const ValueKey(
-                          'saveButton'), // Important for AnimatedSwitcher
+                      key: const ValueKey('saveButton'),
                       padding: const EdgeInsets.all(16.0),
                       child: Button(
                         label: 'Save changes',
                         prefixIcon: const Icon(Icons.save, color: Colors.white),
                         backgroundColor: context.theme.primaryColor,
-                        onPressed: () async {
-                          bool anyError = false;
-                          try {
-                            // Only save alarm levels here
-                            if (alarmLevelsNotifier.hasUnsavedChanges) {
-                              await alarmLevelsNotifier.saveAllAlarmLevels();
-                            }
-                            // Screen illumination and CO2 fall are saved immediately on toggle
-                          } catch (e) {
-                            anyError = true;
-                            debugPrint("Error saving alarm level settings: $e");
-                          }
-
-                          if (!mounted) return;
-                          if (anyError) {
-                            context.showSnackBar(
-                                'Failed to save alarm level settings. Please try again.');
-                          } else {
-                            context.showSnackBar('Alarm level changes saved');
-                          }
-                        },
+                        disabled: busy,
+                        onPressed: () => _submit(context, actions.saveLevels,
+                            success: 'Alarm level changes saved',
+                            failure:
+                                'Could not save all alarm levels. Please try again.'),
                       ),
                     )
-                  : const SizedBox.shrink(
-                      key: ValueKey(
-                          'emptySpace')), // Show empty space when no changes
+                  : const SizedBox.shrink(key: ValueKey('emptySpace')),
             ),
           ),
         ],
@@ -144,121 +125,32 @@ class _AdvancedAlarmSettingsPageState
     );
   }
 
-  Widget _buildScreenOnAlarmSetting(
-      bool enabled, ScreenIlluminationSettingNotifier notifier) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 6, // Reduced blur
-            offset: const Offset(0, 1), // Reduced offset
-          ),
-        ],
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12, vertical: 0), // Reduced vertical padding
-        title: const Text(
-          'Screen Illumination',
-          style: TextStyle(
-            fontSize: 14, // Reduced font size
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        subtitle: const Text(
-          'Turn on screen when alarm triggers',
-          style: TextStyle(
-            fontSize: 11, // Reduced font size
-            color: Colors.grey,
-          ),
-        ),
-        trailing: Switch(
-          value: enabled,
-          onChanged: (value) {
-            notifier.setEnabled(value);
-          },
-          materialTapTargetSize:
-              MaterialTapTargetSize.shrinkWrap, // Compress switch
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAlarmOnCo2FallSetting(
-      bool enabled, AlarmOnCo2FallSettingNotifier notifier) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .05),
-            blurRadius: 6, // Reduced blur
-            offset: const Offset(0, 1), // Reduced offset
-          ),
-        ],
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12, vertical: 0), // Reduced vertical padding
-        title: const Text(
-          'Alarm on CO₂ Fall', // Used subscript
-          style: TextStyle(
-            fontSize: 14, // Reduced font size
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        subtitle: const Text(
-          'Trigger alarm on CO₂ fall', // Used subscript
-          style: TextStyle(
-            fontSize: 11, // Reduced font size
-            color: Colors.grey,
-          ),
-        ),
-        trailing: Switch(
-          value: enabled,
-          onChanged: (value) {
-            notifier.setEnabled(value);
-          },
-          materialTapTargetSize:
-              MaterialTapTargetSize.shrinkWrap, // Compress switch
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAlarmLevelsSection(
-      List<AlarmLevel> alarmLevels, bool isLoading) {
+  Widget _buildAlarmLevelsSection(BuildContext context, int count, bool busy) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(
-              horizontal: 2, vertical: 6), // Reduced vertical padding
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
           child: Row(
             children: [
               const Icon(Icons.notifications_active_outlined,
-                  size: 18, color: Colors.grey), // Reduced icon size
-              const SizedBox(width: 6), // Reduced spacing
+                  size: 18, color: Colors.grey),
+              const SizedBox(width: 6),
               Text('Alarm Levels',
-                  style: context.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14)), // Reduced font size
+                  style: context.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w600, fontSize: 14)),
             ],
           ),
         ),
-        const SizedBox(height: 6), // Reduced spacing
+        const SizedBox(height: 6),
         Text(
           "Set beeps/vibrations and CO₂ levels for alarms.", // More concise text
           style: context.textTheme.bodySmall?.copyWith(
             color: Colors.grey,
-            fontSize: 11, // Reduced font size
+            fontSize: 11,
           ),
         ),
-        const SizedBox(height: 10), // Reduced spacing
+        const SizedBox(height: 10),
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -266,58 +158,56 @@ class _AdvancedAlarmSettingsPageState
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: .05),
-                blurRadius: 6, // Reduced blur
-                offset: const Offset(0, 1), // Reduced offset
+                blurRadius: 6,
+                offset: const Offset(0, 1),
               ),
             ],
           ),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 12.0, vertical: 6.0), // Reduced padding
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
                         flex: 2,
-                        child: Text('CO₂ (ppm)', // Used subscript
+                        child: Text('CO₂ (ppm)',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 12, // Reduced font size
+                                fontSize: 12,
                                 color: Colors.grey.shade700))),
                     Expanded(
                         child: Text('Repeats',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 12, // Reduced font size
+                                fontSize: 12,
                                 color: Colors.grey.shade700))),
                     Expanded(
                         child: Text('Enabled',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 12, // Reduced font size
+                                fontSize: 12,
                                 color: Colors.grey.shade700))),
                   ],
                 ),
               ),
-              const Divider(
-                  height: 1, indent: 12, endIndent: 12), // Reduced indents
+              const Divider(height: 1, indent: 12, endIndent: 12),
               ListView.separated(
                 shrinkWrap: true,
-                itemCount: alarmLevels.length,
+                itemCount: count,
                 physics: const ClampingScrollPhysics(),
                 separatorBuilder: (context, index) {
                   return const Divider(height: 1, indent: 12, endIndent: 12);
                 },
                 itemBuilder: (context, index) {
-                  final alarm = alarmLevels[index];
                   return AlarmLevelRow(
-                    alarm: alarm,
+                    busy: busy,
                     index: index,
-                    deviceId: widget.deviceId,
+                    deviceId: deviceId,
                   );
                 },
               ),

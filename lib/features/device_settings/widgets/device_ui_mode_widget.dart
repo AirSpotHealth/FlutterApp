@@ -1,3 +1,6 @@
+import 'ppm_dropdown.dart';
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
+import 'package:airspothealth/core/models/device_ui_mode.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/assets.dart';
@@ -6,26 +9,7 @@ import 'package:airspothealth/core/widgets/button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum UIMode {
-  graph,
-  bar,
-  plain;
-
-  String get displayName {
-    switch (this) {
-      case UIMode.plain:
-        return 'Plain';
-      case UIMode.graph:
-        return 'Graph';
-      case UIMode.bar:
-        return 'Colour Bars';
-    }
-  }
-
-  static UIMode fromValue(int value) {
-    return UIMode.values[value];
-  }
-
+extension _UIModeImage on UIMode {
   String get imagePath {
     switch (this) {
       case UIMode.plain:
@@ -50,25 +34,25 @@ class DeviceUIModeWidget extends ConsumerStatefulWidget {
 }
 
 class _DeviceUIModeWidgetState extends ConsumerState<DeviceUIModeWidget> {
-  late int _graphMaxValue;
-  late int _graphMinValue;
+  int? _maxDraft;
+  int? _minDraft;
 
   @override
-  void initState() {
-    super.initState();
-    _graphMaxValue =
-        ref.read(deviceSettingsProvider(widget.deviceId)).graphMaxValue;
-    _graphMinValue =
-        ref.read(deviceSettingsProvider(widget.deviceId)).graphMinValue;
+  void didUpdateWidget(DeviceUIModeWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deviceId != widget.deviceId) {
+      _maxDraft = null;
+      _minDraft = null;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final deviceSettings = ref.watch(deviceSettingsProvider(widget.deviceId));
-
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-
+    final settings = deviceSettingsProvider(widget.deviceId);
+    final (selectedMode, savedMax, savedMin) = ref.watch(
+        settings.select((s) => (s.uiMode, s.graphMaxValue, s.graphMinValue)));
+    final actions = ref.read(settings.notifier);
+    final screen = MediaQuery.sizeOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -80,20 +64,15 @@ class _DeviceUIModeWidgetState extends ConsumerState<DeviceUIModeWidget> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: UIMode.values.map((mode) {
-            final isSelected = deviceSettings.uiMode == mode;
+            final isSelected = selectedMode == mode;
             return GestureDetector(
-              onTap: () {
-                ref
-                    .read(deviceSettingsProvider(widget.deviceId).notifier)
-                    .updateSettings(
-                      deviceSettings.copyWith(uiMode: mode),
-                    );
-              },
+              onTap: () =>
+                  context.saveDeviceSetting(actions.setGraph(mode: mode)),
               child: Column(
                 children: [
                   Container(
-                    height: screenHeight * 0.2,
-                    width: screenWidth / 3 - 16,
+                    height: screen.height * 0.2,
+                    width: screen.width / 3 - 16,
                     decoration: BoxDecoration(
                       border: Border.all(
                         color: isSelected
@@ -153,88 +132,48 @@ class _DeviceUIModeWidgetState extends ConsumerState<DeviceUIModeWidget> {
             );
           }).toList(),
         ),
-        if (deviceSettings.uiMode == UIMode.graph) ...[
+        if (selectedMode == UIMode.graph) ...[
           const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _GraphValueDropdown(
-                  deviceId: widget.deviceId,
-                  currentValue: _graphMaxValue,
-                  label: 'Graph Max Value',
-                  isMinValue: false,
-                  onValueChanged: (newValue) {
-                    setState(() {
-                      _graphMaxValue = newValue;
-                    });
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Button(
-                wrapWidth: true,
-                onPressed: () {
-                  ref
-                      .read(deviceSettingsProvider(widget.deviceId).notifier)
-                      .updateSettings(
-                        deviceSettings.copyWith(graphMaxValue: _graphMaxValue),
-                      );
-                  context.showSnackBar(
-                    'Graph Max Value set to $_graphMaxValue',
-                  );
-                },
-                child: const Text('Set'),
-              ),
-            ],
+          _GraphLimitEditor(
+            isMinValue: false,
+            currentValue: _maxDraft ?? savedMax,
+            onValueChanged: (value) => setState(() => _maxDraft = value),
+            onSave: () =>
+                _saveLimit(minimum: false, value: _maxDraft ?? savedMax),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _GraphValueDropdown(
-                  deviceId: widget.deviceId,
-                  currentValue: _graphMinValue,
-                  label: 'Graph Min Value',
-                  isMinValue: true,
-                  onValueChanged: (newValue) {
-                    setState(() {
-                      _graphMinValue = newValue;
-                    });
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Button(
-                wrapWidth: true,
-                onPressed: () {
-                  ref
-                      .read(deviceSettingsProvider(widget.deviceId).notifier)
-                      .updateSettings(
-                        deviceSettings.copyWith(graphMinValue: _graphMinValue),
-                      );
-                  context.showSnackBar(
-                    'Graph Min Value set to $_graphMinValue',
-                  );
-                },
-                child: const Text('Set'),
-              ),
-            ],
+          _GraphLimitEditor(
+            isMinValue: true,
+            currentValue: _minDraft ?? savedMin,
+            onValueChanged: (value) => setState(() => _minDraft = value),
+            onSave: () =>
+                _saveLimit(minimum: true, value: _minDraft ?? savedMin),
           ),
         ],
       ],
     );
   }
+
+  Future<void> _saveLimit({required bool minimum, required int value}) async {
+    final id = widget.deviceId;
+    final actions = ref.read(deviceSettingsProvider(id).notifier);
+    final saved = await context.saveDeviceSetting(
+      minimum ? actions.setGraph(min: value) : actions.setGraph(max: value),
+      success: 'Graph ${minimum ? 'Min' : 'Max'} Value set to $value',
+    );
+    if (!saved || !mounted || widget.deviceId != id) return;
+    setState(() {
+      if (minimum && _minDraft == value) _minDraft = null;
+      if (!minimum && _maxDraft == value) _maxDraft = null;
+    });
+  }
 }
 
-// Keep the existing _GraphMaxValueDropdown widget as is
-
-class _GraphValueDropdown extends ConsumerWidget {
-  final String deviceId;
+class _GraphLimitEditor extends StatelessWidget {
   final int currentValue;
-  final String label;
-  final Function(int) onValueChanged;
+  final ValueChanged<int> onValueChanged;
+  final VoidCallback onSave;
   final bool isMinValue;
-
   // Generate values from 400 to 5000 in steps of 100
   static final List<int> _maxValues = List.generate(
     47, // (5000 - 400) / 100 + 1
@@ -247,71 +186,39 @@ class _GraphValueDropdown extends ConsumerWidget {
     (index) => index * 100,
   );
 
-  const _GraphValueDropdown({
-    required this.deviceId,
+  const _GraphLimitEditor({
+    required this.onSave,
     required this.currentValue,
-    required this.label,
     required this.onValueChanged,
     required this.isMinValue,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: context.textTheme.bodyMedium?.weight600,
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
-            borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context) {
+    final values = isMinValue ? _minValues : _maxValues;
+    return Row(children: [
+      Expanded(
+          child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isMinValue ? 'Graph Min Value' : 'Graph Max Value',
+            style: context.textTheme.bodyMedium?.weight600,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<int>(
-              value: isMinValue
-                  ? _minValues.contains(currentValue)
-                      ? currentValue
-                      : 0
-                  : _maxValues.contains(currentValue)
-                      ? currentValue
-                      : 1600,
-              isExpanded: true,
-              icon: const Icon(Icons.arrow_drop_down),
-              style: context.textTheme.bodyMedium,
-              items: isMinValue
-                  ? _minValues.map<DropdownMenuItem<int>>((int value) {
-                      return DropdownMenuItem<int>(
-                        value: value,
-                        child: Text('$value ppm'),
-                      );
-                    }).toList()
-                  : _maxValues.map<DropdownMenuItem<int>>((int value) {
-                      return DropdownMenuItem<int>(
-                        value: value,
-                        child: Text('$value ppm'),
-                      );
-                    }).toList(),
-              onChanged: (int? newValue) {
-                if (newValue != null) {
-                  onValueChanged(newValue);
-                }
-              },
+          const SizedBox(height: 8),
+          PpmDropdown(
+              value: currentValue, values: values, onChanged: onValueChanged),
+          const SizedBox(height: 8),
+          Text(
+            'Select a value between ${values.first} and ${values.last} ppm',
+            style: context.textTheme.bodySmall?.copyWith(
+              color: Colors.grey.shade600,
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Select a value between 400 and 5000 ppm',
-          style: context.textTheme.bodySmall?.copyWith(
-            color: Colors.grey.shade600,
-          ),
-        ),
-      ],
-    );
+        ],
+      )),
+      const SizedBox(width: 12),
+      Button(wrapWidth: true, onPressed: onSave, child: const Text('Set')),
+    ]);
   }
 }

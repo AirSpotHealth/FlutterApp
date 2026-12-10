@@ -3,7 +3,7 @@ import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
-import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
+import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_settings_name_widget.dart';
 import 'package:airspothealth/features/find_my_device/widgets/device_mock_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,10 +16,9 @@ class FindMyDevicePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final BleDevice? devices =
-        ref.read(bleSavedDevicesProvider.notifier).getDeviceById(deviceId);
+    final BleDevice? device = ref.watch(savedDeviceProvider(deviceId));
 
-    if (devices == null) {
+    if (device == null) {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Locate My Airspot'),
@@ -35,7 +34,7 @@ class FindMyDevicePage extends ConsumerWidget {
         title:
             DeviceSettingsNameWidget(deviceId: deviceId, suffixText: 'Locate'),
       ),
-      body: devices.deviceModel == DeviceModel.airspotSlim
+      body: device.deviceModel == DeviceModel.airspotSlim
           ? SlimLocatePanel(
               onLocate: () => ref
                   .read(bleDeviceCommunicationProvider(deviceId).notifier)
@@ -43,7 +42,7 @@ class FindMyDevicePage extends ConsumerWidget {
             )
           : Column(
               children: [
-                Flexible(child: DeviceMockWidget(device: devices)),
+                Flexible(child: DeviceMockWidget(device: device)),
                 const SizedBox(height: 32),
                 const Text(
                   'Tap on the device to find it. It will deliver a 5-second alarm to your Bluetooth-linked device.',

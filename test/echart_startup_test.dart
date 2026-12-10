@@ -100,7 +100,8 @@ void main() {
     platform.controller.initialization.complete();
     await tester.pump();
     expect(platform.controller.scripts, hasLength(2));
-    expect(platform.controller.scripts.last, contains('[2,600]'));
+    expect(
+        '[2,600]'.allMatches(platform.controller.scripts.last), hasLength(1));
     expect(tester.takeException(), isNull);
   });
 

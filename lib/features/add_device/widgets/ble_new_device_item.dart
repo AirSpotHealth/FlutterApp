@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/widgets/device_model_badge.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/services/ble_service.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
@@ -31,7 +32,7 @@ class BleNewDeviceItem extends ConsumerWidget {
 
     final bool isSlim =
         BLEService.instance.deviceModelFromScan(device.remoteId.str) ==
-        DeviceModel.airspotSlim;
+            DeviceModel.airspotSlim;
 
     return ListTile(
       dense: true,
@@ -45,26 +46,10 @@ class BleNewDeviceItem extends ConsumerWidget {
       tileColor: Colors.white,
       title: Row(
         children: [
-          Text(device.platformName),
-          if (isSlim) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF3E0),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFFFE9A23), width: 0.8),
-              ),
-              child: const Text(
-                'Slim',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFFE9A23),
-                ),
-              ),
-            ),
-          ],
+          Flexible(
+              child:
+                  Text(device.platformName, overflow: TextOverflow.ellipsis)),
+          if (isSlim) ...const [SizedBox(width: 6), SlimDeviceBadge()],
         ],
       ),
       subtitle: Text(device.advName),

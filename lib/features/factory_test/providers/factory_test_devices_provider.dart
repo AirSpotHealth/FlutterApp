@@ -8,7 +8,9 @@ import 'package:airspothealth/features/factory_test/providers/submission_provide
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'factory_test_devices_provider.g.dart';
 
 class FactoryTestDevicesState {
   final List<FactoryTestDevice> devices;
@@ -83,41 +85,18 @@ class FactoryTestDevicesState {
   }
 }
 
-final factoryTestDevicesProvider = NotifierProvider.autoDispose<
-    FactoryTestDevicesNotifier,
-    FactoryTestDevicesState>(FactoryTestDevicesNotifier.new);
-
-class FactoryTestDevicesNotifier
-    extends AutoDisposeNotifier<FactoryTestDevicesState> {
+@Riverpod(name: 'factoryTestDevicesProvider')
+class FactoryTestDevicesNotifier extends _$FactoryTestDevicesNotifier {
   final BLEService _bleService = BLEService.instance;
 
   @override
   FactoryTestDevicesState build() {
-    _bleService.startScan();
-
-    FlutterBluePlus.isScanning.listen((isScanning) {
+    final scanning = FlutterBluePlus.isScanning.listen((isScanning) {
       state = state.copyWith(isScanning: isScanning);
     });
 
-    return FactoryTestDevicesState(devices: [], scannedDevices: []);
-  }
-
-  /// Start device scanning
-  void startScanning() {
-    if (state.isScanning) return;
-    final devices = state.devices;
-
-    state = state.copyWith(
-      isScanning: true,
-      error: null, // Clear any previous errors
-      devices: devices,
-      scannedDevices: [],
-    );
-
-    _bleService.startScan();
-
     // Use scan results with ScanResult to get RSSI
-    FlutterBluePlus.scanResults.listen(
+    final results = FlutterBluePlus.scanResults.listen(
       (scanResults) {
         final factoryTestDevices = scanResults
             .where((scanResult) =>
@@ -148,6 +127,25 @@ class FactoryTestDevicesNotifier
         );
       },
     );
+    ref.onDispose(scanning.cancel);
+    ref.onDispose(results.cancel);
+
+    return FactoryTestDevicesState(devices: [], scannedDevices: []);
+  }
+
+  /// Start device scanning
+  void startScanning() {
+    if (state.isScanning) return;
+    final devices = state.devices;
+
+    state = state.copyWith(
+      isScanning: true,
+      error: null, // Clear any previous errors
+      devices: devices,
+      scannedDevices: [],
+    );
+
+    _bleService.startScan();
   }
 
   /// Stop device scanning

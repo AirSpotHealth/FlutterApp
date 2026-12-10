@@ -1,9 +1,7 @@
+import 'device_setting_feedback.dart';
+import 'package:airspothealth/features/device_settings/widgets/setting_switch_row.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/assets.dart';
-import 'package:airspothealth/core/utils/extensions.dart';
-import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
-import 'package:airspothealth/features/device_settings/models/setting_item.dart';
-import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,34 +12,18 @@ class AutoConnectSettingWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final deviceSettings = ref.watch(deviceSettingsProvider(deviceId));
-    return SettingItemWidget(
-      onTap: () {},
-      item: SettingItem(
-        title: 'Auto Connect',
-        assetIcon: Assets.autoConnectSettings,
-        suffixWidget: SizedBox(
-          height: 24,
-          child: Switch(
-            value: deviceSettings.autoConnect,
-            onChanged: (value) {
-              if (!ref
-                  .read(bleDeviceConnectionProvider(deviceId).notifier)
-                  .isConnected) {
-                context.showSnackBar('Device is not connected');
-                Navigator.of(context).pop();
-                return;
-              }
-
-              ref
-                  .read(deviceSettingsProvider(deviceId).notifier)
-                  .updateSettings(
-                    deviceSettings.copyWith(autoConnect: value),
-                  );
-            },
-          ),
-        ),
-      ),
+    final settings = deviceSettingsProvider(deviceId);
+    final enabled = ref.watch(settings.select((s) => s.autoConnect));
+    return SettingSwitchRow(
+      title: 'Auto Connect',
+      asset: Assets.autoConnectSettings,
+      value: enabled,
+      onChanged: (value) {
+        if (!checkSettingConnection(ref, deviceId)) return;
+        ref
+            .read(settings.notifier)
+            .updateSetting((s) => s.copyWith(autoConnect: value));
+      },
     );
   }
 }

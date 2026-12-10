@@ -4,19 +4,16 @@ import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceDataEraseProvider = NotifierProvider.family<
-    _DeviceDataEraseNotifier,
-    AsyncProgressValue,
-    String>(_DeviceDataEraseNotifier.new);
+part 'device_data_erase_provider.g.dart';
 
-class _DeviceDataEraseNotifier
-    extends FamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'deviceDataEraseProvider', keepAlive: true)
+class DeviceDataEraseNotifier extends _$DeviceDataEraseNotifier {
   String get deviceId => arg;
 
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<bool> build(String arg) {
     return AsyncNone();
   }
 

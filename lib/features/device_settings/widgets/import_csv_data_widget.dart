@@ -1,6 +1,5 @@
 import 'package:airspothealth/core/utils/assets.dart';
 import 'package:airspothealth/core/widgets/icon_bg_widget.dart';
-import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
 import 'package:airspothealth/features/device_settings/providers/csv_data_import_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';

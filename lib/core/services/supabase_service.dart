@@ -191,10 +191,12 @@ class SupabaseService {
 
   // Data Sync
   Future<void> uploadReadings(List<DeviceData> readings,
-      {String? targetDeviceId}) async {
+      {String? targetDeviceId, String? expectedUserId}) async {
     CloudSyncAccess.requireEnabled();
     final user = currentUser;
-    if (user == null) return;
+    if (user == null || (expectedUserId != null && user.id != expectedUserId)) {
+      throw StateError('The signed-in account changed during sync.');
+    }
 
     if (readings.isEmpty) return;
 

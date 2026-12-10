@@ -13,8 +13,7 @@ class DeviceDataTransmissionIndicator extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue progress =
-        ref.watch(deviceHistoryDataRequestProvider(deviceId));
+    final progress = ref.watch(deviceHistoryDataRequestProvider(deviceId));
 
     if (progress is AsyncInProgress) {
       return Container(
@@ -63,7 +62,7 @@ class DeviceDataTransmissionIndicator extends ConsumerWidget {
               onPressed: () {
                 ref
                     .read(deviceHistoryDataRequestProvider(deviceId).notifier)
-                    .request(ref.read(graphDurationProvider));
+                    .requestForRange(ref.read(graphDurationProvider));
               },
               child: const Text('Retry now'),
             ),

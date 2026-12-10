@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'package:airspothealth/features/device_settings/models/slim_settling_state.dart';
 import 'package:airspothealth/features/device_settings/widgets/slim_settling_card.dart';
 import 'package:airspothealth/core/models/device_model.dart';
@@ -11,7 +12,7 @@ import 'package:airspothealth/features/device_settings/models/progress_model.dar
 import 'package:airspothealth/features/device_settings/providers/device_reset_sensor_provider.dart';
 import 'package:airspothealth/features/device_settings/providers/recalibration_time_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/altitude_pressure_scaling_widget.dart';
-import 'package:airspothealth/features/device_settings/widgets/device_settings_name_widget.dart';
+import 'package:airspothealth/features/device_settings/widgets/device_settings_scaffold.dart';
 import 'package:airspothealth/features/device_settings/widgets/manual_calibration_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/next_calibration_date_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/native_asc_setting_widget.dart';
@@ -49,24 +50,16 @@ class RecalibrateDevicePage extends ConsumerWidget {
 
     final DeviceSettings deviceSettings =
         ref.watch(deviceSettingsProvider(deviceId));
-    final AsyncProgressValue calibrationStatus =
-        ref.watch(recalibrationTimeProvider(deviceId));
+    final calibrationStatus = ref.watch(recalibrationTimeProvider(deviceId));
     final bool isSlim = ref
             .read(bleSavedDevicesProvider.notifier)
             .getDeviceById(deviceId)
             ?.deviceModel ==
         DeviceModel.airspotSlim;
 
-    debugPrint("CALIB TARGET: ${deviceSettings.recalibrationTarget}");
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: DeviceSettingsNameWidget(
-          deviceId: deviceId,
-          suffixText: 'Calibrate',
-        ),
-      ),
+    return DeviceSettingsScaffold(
+      deviceId: deviceId,
+      title: 'Calibrate',
       body: calibrationStatus.isNone
           ? _buildCalibrationSettings(calibrationStatus, deviceSettings, ref,
               isSlim: isSlim)
@@ -76,7 +69,7 @@ class RecalibrateDevicePage extends ConsumerWidget {
   }
 
   Widget _buildCalibrationSettings(
-    AsyncProgressValue calibrationStatus,
+    AsyncProgressValue<int> calibrationStatus,
     DeviceSettings deviceSettings,
     WidgetRef ref, {
     required bool isSlim,
@@ -99,10 +92,9 @@ class RecalibrateDevicePage extends ConsumerWidget {
             onChanged: calibrationStatus.isInProgress
                 ? null
                 : (value) {
-                    ref
+                    ref.context.saveDeviceSetting(ref
                         .read(deviceSettingsProvider(deviceId).notifier)
-                        .updateSettings(
-                            deviceSettings.copyWith(autoCalibration: value));
+                        .setAutoCalibration(value));
                   },
           ),
           const SizedBox(height: 4),
@@ -151,10 +143,12 @@ class RecalibrateDevicePage extends ConsumerWidget {
     );
   }
 
-  Widget _buildCalibrationStatusWidget(AsyncProgressValue calibrationStatus,
-      DeviceSettings deviceSettings, WidgetRef ref) {
-    if (calibrationStatus.isInProgress) {
-      final progress = calibrationStatus as AsyncInProgress;
+  Widget _buildCalibrationStatusWidget(
+      AsyncProgressValue<int> calibrationStatus,
+      DeviceSettings deviceSettings,
+      WidgetRef ref) {
+    if (calibrationStatus is AsyncInProgress<int>) {
+      final progress = calibrationStatus;
       String displayText;
 
       if (progress.message?.isNotEmpty == true) {
@@ -183,7 +177,7 @@ class RecalibrateDevicePage extends ConsumerWidget {
       );
     }
 
-    if (calibrationStatus.isSuccess) {
+    if (calibrationStatus is AsyncSuccess<int>) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -194,7 +188,7 @@ class RecalibrateDevicePage extends ConsumerWidget {
               style: TextStyle(fontSize: 14),
             ),
             Text(
-              'Correction Value: ${(calibrationStatus as AsyncSuccess).data}',
+              'Correction Value: ${calibrationStatus.data}',
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
           ],
@@ -250,8 +244,7 @@ class ResetSensorWidget extends ConsumerWidget {
       }
     });
 
-    final AsyncProgressValue resetSensorStatus =
-        ref.watch(deviceSensorResetProvider(deviceId));
+    final resetSensorStatus = ref.watch(deviceSensorResetProvider(deviceId));
 
     final device = ref.watch(bleDeviceProvider(deviceId));
     final isSlim = device.deviceModel == DeviceModel.airspotSlim;

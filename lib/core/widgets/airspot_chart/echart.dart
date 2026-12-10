@@ -108,7 +108,20 @@ class _EChartState extends State<EChart> {
       await _controller!.runJavaScript('''
       $script;
       var chart = echarts.init(document.getElementById('chart'));
-      chart.setOption($initialOption, true);
+      var chartReadings = [];
+      function applyChartOption(input, preserveZoom) {
+        const option = typeof input === 'string' ? JSON.parse(input) : input;
+        if (preserveZoom && option.dataZoom && option.dataZoom.length) {
+          const zoom = chart.getOption().dataZoom;
+          if (zoom && zoom.length) {
+            option.dataZoom[0].start = zoom[0].start;
+            option.dataZoom[0].end = zoom[0].end;
+          }
+        }
+        chart.setOption(option, true);
+        chartReadings = option.series && option.series[0] ? option.series[0].data || [] : [];
+      }
+      applyChartOption($initialOption, false);
       // Global tooltip auto-hide logic
 
       // Global tooltip debounce logic
@@ -157,9 +170,8 @@ class _EChartState extends State<EChart> {
             if (idx == null && params && params.batch && params.batch.length) {
               idx = params.batch[0].dataIndex;
             }
-            var series = chart.getOption().series;
-            if (idx != null && series && series.length) {
-              var pt = series[0].data[idx];
+            if (idx != null && chartReadings.length) {
+              var pt = chartReadings[idx];
               var tsIso = pt && pt.length ? pt[0] : null;
               var co2Val = pt && pt.length ? pt[1] : null;
               var tsMs = tsIso ? (new Date(tsIso)).getTime() : null;
@@ -248,30 +260,7 @@ class _EChartState extends State<EChart> {
 
   void update(String preOption) {
     if (_currentOption != preOption) {
-      _runChartScript('''
-        ( function() {
-        try {
-          const parsedOption = typeof $_currentOption === 'string' ? JSON.parse($_currentOption) : $_currentOption;
-
-          const zoom = chart.getOption().dataZoom[0];
-
-          if (!zoom) {
-            chart.setOption(parsedOption, true);
-          } else {
-            parsedOption.dataZoom[0].start = zoom.start;
-            parsedOption.dataZoom[0].end = zoom.end;
-
-            console.log('Old zoom: ', zoom.start, zoom.end);
-
-            chart.setOption(parsedOption, true);
-          }
-        } catch (e) {
-          const parsedOption = typeof $_currentOption === 'string' ? JSON.parse($_currentOption) : $_currentOption;
-          console.error(e);
-          chart.setOption(parsedOption, true);
-        }
-      })();
-''');
+      _runChartScript('applyChartOption($_currentOption, true);');
     }
   }
 
@@ -312,7 +301,7 @@ class _EChartState extends State<EChart> {
     _runChartScript('''
       (function() {
         try {
-          const data = chart.getOption().series[0].data;
+          const data = chartReadings;
           
           if (!data || data.length === 0) {
             console.error("No data available");
@@ -404,7 +393,7 @@ class _EChartState extends State<EChart> {
         : '''
         (function() {
           try {
-            const data = chart.getOption().series[0].data;
+            const data = chartReadings;
 
             if (!data || data.length === 0) {
               console.error("No data available");

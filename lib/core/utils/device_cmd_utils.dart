@@ -1,11 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:airspothealth/core/models/device_settings.dart';
-import 'package:airspothealth/core/utils/constants.dart';
-import 'package:material_ui/material_ui.dart';
-
 class DeviceCmdUtils {
+  static const int maxFlashPageCount = 16383;
+  static const int maxFlashPageIndex = maxFlashPageCount - 1;
   static const int prefixHigh = 0xFF;
   static const int prefixLow = 0xAA;
 
@@ -45,10 +43,6 @@ class DeviceCmdUtils {
     // Add the timezone offset to compensate (device will show local time)
     final int adjustedSeconds =
         (localTime.millisecondsSinceEpoch ~/ 1000) + timezoneOffsetSeconds;
-
-    debugPrint('Local time: ${localTime.toIso8601String()}');
-    debugPrint('Timezone offset (seconds): $timezoneOffsetSeconds');
-    debugPrint('Adjusted timestamp: $adjustedSeconds');
 
     // Convert to bytes
     final bytes = Uint8List(4);
@@ -199,9 +193,8 @@ class DeviceCmdUtils {
   }
 
   static Uint8List getCo2History(int pageNumber) {
-    if (pageNumber < 0 || pageNumber > Constants.maxFlashPageIndex) {
-      throw Exception(
-          'Page offset must be between 0 and ${Constants.maxFlashPageIndex}');
+    if (pageNumber < 0 || pageNumber > maxFlashPageIndex) {
+      throw Exception('Page offset must be between 0 and $maxFlashPageIndex');
     }
 
     var byteArray = ByteData(2)..setInt16(0, pageNumber, Endian.big);
@@ -246,8 +239,6 @@ class DeviceCmdUtils {
     if (startTime == null || endTime == null) {
       throw Exception('Start and end time must be provided');
     }
-
-    debugPrint('Start Time: $startTime, End Time: $endTime');
 
     // format should be h,m, h,m
     return _buildCommand([
@@ -329,18 +320,21 @@ class DeviceCmdUtils {
   }
 
   // ======= Advanced Alarm Settings Commands =======
-  static Uint8List setAdvancedAlarmLevels(int index, AlarmLevel alarmLevel) {
+  static Uint8List setAdvancedAlarmLevels(int index,
+      {required int co2Threshold,
+      required int repeatCount,
+      required bool enabled}) {
     if (index < 0 || index > 9) {
       throw Exception('Index must be between 0 and 9');
     }
 
-    var thresholdBytes = _getHex2Bytes(alarmLevel.co2Threshold);
+    var thresholdBytes = _getHex2Bytes(co2Threshold);
 
     // repeatCount should be a single byte
-    int repeatCountByte = alarmLevel.repeatCount & 0xFF;
+    int repeatCountByte = repeatCount & 0xFF;
 
     // enabled should be a single byte (0 or 1)
-    int enabledByte = alarmLevel.enabled ? 1 : 0;
+    int enabledByte = enabled ? 1 : 0;
 
     return _buildCommand([
       prefixHigh,

@@ -24,8 +24,10 @@ class NotificationSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(notificationPreferencesProvider(deviceId));
-    final notifier = ref.read(notificationPreferencesProvider(deviceId).notifier);
-    final powerMode = ref.watch(deviceSettingsProvider(deviceId)).powerMode;
+    final notifier =
+        ref.read(notificationPreferencesProvider(deviceId).notifier);
+    final powerMode =
+        ref.watch(deviceSettingsProvider(deviceId).select((s) => s.powerMode));
     final devMode = ref.watch(devModeProvider);
 
     return Scaffold(
@@ -43,8 +45,7 @@ class NotificationSettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          const SettingsSectionHeader('Air notifications'),
-          SettingsCard(children: [
+          SettingsSection(title: 'Air notifications', children: [
             SettingsSwitchRow(
               title: VentilationCopy.smartNotificationsTitle,
               subtitle: VentilationCopy.smartNotificationsSubtitle,
@@ -60,11 +61,11 @@ class NotificationSettingsPage extends ConsumerWidget {
               },
             ),
           ]),
-          if (powerMode == PowerMode.onDemand && prefs.smartNotificationsEnabled)
+          if (powerMode == PowerMode.onDemand &&
+              prefs.smartNotificationsEnabled)
             _ReadingRateHint(deviceId: deviceId),
           if (prefs.smartNotificationsEnabled) ...[
-            const SettingsSectionHeader('Notify me when'),
-            SettingsCard(children: [
+            SettingsSection(title: 'Notify me when', children: [
               SettingsSwitchRow(
                 title: 'Air is getting stuffy',
                 subtitle:
@@ -89,8 +90,7 @@ class NotificationSettingsPage extends ConsumerWidget {
                 onChanged: notifier.setNotifyImproved,
               ),
             ]),
-            const SettingsSectionHeader('Notification behaviour'),
-            SettingsCard(children: [
+            SettingsSection(title: 'Notification behaviour', children: [
               SettingsSwitchRow(
                 title: 'Vibration',
                 subtitle: 'Vibrate with notifications',
@@ -114,8 +114,9 @@ class NotificationSettingsPage extends ConsumerWidget {
                 onChanged: notifier.setReminders,
               ),
             ]),
-            const SettingsSectionHeader('More control'),
-            SettingsCard(children: [
+          ],
+          SettingsSection(title: 'More control', children: [
+            if (prefs.smartNotificationsEnabled)
               SettingsLinkRow(
                 title: 'Advanced settings',
                 subtitle: 'Thresholds, timing, quiet hours',
@@ -124,31 +125,17 @@ class NotificationSettingsPage extends ConsumerWidget {
                   pathParameters: {'deviceId': deviceId},
                 ),
               ),
-              SettingsLinkRow(
-                title: 'Notification history',
-                subtitle: 'Review alerts, actions and improvements',
-                onTap: () => context.pushNamed(
-                  RouteNames.notificationHistory,
-                  pathParameters: {'deviceId': deviceId},
-                ),
+            SettingsLinkRow(
+              title: 'Notification history',
+              subtitle: 'Review alerts, actions and improvements',
+              onTap: () => context.pushNamed(
+                RouteNames.notificationHistory,
+                pathParameters: {'deviceId': deviceId},
               ),
-            ]),
-          ] else ...[
-            const SettingsSectionHeader('More control'),
-            SettingsCard(children: [
-              SettingsLinkRow(
-                title: 'Notification history',
-                subtitle: 'Review alerts, actions and improvements',
-                onTap: () => context.pushNamed(
-                  RouteNames.notificationHistory,
-                  pathParameters: {'deviceId': deviceId},
-                ),
-              ),
-            ]),
-          ],
+            ),
+          ]),
           if (devMode) ...[
-            const SettingsSectionHeader('Dev'),
-            SettingsCard(children: [
+            SettingsSection(title: 'Dev', children: [
               for (final level in VentilationLevel.values)
                 SettingsLinkRow(
                   title: level == VentilationLevel.none
@@ -222,12 +209,11 @@ class NotificationSettingsPage extends ConsumerWidget {
       ),
     );
     if (confirmed == true && context.mounted) {
+      final coordinator = ref.read(ventilationCoordinatorProvider);
       await ref
           .read(notificationPreferencesProvider(deviceId).notifier)
           .resetToDefaults();
-      await ref
-          .read(ventilationCoordinatorProvider)
-          .onNotificationsDisabled(deviceId);
+      await coordinator.onNotificationsDisabled(deviceId);
       if (context.mounted) context.showSnackBar('Settings reset to defaults');
     }
   }

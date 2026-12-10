@@ -1,7 +1,9 @@
 import 'package:airspothealth/core/services/issue_reporting_service.dart';
 import 'package:airspothealth/features/report_issue/models/issue_report.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'issue_reporting_provider.g.dart';
 
 /// Submission status for the issue reporting form
 enum IssueSubmissionStatus {
@@ -43,8 +45,8 @@ class IssueReportingState {
     String? description,
     String? attachmentPath,
     String? selectedDeviceId,
-    String? selectedDeviceFirmware,
-    String? contactEmail,
+    String? Function()? selectedDeviceFirmware,
+    String? Function()? contactEmail,
     IssueSubmissionStatus? status,
     String? errorMessage,
     bool clearAttachment = false,
@@ -59,8 +61,10 @@ class IssueReportingState {
           clearDevice ? null : (selectedDeviceId ?? this.selectedDeviceId),
       selectedDeviceFirmware: clearDevice
           ? null
-          : (selectedDeviceFirmware ?? this.selectedDeviceFirmware),
-      contactEmail: contactEmail ?? this.contactEmail,
+          : (selectedDeviceFirmware == null
+              ? this.selectedDeviceFirmware
+              : selectedDeviceFirmware()),
+      contactEmail: contactEmail == null ? this.contactEmail : contactEmail(),
       status: status ?? this.status,
       errorMessage: errorMessage,
     );
@@ -68,12 +72,9 @@ class IssueReportingState {
 }
 
 /// Provider for issue reporting state
-final issueReportingProvider =
-    NotifierProvider<IssueReportingNotifier, IssueReportingState>(
-  IssueReportingNotifier.new,
-);
 
-class IssueReportingNotifier extends Notifier<IssueReportingState> {
+@Riverpod(name: 'issueReportingProvider', keepAlive: true)
+class IssueReportingNotifier extends _$IssueReportingNotifier {
   @override
   IssueReportingState build() => const IssueReportingState();
 
@@ -100,12 +101,13 @@ class IssueReportingNotifier extends Notifier<IssueReportingState> {
   void setSelectedDevice(String? deviceId, String? firmware) {
     state = state.copyWith(
       selectedDeviceId: deviceId,
-      selectedDeviceFirmware: firmware,
+      selectedDeviceFirmware: () => firmware,
+      clearDevice: deviceId == null,
     );
   }
 
   void setContactEmail(String? email) {
-    state = state.copyWith(contactEmail: email);
+    state = state.copyWith(contactEmail: () => email);
   }
 
   /// Pre-fill the form with sensor error details for quick reporting
@@ -137,6 +139,7 @@ class IssueReportingNotifier extends Notifier<IssueReportingState> {
   }
 
   Future<void> submitIssue() async {
+    if (state.status == IssueSubmissionStatus.submitting) return;
     if (!state.isValid) {
       state = state.copyWith(
         status: IssueSubmissionStatus.error,

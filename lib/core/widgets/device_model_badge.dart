@@ -1,29 +1,23 @@
-import 'package:airspothealth/core/models/device_capabilities.dart';
-import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
-class DeviceModelBadge extends StatelessWidget {
-  const DeviceModelBadge({required this.capabilities, super.key});
-
-  final DeviceCapabilities capabilities;
-
+/// Identifies a Slim in both the scan results and the saved device list.
+class SlimDeviceBadge extends StatelessWidget {
+  const SlimDeviceBadge({super.key});
   @override
-  Widget build(BuildContext context) {
-    final label = capabilities.hasScreen() ? 'AirSpot Screen' : 'AirSpot Slim';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.neutralGreyLight,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-          color: AppColors.neutralGreyDark,
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF3E0),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: const Color(0xFFFE9A23), width: 0.8),
         ),
-      ),
-    );
-  }
+        child: const Text(
+          'Slim',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFFFE9A23),
+          ),
+        ),
+      );
 }

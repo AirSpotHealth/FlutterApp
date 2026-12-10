@@ -12,7 +12,7 @@ class RecoveryNotifier extends DfuUpdateNotifier {
   int checks = 0;
   int uploads = 0;
   @override
-  AsyncProgressValue build() =>
+  AsyncProgressValue<String?> build() =>
       const AsyncFailure(SlimDfuException(SlimDfuFailure.unavailable));
   @override
   bool canRecheck(String deviceId) => state is AsyncFailure;

@@ -1,4 +1,3 @@
-import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
@@ -51,7 +50,7 @@ void main() {
             platform: 'test',
             firmwareVersion: '0.19.0',
             deviceModelValue: DeviceModel.airspotSlim.index)),
-        nativeAscProvider.overrideWith(() => ControlledNativeAsc(
+        nativeAscProvider.overrideWith2((_) => ControlledNativeAsc(
             AsyncData(NativeAscState.fromFrame(response(mode))))),
         sensorResetCommandSenderProvider('slim')
             .overrideWithValue((command) async {
@@ -79,7 +78,7 @@ void main() {
             platform: 'test',
             firmwareVersion: '0.19.0',
             deviceModelValue: DeviceModel.airspotSlim.index)),
-        nativeAscProvider.overrideWith(() => ControlledNativeAsc(
+        nativeAscProvider.overrideWith2((_) => ControlledNativeAsc(
             AsyncData(NativeAscState.fromFrame(response(2))))),
         sensorResetCommandSenderProvider('slim')
             .overrideWithValue((command) async {

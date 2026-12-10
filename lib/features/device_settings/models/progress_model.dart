@@ -1,70 +1,47 @@
-abstract class AsyncProgressValue<T> {
+sealed class AsyncProgressValue<T> {
   const AsyncProgressValue();
+
+  bool get isNone => this is AsyncNone<T>;
+  bool get isInProgress => this is AsyncInProgress<T>;
+  bool get isSuccess => this is AsyncSuccess<T>;
+  bool get isFailure => this is AsyncFailure<T>;
+
+  T? get valueOrNull => switch (this) {
+        AsyncSuccess<T>(:final data) => data,
+        _ => null,
+      };
+
+  R when<R>({
+    required R Function() none,
+    required R Function(double progress, String? message) inProgress,
+    required R Function(T data) success,
+    required R Function(Object error) failure,
+  }) =>
+      switch (this) {
+        AsyncNone<T>() => none(),
+        AsyncInProgress<T>(:final progress, :final message) =>
+          inProgress(progress, message),
+        AsyncSuccess<T>(:final data) => success(data),
+        AsyncFailure<T>(:final error) => failure(error),
+      };
 }
 
-class AsyncNone<T> implements AsyncProgressValue<T> {
+final class AsyncNone<T> extends AsyncProgressValue<T> {
   const AsyncNone();
 }
 
-class AsyncInProgress<T> implements AsyncProgressValue<T> {
+final class AsyncInProgress<T> extends AsyncProgressValue<T> {
   const AsyncInProgress(this.progress, {this.message});
-
   final double progress;
-
   final String? message;
-
-  AsyncInProgress copyWithMessage(String message) {
-    return AsyncInProgress(progress, message: message);
-  }
 }
 
-class AsyncSuccess<T> implements AsyncProgressValue<T> {
+final class AsyncSuccess<T> extends AsyncProgressValue<T> {
   const AsyncSuccess(this.data);
-
-  final Object? data;
+  final T data;
 }
 
-class AsyncFailure<T> implements AsyncProgressValue<T> {
+final class AsyncFailure<T> extends AsyncProgressValue<T> {
   const AsyncFailure(this.error);
-
   final Object error;
-}
-
-extension AsyncProgressValueX on AsyncProgressValue {
-  bool get isNone => this is AsyncNone;
-
-  bool get isInProgress => this is AsyncInProgress;
-
-  bool get isSuccess => this is AsyncSuccess;
-
-  bool get isFailure => this is AsyncFailure;
-
-  AsyncNone get asNone => this as AsyncNone;
-
-  AsyncInProgress get asInProgress => this as AsyncInProgress;
-
-  AsyncSuccess get asSuccess => this as AsyncSuccess;
-
-  AsyncFailure get asFailure => this as AsyncFailure;
-
-  // when pattern matching is available in Dart, this can be replaced with a switch
-  T when<T>({
-    required T Function() none,
-    required T Function(double progress, String? message) inProgress,
-    required T Function(dynamic data) success,
-    required T Function(Object error) failure,
-  }) {
-    if (this is AsyncNone) {
-      return none();
-    } else if (this is AsyncInProgress) {
-      return inProgress((this as AsyncInProgress).progress,
-          (this as AsyncInProgress).message);
-    } else if (this is AsyncSuccess) {
-      return success((this as AsyncSuccess).data);
-    } else if (this is AsyncFailure) {
-      return failure((this as AsyncFailure).error);
-    } else {
-      throw AssertionError('Unknown state: $this');
-    }
-  }
 }
