@@ -492,7 +492,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
   dataZoom: [
     {
       type: 'inside',
-      filterMode: 'empty',
+      filterMode: 'filter',
       xAxisIndex: [0],
       orient: 'horizontal',
       throttle: 50,
@@ -585,6 +585,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
       {gt: $amberThreshold, color: '#D9001B'}
     ]
   },
+  animation: ${seriesData.length <= 2000},
   animationEasing: 'linear',
   animationEasingUpdate: 'linear',
   animationDuration: 500,
