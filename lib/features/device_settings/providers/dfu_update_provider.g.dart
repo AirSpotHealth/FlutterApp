@@ -41,7 +41,7 @@ final class DfuUpdateNotifierProvider
   }
 }
 
-String _$dfuUpdateNotifierHash() => r'8489d8307263420ef3e88a369f9c28076f383174';
+String _$dfuUpdateNotifierHash() => r'5606f2be379c06ab3feda3438c441bf90d262861';
 
 abstract class _$DfuUpdateNotifier
     extends $Notifier<AsyncProgressValue<dynamic>> {

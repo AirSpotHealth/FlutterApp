@@ -24,7 +24,7 @@ import 'package:airspothealth/features/add_device/providers/ble_device_connectio
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
-import 'package:nordic_dfu/nordic_dfu.dart';
+import 'package:airspothealth/features/device_settings/service/screen_firmware_transfer.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -204,7 +204,10 @@ class DfuUpdateNotifier extends _$DfuUpdateNotifier {
       await _uploadSlimDfu(deviceId, filePath, validatedImage: slimImage);
       return;
     }
-    _uploadNordicDfu(deviceId, filePath);
+    await transferScreenFirmware(deviceId, filePath, (progress, message) {
+      state = AsyncInProgress(progress, message: message);
+    });
+    _disconnectDevice(deviceId);
   }
 
   Future<void> _uploadSlimDfu(String deviceId, String filePath,
@@ -293,74 +296,6 @@ class DfuUpdateNotifier extends _$DfuUpdateNotifier {
         : alreadyCurrent
             ? 'Firmware already current; device verified'
             : 'Firmware updated and device verified');
-  }
-
-  void _uploadNordicDfu(String deviceId, String filePath) {
-    NordicDfu().startDfu(
-      deviceId,
-      filePath,
-      darwinParameters: const DarwinParameters(
-        connectionTimeout: 30,
-        alternativeAdvertisingNameEnabled: false,
-      ),
-      dfuEventHandler: DfuEventHandler(
-        onProgressChanged:
-            (address, percent, speed, avgSpeed, currentPart, totalParts) {
-          state = AsyncInProgress(
-            percent / 100,
-            message: 'Updating firmware.... $percent%',
-          );
-        },
-        onDeviceDisconnected: (address) {
-          state = state is AsyncInProgress
-              ? (state as AsyncInProgress)
-                  .copyWithMessage('Device disconnected')
-              : const AsyncInProgress(0.0, message: 'Device disconnected');
-        },
-        onDeviceConnected: (address) {
-          state = state is AsyncInProgress
-              ? (state as AsyncInProgress).copyWithMessage('Device connected')
-              : const AsyncInProgress(0.0, message: 'Device connected');
-        },
-        onDeviceConnecting: (address) {
-          state =
-              const AsyncInProgress(0.0, message: 'Connecting to device...');
-        },
-        onDeviceDisconnecting: (address) {
-          state = state is AsyncInProgress
-              ? (state as AsyncInProgress)
-                  .copyWithMessage('Disconnecting device')
-              : const AsyncInProgress(0.0, message: 'Disconnecting device...');
-        },
-        onEnablingDfuMode: (address) {
-          state = const AsyncInProgress(0.0, message: 'Enabling DFU mode...');
-        },
-        onDfuAborted: (address) {
-          state =
-              AsyncFailure(firmwareUpdateError(StateError('Update cancelled')));
-        },
-        onDfuCompleted: (address) {
-          state = const AsyncInProgress(
-            1,
-            message: 'DFU completed!!, rebooting...',
-          );
-          _disconnectDevice(deviceId);
-        },
-        onFirmwareValidating: (address) {
-          state = const AsyncInProgress(1.0, message: 'Validating firmware...');
-        },
-        onDfuProcessStarting: (address) {
-          state =
-              const AsyncInProgress(0.0, message: 'Starting DFU process...');
-        },
-        onDfuProcessStarted: (address) {
-          state = const AsyncInProgress(0.0, message: 'DFU process started...');
-        },
-        onError: (address, error, errorType, message) {
-          state = AsyncFailure(firmwareUpdateError(message));
-        },
-      ),
-    );
   }
 
   void _disconnectDevice(String deviceId) {
