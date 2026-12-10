@@ -1,49 +1,51 @@
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Section header used across the notification settings pages.
-class SettingsSectionHeader extends StatelessWidget {
-  const SettingsSectionHeader(this.title, {super.key});
+/// A titled group of notification settings or event details.
+class SettingsSection extends StatelessWidget {
+  const SettingsSection(
+      {required this.title,
+      required this.children,
+      this.description,
+      super.key});
 
   final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-      child: Text(
-        title,
-        style: Theme.of(context)
-            .textTheme
-            .titleMedium
-            ?.copyWith(fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-}
-
-/// White rounded card grouping rows, matching the wireframes.
-class SettingsCard extends StatelessWidget {
-  const SettingsCard({required this.children, super.key});
-
+  final String? description;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      if (i > 0) rows.add(const Divider(height: 1, indent: 16, endIndent: 16));
-      rows.add(children[i]);
-    }
-    return Material(
-      color: Colors.white,
-      elevation: 1,
-      shadowColor: AppColors.shadowPrimary,
-      borderRadius: BorderRadius.circular(12),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: rows),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+            child: Text(title,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold)),
+          ),
+          if (description != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 8),
+              child: Text(description!,
+                  style: Theme.of(context).textTheme.bodySmall),
+            ),
+          Material(
+            color: Colors.white,
+            elevation: 1,
+            shadowColor: AppColors.shadowPrimary,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                children[i],
+              ]
+            ]),
+          ),
+        ],
+      );
 }
 
 /// Toggle row with optional state colour on the switch track.

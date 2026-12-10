@@ -10,6 +10,7 @@ import 'package:airspothealth/features/device_settings/providers/ble_device_vers
 import 'package:airspothealth/features/device_settings/providers/firmware_remote_version_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_firmware_update_dialog.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_settings_name_widget.dart';
+import 'package:airspothealth/features/device_settings/widgets/device_settings_scaffold.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_version_update_widget.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:file_picker/file_picker.dart';
@@ -70,14 +71,9 @@ class _DeviceUpdatePageState extends ConsumerState<DeviceUpdatePage> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: DeviceSettingsNameWidget(
-          deviceId: deviceId,
-          suffixText: 'Device Update',
-        ),
-      ),
+    return DeviceSettingsScaffold(
+      deviceId: deviceId,
+      title: 'Device Update',
       body: RefreshIndicator.adaptive(
         onRefresh:
             _fetchRemoteVersion, // refresh the remote version on pull down

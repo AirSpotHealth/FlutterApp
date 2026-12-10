@@ -5,7 +5,7 @@ import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
-import 'package:airspothealth/features/device_settings/widgets/device_settings_name_widget.dart';
+import 'package:airspothealth/features/device_settings/widgets/device_settings_scaffold.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,14 +26,9 @@ class SlimStatusPage extends ConsumerWidget {
     final battery = ref.watch(deviceBatteryLevelProvider(deviceId));
     final settings = ref.watch(deviceSettingsProvider(deviceId));
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: DeviceSettingsNameWidget(
-          deviceId: deviceId,
-          suffixText: 'Button, LED and Charging Guide',
-        ),
-      ),
+    return DeviceSettingsScaffold(
+      deviceId: deviceId,
+      title: 'Button, LED and Charging Guide',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -164,13 +159,14 @@ class SlimStatusPage extends ConsumerWidget {
                       ? 'App shows: low battery — charging required${battery.level != null ? " (${battery.level}%)" : ""}'
                       : battery.chargeStatus == SlimChargeStatus.charging
                           ? 'App shows: charging${battery.level != null ? " (${battery.level}%)" : ""}'
-                      : battery.chargeStatus == SlimChargeStatus.fault
-                          ? 'App shows: charger fault${battery.level != null ? " (${battery.level}%)" : ""}'
-                      : battery.chargeStatus == SlimChargeStatus.onChargerNotCharging
-                          ? 'App shows: on charger — not charging${battery.level != null ? " (${battery.level}%)" : ""}'
-                      : battery.isCharging
-                          ? 'App shows: charging pad detected${battery.level != null ? " (${battery.level}%)" : ""}'
-                          : 'App shows: ${battery.level != null ? "${battery.level}% battery" : "battery percentage unknown"}',
+                          : battery.chargeStatus == SlimChargeStatus.fault
+                              ? 'App shows: charger fault${battery.level != null ? " (${battery.level}%)" : ""}'
+                              : battery.chargeStatus ==
+                                      SlimChargeStatus.onChargerNotCharging
+                                  ? 'App shows: on charger — not charging${battery.level != null ? " (${battery.level}%)" : ""}'
+                                  : battery.isCharging
+                                      ? 'App shows: charging pad detected${battery.level != null ? " (${battery.level}%)" : ""}'
+                                      : 'App shows: ${battery.level != null ? "${battery.level}% battery" : "battery percentage unknown"}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 12),

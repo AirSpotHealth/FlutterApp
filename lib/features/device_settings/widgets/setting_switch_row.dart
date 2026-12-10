@@ -1,8 +1,6 @@
 import 'package:airspothealth/core/utils/extensions.dart';
-import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SettingSwitchRow extends StatelessWidget {
@@ -47,13 +45,4 @@ class SettingSwitchRow extends StatelessWidget {
               ],
             )),
       );
-}
-
-bool checkSettingConnection(WidgetRef ref, String deviceId) {
-  if (ref.read(bleDeviceConnectionProvider(deviceId).notifier).isConnected) {
-    return true;
-  }
-  ref.context.showSnackBar('Device is not connected');
-  Navigator.of(ref.context).pop();
-  return false;
 }

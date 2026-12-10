@@ -1,3 +1,5 @@
+import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,4 +22,14 @@ extension DeviceSettingFeedback on BuildContext {
     }
     return false;
   }
+}
+
+bool checkSettingConnection(WidgetRef ref, String deviceId,
+    {String message = 'Device is not connected'}) {
+  if (ref.read(bleDeviceConnectionProvider(deviceId).notifier).isConnected) {
+    return true;
+  }
+  ref.context.showSnackBar(message);
+  Navigator.of(ref.context).pop();
+  return false;
 }

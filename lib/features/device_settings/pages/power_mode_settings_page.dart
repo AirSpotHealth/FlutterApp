@@ -8,7 +8,7 @@ import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/assets.dart';
 import 'package:airspothealth/core/utils/constants.dart';
-import 'package:airspothealth/features/device_settings/widgets/device_settings_name_widget.dart';
+import 'package:airspothealth/features/device_settings/widgets/device_settings_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,14 +30,9 @@ class PowerModeSettingsPage extends ConsumerWidget {
     final nativeModes = isSlim &&
         SlimSettlingState.nativeTestModesSupported(device.firmwareVersion) &&
         device.firmwareVersion != '0.22.0';
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: DeviceSettingsNameWidget(
-          deviceId: deviceId,
-          suffixText: isSlim ? 'Measurement Mode' : 'Reading Rate',
-        ),
-      ),
+    return DeviceSettingsScaffold(
+      deviceId: deviceId,
+      title: isSlim ? 'Measurement Mode' : 'Reading Rate',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
