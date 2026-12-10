@@ -81,13 +81,6 @@ class IsarService {
     });
   }
 
-  /// clear all data
-  void clearAllData() {
-    _isar.write((isar) {
-      isar.clear();
-    });
-  }
-
   /// expose the schemas
   IsarCollection<String, BleDevice> get bleDevices => _isar.bleDevices;
   IsarCollection<String, DeviceData> get deviceDatas => _isar.deviceDatas;

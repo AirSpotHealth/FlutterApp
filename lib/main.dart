@@ -7,21 +7,67 @@ import 'package:airspothealth/core/services/ventilation_notification_coordinator
 import 'package:airspothealth/core/theme/app_theme.dart';
 import 'package:airspothealth/core/utils/constants.dart';
 import 'package:airspothealth/core/utils/local_date_format.dart';
-import 'package:airspothealth/core/utils/storage_keys.dart';
 import 'package:airspothealth/core/widgets/ventilation_alert_card.dart';
 import 'package:airspothealth/features/home/widgets/services_banner.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'firebase_options.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ProviderScope(
+    retry: _startupRetry,
+    child: _Bootstrap(),
+  ));
+}
 
+// Side-effecting providers own command retries and device-specific timeouts.
+Duration? _startupRetry(int attempt, Object error) => null;
+
+class _Bootstrap extends ConsumerStatefulWidget {
+  const _Bootstrap();
+
+  @override
+  ConsumerState<_Bootstrap> createState() => _BootstrapState();
+}
+
+class _BootstrapState extends ConsumerState<_Bootstrap> {
+  late final Future<void> _ready = _initialize();
+
+  Future<void> _initialize() async {
+    await _initializeServices();
+    if (mounted) {
+      await ref.read(ventilationCoordinatorProvider).drainPendingActions();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<void>(
+        future: _ready,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done &&
+              !snapshot.hasError) {
+            return const AirspotApp();
+          }
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.theme,
+            home: Scaffold(
+                body: Center(
+                    child: snapshot.hasError
+                        ? const Text(
+                            'AirSpot could not start. Close and reopen the app.')
+                        : const CircularProgressIndicator())),
+          );
+        },
+      );
+}
+
+Future<void> _initializeServices() async {
   // Initialize Firebase first (required by NotificationService)
   try {
     await Firebase.initializeApp(
@@ -48,15 +94,6 @@ void main() async {
   // Clean up stale Live Activities IMMEDIATELY before BLE connects
   // This prevents race condition where new Live Activities are created before cleanup
   await _cleanupStaleNotifications();
-
-  await _checkVersion();
-
-  runApp(
-    ProviderScope(
-      retry: (attempt, error) => null,
-      child: const AirspotApp(),
-    ),
-  );
 }
 
 Future<void> _cleanupStaleNotifications() async {
@@ -87,37 +124,6 @@ Future<void> _initializeHomeWidget() async {
   }
 }
 
-Future<void> _checkVersion() async {
-  try {
-    // Get prefs and version info first
-    final prefs = PrefsService();
-    final currentVersion = prefs.getString(StorageKeys.appVerion);
-    final appVersion = await PackageInfo.fromPlatform();
-
-    // If versions match, no need to proceed
-    if (currentVersion == appVersion.version) {
-      return;
-    }
-
-    debugPrint('currentVersion: $currentVersion');
-    debugPrint('appVersion: ${appVersion.version}');
-
-    // For first install, just save version and return
-    if (currentVersion == '') {
-      await prefs.setString(
-          StorageKeys.appVerion, appVersion.version.toString());
-      return;
-    }
-
-    // For version change, clear data first, then save new version
-    IsarService().clearAllData(); // Wait for clear to complete
-    await prefs.setString(StorageKeys.appVerion, appVersion.version.toString());
-  } catch (e) {
-    debugPrint(
-        'Error during version check: $e, StackTrace: ${StackTrace.current}');
-  }
-}
-
 class AirspotApp extends ConsumerStatefulWidget {
   const AirspotApp({super.key});
 
@@ -131,9 +137,9 @@ class _AirspotAppState extends ConsumerState<AirspotApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Start the ventilation event coordinator early so restored events and
-    // queued notification actions are handled before the first reading.
-    ref.read(ventilationCoordinatorProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(ventilationCoordinatorProvider).onAppResumed();
+    });
   }
 
   @override
