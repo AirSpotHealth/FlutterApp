@@ -53,6 +53,23 @@ void main() {
               model == DeviceModel.airspotSlim ? '0.14.6' : '3.0.0',
           deviceModelValue: model.index));
   final slim = parser(DeviceModel.airspotSlim);
+  test('recorded Screen and Slim live readings retain their wire semantics', () {
+    // Screen offset-probe (13 Oct) and Slim comparison (22 Oct 2026).
+    final screen = parser(DeviceModel.airspotScreen).parseCo2Value(
+      [0xff, 0xaa, 0x01, 0x02, 0x6a, 0xce, 0xae, 0x35, 0x02, 0x2f, 0xf8],
+    );
+    expect(screen.value, 559);
+    expect(screen.isLiveCo2, isTrue);
+    expect(screen.temperature, isNull);
+    final slim = parser(DeviceModel.airspotSlim).parseCo2Value(
+      [0xff, 0xaa, 0x01, 0x0a, 0x6a, 0xd9, 0xf5, 0xb9, 0x01, 0xc2,
+        0x09, 0xf1, 0x15, 0x8d, 0x04],
+    );
+    expect(slim.value, 450);
+    expect(slim.temperature, 25.45);
+    expect(slim.humidity, 55.17);
+  });
+
   test('Slim excludes Screen-only controls', () {
     final slimCaps = DeviceCapabilities.fromModel(DeviceModel.airspotSlim);
     expect(slimCaps.hasScreen(), isFalse);
