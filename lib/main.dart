@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/providers/device_provider_lifecycle.dart';
 import 'package:airspothealth/core/router/app_router.dart';
 import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:airspothealth/core/services/live_activity_service.dart';
@@ -20,13 +21,10 @@ import 'firebase_options.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const ProviderScope(
-    retry: _startupRetry,
+    retry: deviceProviderRetry,
     child: _Bootstrap(),
   ));
 }
-
-// Side-effecting providers own command retries and device-specific timeouts.
-Duration? _startupRetry(int attempt, Object error) => null;
 
 class _Bootstrap extends ConsumerStatefulWidget {
   const _Bootstrap();
@@ -68,6 +66,25 @@ class _BootstrapState extends ConsumerState<_Bootstrap> {
 }
 
 Future<void> _initializeServices() async {
+  // Initialize other services in parallel
+  await [
+    Supabase.initialize(
+      url: Constants.supabaseUrl,
+      publishableKey: Constants.supabaseAnonKey,
+    ),
+    IsarService().initialize(),
+    PrefsService().initialize(),
+    LocalDateFormat().initialize(),
+    _initializeNotifications(),
+    _initializeHomeWidget(),
+  ].wait;
+
+  // Clean up stale Live Activities IMMEDIATELY before BLE connects
+  // This prevents race condition where new Live Activities are created before cleanup
+  await _cleanupStaleNotifications();
+}
+
+Future<void> _initializeNotifications() async {
   // Initialize Firebase first (required by NotificationService)
   try {
     await Firebase.initializeApp(
@@ -78,22 +95,7 @@ Future<void> _initializeServices() async {
     debugPrint('❌ Firebase initialization failed: $e');
   }
 
-  // Initialize other services in parallel
-  await [
-    Supabase.initialize(
-      url: Constants.supabaseUrl,
-      publishableKey: Constants.supabaseAnonKey,
-    ),
-    IsarService().initialize(),
-    PrefsService().initialize(),
-    LocalDateFormat().initialize(),
-    NotificationService.initNotification(),
-    _initializeHomeWidget(),
-  ].wait;
-
-  // Clean up stale Live Activities IMMEDIATELY before BLE connects
-  // This prevents race condition where new Live Activities are created before cleanup
-  await _cleanupStaleNotifications();
+  await NotificationService.initNotification();
 }
 
 Future<void> _cleanupStaleNotifications() async {

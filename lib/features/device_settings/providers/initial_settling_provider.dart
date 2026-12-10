@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/providers/device_provider_lifecycle.dart';
 import 'dart:async';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
@@ -10,18 +11,17 @@ part 'initial_settling_provider.g.dart';
 
 @Riverpod(name: 'initialSettlingProvider')
 class InitialSettlingNotifier extends _$InitialSettlingNotifier {
-  Timer? _poll, _timeout;
+  Timer? _timeout;
+  void Function()? _stopPolling;
   int _epoch = 0;
   bool _pending = false;
   @override
   AsyncValue<InitialSettlingState> build(String deviceId) {
-    final epoch = ++_epoch;
-    _poll?.cancel();
+    ++_epoch;
     _timeout?.cancel();
     _pending = false;
     ref.onDispose(() {
       ++_epoch;
-      _poll?.cancel();
       _timeout?.cancel();
     });
     final connected = ref.watch(bleDeviceConnectionProvider(deviceId)) ==
@@ -32,11 +32,9 @@ class InitialSettlingNotifier extends _$InitialSettlingNotifier {
           'Connect to a Slim running firmware 0.22.4 or later to check settling progress.',
           StackTrace.current);
     }
-    Future.microtask(() {
-      if (epoch == _epoch) refresh();
-    });
-    _poll = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (epoch == _epoch && !_pending) refresh();
+    _stopPolling =
+        pollWhileObserved(ref, const Duration(seconds: 30), () async {
+      if (!_pending) await refresh();
     });
     return const AsyncLoading();
   }
@@ -47,7 +45,7 @@ class InitialSettlingNotifier extends _$InitialSettlingNotifier {
     try {
       final status = InitialSettlingState.fromFrame(frame);
       state = AsyncData(status);
-      if (!status.active && status.remainingSeconds == 0) _poll?.cancel();
+      if (!status.active && status.remainingSeconds == 0) _stopPolling?.call();
     } catch (e, st) {
       state = AsyncError(e, st);
     }
