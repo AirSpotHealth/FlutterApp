@@ -16,15 +16,17 @@ import 'package:airspothealth/core/services/vibration_pattern_service.dart';
 import 'package:airspothealth/features/notification_settings/widgets/guidance_sheet.dart';
 import 'package:airspothealth/features/notification_settings/widgets/taken_action_sheet.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final ventilationCoordinatorProvider =
-    Provider<VentilationNotificationCoordinator>((ref) {
+part 'ventilation_notification_coordinator.g.dart';
+
+@Riverpod(keepAlive: true)
+VentilationNotificationCoordinator ventilationCoordinator(Ref ref) {
   final coordinator = VentilationNotificationCoordinator(ref);
   ref.onDispose(coordinator.dispose);
   return coordinator;
-});
+}
 
 /// Glue between BLE readings, the pure [VentilationEventEngine], storage,
 /// system notifications and the in-app alert card.
@@ -73,7 +75,8 @@ class VentilationNotificationCoordinator {
     await drainPendingActions();
     final prefs = _prefs(deviceId);
     if (!prefs.smartNotificationsEnabled) {
-      debugPrint('Ventilation[$deviceId]: smart notifications OFF, $value ppm ignored');
+      debugPrint(
+          'Ventilation[$deviceId]: smart notifications OFF, $value ppm ignored');
     }
     final quiet = prefs.isInQuietHours(at);
     final effects = engine.onReading(
@@ -96,8 +99,7 @@ class VentilationNotificationCoordinator {
     final s = engine.stateFor(deviceId);
     final windows = s.aboveSince.entries
         .where((e) => e.value != null)
-        .map((e) =>
-            '${e.key.name}:${now.difference(e.value!).inSeconds}s'
+        .map((e) => '${e.key.name}:${now.difference(e.value!).inSeconds}s'
             '${s.armed[e.key] == true ? '' : '(fired)'}')
         .join(' ');
     final event = s.activeEvent;
@@ -105,8 +107,9 @@ class VentilationNotificationCoordinator {
         ? 'no-event'
         : 'event=${event.highestLevelNotified.name} peak=${event.peakValue}'
             '${event.reminderDueAt != null ? ' reminder@${event.reminderDueAt}' : ''}';
-    final below =
-        s.belowSince == null ? '' : ' below:${now.difference(s.belowSince!).inSeconds}s';
+    final below = s.belowSince == null
+        ? ''
+        : ' below:${now.difference(s.belowSince!).inSeconds}s';
     return 'windows[${windows.isEmpty ? '-' : windows}]$below $ev';
   }
 
@@ -283,7 +286,7 @@ class VentilationNotificationCoordinator {
     }
     try {
       _isar.write((isar) => isar.ventilationEvents.put(toSave));
-      _ref.read(ventilationHistoryVersionProvider.notifier).state++;
+      _ref.read(ventilationHistoryVersionProvider.notifier).increment();
     } catch (e) {
       debugPrint('Ventilation: failed to persist event ${event.id}: $e');
     }
@@ -359,7 +362,8 @@ class VentilationNotificationCoordinator {
       );
     }
 
-    if (prefs.vibrationEnabled && kind != VentilationNotificationKind.recovery) {
+    if (prefs.vibrationEnabled &&
+        kind != VentilationNotificationKind.recovery) {
       await VibrationPatternService.triggerForLevel(level);
     }
   }

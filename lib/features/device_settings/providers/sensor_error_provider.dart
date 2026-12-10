@@ -5,17 +5,16 @@ import 'package:airspothealth/core/models/device_data_type.dart';
 import 'package:airspothealth/core/models/sensor_error_state.dart';
 import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'sensor_error_provider.g.dart';
 
 /// Provider for tracking sensor error state per device
 /// Returns null when no error, SensorErrorState when sensor has failed
-final sensorErrorProvider =
-    NotifierProvider.family<SensorErrorNotifier, SensorErrorState?, String>(
-  SensorErrorNotifier.new,
-);
 
-class SensorErrorNotifier extends FamilyNotifier<SensorErrorState?, String> {
+@Riverpod(name: 'sensorErrorProvider', keepAlive: true)
+class SensorErrorNotifier extends _$SensorErrorNotifier {
   final IsarService _isarService = IsarService();
 
   @override

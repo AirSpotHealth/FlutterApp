@@ -59,7 +59,7 @@ class DeviceVersionUpdateWidget extends ConsumerWidget {
                     .fetchRemoteVersion(),
               ),
             ),
-            if (remoteVersion.valueOrNull
+            if (remoteVersion.value
                     ?.isVersionGreaterThanCurrentVersion(currentVersion) ??
                 false) ...[
               const SizedBox(width: 16),
@@ -79,7 +79,7 @@ class DeviceVersionUpdateWidget extends ConsumerWidget {
                   }
 
                   _showUpdateDialog(
-                      context, remoteVersion.valueOrNull!, currentVersion);
+                      context, remoteVersion.value!, currentVersion);
                 },
                 label: 'Update',
               ),

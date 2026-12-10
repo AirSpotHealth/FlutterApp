@@ -3,13 +3,12 @@ import 'dart:convert';
 import 'package:airspothealth/core/services/prefs_service.dart';
 import 'package:airspothealth/core/utils/storage_keys.dart';
 import 'package:airspothealth/features/device_graph/models/graph_settings.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final graphSettingsProvider =
-    NotifierProvider<_GraphSettingsNotifier, GraphSettings>(
-        _GraphSettingsNotifier.new);
+part 'graph_settings_provider.g.dart';
 
-class _GraphSettingsNotifier extends Notifier<GraphSettings> {
+@Riverpod(name: 'graphSettingsProvider', keepAlive: true)
+class GraphSettingsNotifier extends _$GraphSettingsNotifier {
   @override
   GraphSettings build() {
     final settings = PrefsService().getString(StorageKeys.graphSettings);

@@ -10,7 +10,9 @@ import 'package:airspothealth/features/device_settings/models/device_sensor_conf
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/sensor_configuration_provider.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'cloud_sync_provider.g.dart';
 
 class CloudSyncState {
   final bool isLoading;
@@ -45,13 +47,9 @@ class CloudSyncState {
 }
 
 /// Provider for managing the Cloud Sync state.
-final cloudSyncProvider = NotifierProvider.family
-    .autoDispose<CloudSyncNotifier, CloudSyncState, String>(
-  CloudSyncNotifier.new,
-);
 
-class CloudSyncNotifier
-    extends AutoDisposeFamilyNotifier<CloudSyncState, String> {
+@Riverpod(name: 'cloudSyncProvider')
+class CloudSyncNotifier extends _$CloudSyncNotifier {
   late final String _deviceId;
   final SyncService _syncService = SyncService();
 

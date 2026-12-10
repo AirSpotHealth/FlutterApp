@@ -10,8 +10,10 @@ import 'package:airspothealth/features/device_graph/models/graph_data_duration.d
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'auto_sync_provider.g.dart';
 
 /// Per-device sync status shown on device cards and the sync page.
 enum SyncStatus { idle, syncing, success, error }
@@ -63,10 +65,9 @@ class AutoSyncState {
 }
 
 /// Global provider for auto-sync. Lives for the lifetime of the app.
-final autoSyncProvider =
-    NotifierProvider<AutoSyncNotifier, AutoSyncState>(AutoSyncNotifier.new);
 
-class AutoSyncNotifier extends Notifier<AutoSyncState> {
+@Riverpod(name: 'autoSyncProvider', keepAlive: true)
+class AutoSyncNotifier extends _$AutoSyncNotifier {
   final SupabaseService _supabaseService = SupabaseService();
   final SyncService _syncService = SyncService();
   final IsarService _isarService = IsarService();
@@ -323,7 +324,7 @@ class AutoSyncNotifier extends Notifier<AutoSyncState> {
 }
 
 /// Convenience provider that returns the sync state for a specific device.
-final deviceSyncStateProvider =
-    Provider.family<DeviceSyncState, String>((ref, serialNumber) {
+@Riverpod(keepAlive: true)
+DeviceSyncState deviceSyncState(Ref ref, String serialNumber) {
   return ref.watch(autoSyncProvider).getDeviceState(serialNumber);
-});
+}

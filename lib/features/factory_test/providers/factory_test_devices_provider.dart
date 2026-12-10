@@ -8,7 +8,9 @@ import 'package:airspothealth/features/factory_test/providers/submission_provide
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'factory_test_devices_provider.g.dart';
 
 class FactoryTestDevicesState {
   final List<FactoryTestDevice> devices;
@@ -83,12 +85,8 @@ class FactoryTestDevicesState {
   }
 }
 
-final factoryTestDevicesProvider = NotifierProvider.autoDispose<
-    FactoryTestDevicesNotifier,
-    FactoryTestDevicesState>(FactoryTestDevicesNotifier.new);
-
-class FactoryTestDevicesNotifier
-    extends AutoDisposeNotifier<FactoryTestDevicesState> {
+@Riverpod(name: 'factoryTestDevicesProvider')
+class FactoryTestDevicesNotifier extends _$FactoryTestDevicesNotifier {
   final BLEService _bleService = BLEService.instance;
 
   @override

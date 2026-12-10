@@ -74,7 +74,7 @@ class _DataGraphWrapperState extends ConsumerState<DataGraphWrapper> {
     final Widget mainContent = viewMode == GraphViewMode.graph
         ? DataGraphWidget(
             deviceSettings: deviceSettings,
-            deviceDataList: deviceDataList.valueOrNull ?? const [],
+            deviceDataList: deviceDataList.value ?? const [],
             loading: deviceDataList.isLoading,
             duration: duration,
             mapIconDataUrl: _mapIconDataUrl,

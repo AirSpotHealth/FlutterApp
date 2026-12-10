@@ -48,7 +48,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final notifier = StartupState();
     await tester.pumpWidget(ProviderScope(
-        overrides: [sensorErrorProvider.overrideWith(() => notifier)],
+        overrides: [sensorErrorProvider.overrideWith2((_) => notifier)],
         child: MaterialApp(
             theme: AppTheme.theme,
             builder: (context, child) => MediaQuery(

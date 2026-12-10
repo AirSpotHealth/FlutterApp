@@ -35,15 +35,13 @@ import 'package:airspothealth/features/device_settings/providers/sensor_error_pr
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bleDeviceCommunicationProvider =
-    NotifierProvider.family<_BleDeviceCommunicationNotifier, dynamic, String>(
-  _BleDeviceCommunicationNotifier.new,
-);
+part 'ble_device_communication_provider.g.dart';
 
-class _BleDeviceCommunicationNotifier extends FamilyNotifier<dynamic, String> {
+@Riverpod(name: 'bleDeviceCommunicationProvider', keepAlive: true)
+class BleDeviceCommunicationNotifier extends _$BleDeviceCommunicationNotifier {
   final IsarService _isarService = IsarService();
 
   late BleDeviceCommunicator _communicator;
@@ -493,7 +491,7 @@ class _BleDeviceCommunicationNotifier extends FamilyNotifier<dynamic, String> {
     }
 
     // Refresh on reconnect: an OTA may replace a legacy placeholder identity.
-    if (ref.exists(sensorConfigurationProvider(deviceId))) {
+    if (ref.read(sensorConfigurationProvider(deviceId).exists)) {
       await ref.read(sensorConfigurationProvider(deviceId).notifier).refresh();
     } else {
       ref.read(sensorConfigurationProvider(deviceId));

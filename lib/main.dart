@@ -53,6 +53,7 @@ void main() async {
 
   runApp(
     ProviderScope(
+      retry: (attempt, error) => null,
       child: const AirspotApp(),
     ),
   );

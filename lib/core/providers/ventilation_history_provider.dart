@@ -1,15 +1,23 @@
 import 'package:airspothealth/core/models/ventilation_event.dart';
 import 'package:airspothealth/core/services/isar_service.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:isar_plus/isar_plus.dart';
+
+part 'ventilation_history_provider.g.dart';
 
 /// Bumped by the coordinator whenever an event is written, so history pages
 /// rebuild without polling.
-final ventilationHistoryVersionProvider = StateProvider<int>((_) => 0);
+@Riverpod(keepAlive: true)
+class VentilationHistoryVersion extends _$VentilationHistoryVersion {
+  @override
+  int build() => 0;
+
+  void increment() => state++;
+}
 
 /// All ventilation events for a device, newest first.
-final ventilationHistoryProvider =
-    Provider.autoDispose.family<List<VentilationEvent>, String>((ref, deviceId) {
+@riverpod
+List<VentilationEvent> ventilationHistory(Ref ref, String deviceId) {
   ref.watch(ventilationHistoryVersionProvider);
   return IsarService().read<List<VentilationEvent>>((isar) => isar
       .ventilationEvents
@@ -17,12 +25,12 @@ final ventilationHistoryProvider =
       .deviceIdEqualTo(deviceId)
       .sortByStartedAtDesc()
       .findAll());
-});
+}
 
 /// One event by id.
-final ventilationEventProvider =
-    Provider.autoDispose.family<VentilationEvent?, String>((ref, eventId) {
+@riverpod
+VentilationEvent? ventilationEvent(Ref ref, String eventId) {
   ref.watch(ventilationHistoryVersionProvider);
   return IsarService()
       .read<VentilationEvent?>((isar) => isar.ventilationEvents.get(eventId));
-});
+}

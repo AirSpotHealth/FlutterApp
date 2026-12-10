@@ -1,5 +1,7 @@
 import 'package:airspothealth/core/models/ventilation_level.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'ventilation_alert_provider.g.dart';
 
 /// An AirSpot-controlled alert shown inside the app while it is open.
 class VentilationAlert {
@@ -30,11 +32,8 @@ class VentilationAlert {
       isRecovery ? VentilationLevel.none : level;
 }
 
-final ventilationAlertProvider =
-    NotifierProvider<VentilationAlertNotifier, VentilationAlert?>(
-        VentilationAlertNotifier.new);
-
-class VentilationAlertNotifier extends Notifier<VentilationAlert?> {
+@Riverpod(name: 'ventilationAlertProvider', keepAlive: true)
+class VentilationAlertNotifier extends _$VentilationAlertNotifier {
   @override
   VentilationAlert? build() => null;
 

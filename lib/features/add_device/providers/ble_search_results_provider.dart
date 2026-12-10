@@ -1,13 +1,11 @@
 import 'package:airspothealth/core/services/ble_service.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bluetoothSearchResultsProvider = NotifierProvider.autoDispose<
-    _BleScanResultsNotifier,
-    (bool, List<BluetoothDevice>)>(_BleScanResultsNotifier.new);
+part 'ble_search_results_provider.g.dart';
 
-class _BleScanResultsNotifier
-    extends AutoDisposeNotifier<(bool, List<BluetoothDevice>)> {
+@Riverpod(name: 'bluetoothSearchResultsProvider')
+class BleScanResultsNotifier extends _$BleScanResultsNotifier {
   final BLEService _bleService = BLEService.instance;
 
   List<BluetoothDevice> get devices => state.$2;

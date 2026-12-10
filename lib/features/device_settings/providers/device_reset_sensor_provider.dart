@@ -11,21 +11,19 @@ import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final sensorResetCommandSenderProvider =
-    Provider.family<Future<bool> Function(List<int>), String>((ref, deviceId) =>
-        (command) => ref
-            .read(bleDeviceCommunicationProvider(deviceId).notifier)
-            .sendCommand(command));
+part 'device_reset_sensor_provider.g.dart';
 
-final deviceSensorResetProvider = NotifierProvider.family<
-    _DevicerSensorResetNotifier,
-    AsyncProgressValue,
-    String>(_DevicerSensorResetNotifier.new);
+@Riverpod(keepAlive: true)
+Future<bool> Function(List<int>) sensorResetCommandSender(
+        Ref ref, String deviceId) =>
+    (command) => ref
+        .read(bleDeviceCommunicationProvider(deviceId).notifier)
+        .sendCommand(command);
 
-class _DevicerSensorResetNotifier
-    extends FamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'deviceSensorResetProvider', keepAlive: true)
+class DevicerSensorResetNotifier extends _$DevicerSensorResetNotifier {
   Timer? _timeout;
   bool _nativeReset = false;
   bool _disposed = false;
@@ -98,7 +96,7 @@ class _DevicerSensorResetNotifier
         : AsyncFailure('Internal calibration reset failed (error $error).');
     ref.read(nativeAscProvider(arg).notifier).refresh();
     ref.invalidate(initialSettlingProvider(arg));
-    if (ref.exists(slimSettlingProvider(arg))) {
+    if (ref.read(slimSettlingProvider(arg).exists)) {
       ref.read(slimSettlingProvider(arg).notifier).refresh();
     }
     ref.read(sensorResetCommandSenderProvider(arg))(

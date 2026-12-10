@@ -5,16 +5,15 @@ import 'package:airspothealth/core/providers/ble_device_communication_provider.d
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'advanced_alarm_settings_provider.g.dart';
 
 // --- Screen Illumination Setting Provider ---
-final screenIlluminationSettingsProvider = NotifierProvider.family
-    .autoDispose<ScreenIlluminationSettingNotifier, bool, String>(
-  ScreenIlluminationSettingNotifier.new,
-);
 
+@Riverpod(name: 'screenIlluminationSettingsProvider')
 class ScreenIlluminationSettingNotifier
-    extends AutoDisposeFamilyNotifier<bool, String> {
+    extends _$ScreenIlluminationSettingNotifier {
   bool? _initialValue;
   static const bool defaultValue = true; // Default for screen illumination
 
@@ -38,7 +37,6 @@ class ScreenIlluminationSettingNotifier
 
   Future<void> saveSetting() async {
     if (!hasUnsavedChanges) return;
-    final deviceId = arg;
     try {
       debugPrint('Saving screenOnAlarm: $state for device $deviceId');
       ref.read(deviceSettingsProvider(deviceId).notifier).updateSetting(
@@ -64,13 +62,9 @@ class ScreenIlluminationSettingNotifier
 }
 
 // --- Alarm on CO2 Fall Setting Provider ---
-final alarmOnCo2FallSettingProvider = NotifierProvider.family
-    .autoDispose<AlarmOnCo2FallSettingNotifier, bool, String>(
-  AlarmOnCo2FallSettingNotifier.new,
-);
 
-class AlarmOnCo2FallSettingNotifier
-    extends AutoDisposeFamilyNotifier<bool, String> {
+@Riverpod(name: 'alarmOnCo2FallSettingProvider')
+class AlarmOnCo2FallSettingNotifier extends _$AlarmOnCo2FallSettingNotifier {
   bool? _initialValue;
   static const bool defaultValue = false; // Default for alarm on CO2 fall
 
@@ -94,7 +88,6 @@ class AlarmOnCo2FallSettingNotifier
 
   Future<void> saveSetting() async {
     if (!hasUnsavedChanges) return;
-    final deviceId = arg;
     try {
       debugPrint('Saving alarmOnCo2Fall: $state for device $deviceId');
       ref.read(deviceSettingsProvider(deviceId).notifier).updateSetting(
@@ -118,13 +111,9 @@ class AlarmOnCo2FallSettingNotifier
 }
 
 // --- Advanced Alarm Levels Setting Provider (Modified) ---
-final advancedAlarmSettingsProvider = NotifierProvider.family.autoDispose<
-    AdvancedAlarmSettingsNotifier, AdvancedAlarmSettingsState, String>(
-  AdvancedAlarmSettingsNotifier.new,
-);
 
-class AdvancedAlarmSettingsNotifier
-    extends AutoDisposeFamilyNotifier<AdvancedAlarmSettingsState, String> {
+@Riverpod(name: 'advancedAlarmSettingsProvider')
+class AdvancedAlarmSettingsNotifier extends _$AdvancedAlarmSettingsNotifier {
   AdvancedAlarmSettingsState? _initialSettings;
 
   @override
@@ -170,7 +159,6 @@ class AdvancedAlarmSettingsNotifier
       return;
     }
 
-    final deviceId = arg;
     bool alarmLevelsUpdated = false;
 
     // Save individual alarm levels if changed
@@ -210,7 +198,6 @@ class AdvancedAlarmSettingsNotifier
   }
 
   Future<void> resetAlarmLevelsToDefaults() async {
-    final deviceId = arg;
     try {
       await ref
           .read(bleDeviceCommunicationProvider(deviceId).notifier)

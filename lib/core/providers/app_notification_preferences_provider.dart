@@ -1,16 +1,15 @@
 import 'package:airspothealth/core/models/app_notification_preferences.dart';
 import 'package:airspothealth/core/services/notification_service.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'app_notification_preferences_provider.g.dart';
 
 /// Provider that manages app notification preferences and syncs with Firebase topics
-final appNotificationPreferencesProvider = NotifierProvider<
-    AppNotificationPreferencesNotifier, AppNotificationPreferences>(
-  AppNotificationPreferencesNotifier.new,
-);
 
+@Riverpod(name: 'appNotificationPreferencesProvider', keepAlive: true)
 class AppNotificationPreferencesNotifier
-    extends Notifier<AppNotificationPreferences> {
+    extends _$AppNotificationPreferencesNotifier {
   @override
   AppNotificationPreferences build() {
     // Load preferences asynchronously without blocking

@@ -4,14 +4,13 @@ import 'package:airspothealth/core/providers/ble_device_communication_provider.d
 import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceSettingsProvider =
-    NotifierProvider.family<_DeviceSettingsNotifier, DeviceSettings, String>(
-        _DeviceSettingsNotifier.new);
+part 'device_settings_provider.g.dart';
 
-class _DeviceSettingsNotifier extends FamilyNotifier<DeviceSettings, String> {
+@Riverpod(name: 'deviceSettingsProvider', keepAlive: true)
+class DeviceSettingsNotifier extends _$DeviceSettingsNotifier {
   final IsarService _isarService = IsarService();
 
   @override

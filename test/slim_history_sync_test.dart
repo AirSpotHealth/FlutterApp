@@ -114,7 +114,7 @@ void main() {
         DeviceHistoryDataRequest('slim', range(1, 3)));
     final graphUpdated = Completer<void>();
     final listener = container.listen(graph, (_, next) {
-      if (!graphUpdated.isCompleted && next.valueOrNull?.length == 3) {
+      if (!graphUpdated.isCompleted && next.value?.length == 3) {
         graphUpdated.complete();
       }
     });

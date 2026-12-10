@@ -1,18 +1,16 @@
 import 'dart:async';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:airspothealth/core/services/ble_communicator_service.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import '../models/initial_settling_state.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final initialSettlingProvider = NotifierProvider.autoDispose
-    .family<InitialSettlingNotifier, AsyncValue<InitialSettlingState>, String>(
-        InitialSettlingNotifier.new);
+part 'initial_settling_provider.g.dart';
 
-class InitialSettlingNotifier extends AutoDisposeFamilyNotifier<
-    AsyncValue<InitialSettlingState>, String> {
+@Riverpod(name: 'initialSettlingProvider')
+class InitialSettlingNotifier extends _$InitialSettlingNotifier {
   Timer? _poll, _timeout;
   StreamSubscription<List<int>>? _subscription;
   int _epoch = 0;
@@ -88,7 +86,7 @@ class InitialSettlingNotifier extends AutoDisposeFamilyNotifier<
     });
     try {
       final sent = await ref
-          .read(bleDeviceCommunicationProvider(arg).notifier)
+          .read(bleDeviceCommunicationProvider(deviceId).notifier)
           .sendCommand(command);
       if (!sent) throw StateError('Connect to the device to check progress.');
     } catch (e, st) {

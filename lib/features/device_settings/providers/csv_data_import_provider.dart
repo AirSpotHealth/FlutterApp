@@ -7,14 +7,12 @@ import 'package:airspothealth/features/device_graph/providers/device_historical_
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final csvDataImportProvider = NotifierProvider.family
-    .autoDispose<CsvDataImportNotifier, AsyncProgressValue, String>(
-        CsvDataImportNotifier.new);
+part 'csv_data_import_provider.g.dart';
 
-class CsvDataImportNotifier
-    extends AutoDisposeFamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'csvDataImportProvider')
+class CsvDataImportNotifier extends _$CsvDataImportNotifier {
   String get deviceId => arg;
 
   @override

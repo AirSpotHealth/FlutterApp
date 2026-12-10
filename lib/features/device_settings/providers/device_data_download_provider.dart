@@ -15,18 +15,16 @@ import 'package:airspothealth/features/device_graph/providers/graph_range_provid
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:isar_plus/isar_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceDataDownloadProvider = NotifierProvider.family
-    .autoDispose<_DeviceDataDownloadNotifier, AsyncProgressValue, String>(
-        _DeviceDataDownloadNotifier.new);
+part 'device_data_download_provider.g.dart';
 
-class _DeviceDataDownloadNotifier
-    extends AutoDisposeFamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'deviceDataDownloadProvider')
+class DeviceDataDownloadNotifier extends _$DeviceDataDownloadNotifier {
   String get deviceId => arg;
 
   static final _dateFormat = DateFormat('yyyy-MM-dd-HH-mm-ss');

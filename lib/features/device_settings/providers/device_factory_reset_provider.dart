@@ -14,16 +14,13 @@ import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceFactoryResetProvider = NotifierProvider.family<
-    _DeviceFactoryResetNotifier,
-    AsyncProgressValue,
-    String>(_DeviceFactoryResetNotifier.new);
+part 'device_factory_reset_provider.g.dart';
 
-class _DeviceFactoryResetNotifier
-    extends FamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'deviceFactoryResetProvider', keepAlive: true)
+class DeviceFactoryResetNotifier extends _$DeviceFactoryResetNotifier {
   String get deviceId => arg;
 
   @override
@@ -79,7 +76,7 @@ class _DeviceFactoryResetNotifier
             'Wait for the device model to be identified before resetting.');
       }
       if ((communicator.isSlimDevice || model == DeviceModel.airspotSlim) &&
-          ref.exists(deviceHistoryDataRequestProvider(deviceId))) {
+          ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
         ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).clear();
       }
       ref.read(bleSavedDevicesProvider.notifier).resetDeviceFetchTime(deviceId);

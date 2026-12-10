@@ -1,7 +1,9 @@
 import 'package:airspothealth/core/services/issue_reporting_service.dart';
 import 'package:airspothealth/features/report_issue/models/issue_report.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'issue_reporting_provider.g.dart';
 
 /// Submission status for the issue reporting form
 enum IssueSubmissionStatus {
@@ -68,12 +70,9 @@ class IssueReportingState {
 }
 
 /// Provider for issue reporting state
-final issueReportingProvider =
-    NotifierProvider<IssueReportingNotifier, IssueReportingState>(
-  IssueReportingNotifier.new,
-);
 
-class IssueReportingNotifier extends Notifier<IssueReportingState> {
+@Riverpod(name: 'issueReportingProvider', keepAlive: true)
+class IssueReportingNotifier extends _$IssueReportingNotifier {
   @override
   IssueReportingState build() => const IssueReportingState();
 

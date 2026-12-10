@@ -24,15 +24,14 @@ import 'package:airspothealth/features/add_device/providers/ble_device_connectio
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nordic_dfu/nordic_dfu.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final dfuUpdateProvider =
-    NotifierProvider.autoDispose<DfuUpdateNotifier, AsyncProgressValue>(
-        DfuUpdateNotifier.new);
+part 'dfu_update_provider.g.dart';
 
-class DfuUpdateNotifier extends AutoDisposeNotifier<AsyncProgressValue> {
+@Riverpod(name: 'dfuUpdateProvider')
+class DfuUpdateNotifier extends _$DfuUpdateNotifier {
   ({String deviceId, SlimFirmwareImage firmware})? _recoveryTarget;
   String? _logId;
   String? _lastLoggedProgress;

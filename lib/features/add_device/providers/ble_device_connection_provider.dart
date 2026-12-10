@@ -20,16 +20,13 @@ import 'package:airspothealth/features/device_settings/providers/dfu_update_prov
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bleDeviceConnectionProvider = NotifierProvider.family<
-    _BleDeviceConnectionNotifier,
-    BluetoothBondState,
-    String>(_BleDeviceConnectionNotifier.new);
+part 'ble_device_connection_provider.g.dart';
 
-class _BleDeviceConnectionNotifier
-    extends FamilyNotifier<BluetoothBondState, String> {
+@Riverpod(name: 'bleDeviceConnectionProvider', keepAlive: true)
+class BleDeviceConnectionNotifier extends _$BleDeviceConnectionNotifier {
   final BLEService _bleService = BLEService.instance;
 
   BluetoothDevice get device => BluetoothDevice.fromId(arg);
@@ -193,7 +190,7 @@ class _BleDeviceConnectionNotifier
     ref.read(deviceBatteryLevelProvider(arg).notifier).updateBatteryLevel(
           BatteryState(null, false, lowBatteryLockout: lowBatteryLockout),
         );
-    if (ref.exists(deviceHistoryDataRequestProvider(arg))) {
+    if (ref.read(deviceHistoryDataRequestProvider(arg).exists)) {
       ref
           .read(deviceHistoryDataRequestProvider(arg).notifier)
           .handleDisconnected();

@@ -1,15 +1,14 @@
 import 'package:airspothealth/core/models/device_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceBatteryLevelProvider =
-    NotifierProvider.family<_DeviceBatteryLevelNotifier, BatteryState, String>(
-        _DeviceBatteryLevelNotifier.new);
+part 'device_battery_level_provider.g.dart';
 
-class _DeviceBatteryLevelNotifier extends FamilyNotifier<BatteryState, String> {
+@Riverpod(name: 'deviceBatteryLevelProvider', keepAlive: true)
+class DeviceBatteryLevelNotifier extends _$DeviceBatteryLevelNotifier {
   String get deviceId => arg;
 
   @override
-  BatteryState build(arg) {
+  BatteryState build(String arg) {
     return BatteryState(null, false);
   }
 

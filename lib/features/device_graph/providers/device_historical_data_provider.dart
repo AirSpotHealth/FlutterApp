@@ -14,8 +14,10 @@ import 'package:airspothealth/features/device_graph/models/graph_data_duration.d
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'device_historical_data_provider.g.dart';
 
 class DeviceHistoryDataRequest {
   final String deviceId;
@@ -40,13 +42,8 @@ class DeviceHistoryDataRequest {
   int get hashCode => deviceId.hashCode ^ duration.hashCode;
 }
 
-final deviceHistoricalDataProvider = AsyncNotifierProvider.family.autoDispose<
-    _DeviceHistoricalDataNotifier,
-    List<DeviceData>,
-    DeviceHistoryDataRequest>(_DeviceHistoricalDataNotifier.new);
-
-class _DeviceHistoricalDataNotifier extends AutoDisposeFamilyAsyncNotifier<
-    List<DeviceData>, DeviceHistoryDataRequest> {
+@Riverpod(name: 'deviceHistoricalDataProvider')
+class DeviceHistoricalDataNotifier extends _$DeviceHistoricalDataNotifier {
   IsarService get _isarService => ref.read(isarServiceProvider);
 
   String get deviceId => arg.deviceId;
@@ -56,11 +53,11 @@ class _DeviceHistoricalDataNotifier extends AutoDisposeFamilyAsyncNotifier<
   Iterable<dynamic> get values => state.value?.map((e) => e.value) ?? [];
 
   DeviceData? get maxValue {
-    if (state.valueOrNull == null) {
+    if (state.value == null) {
       return null;
     }
 
-    if (state.valueOrNull!.isEmpty) {
+    if (state.value!.isEmpty) {
       return null;
     }
 
@@ -69,11 +66,11 @@ class _DeviceHistoricalDataNotifier extends AutoDisposeFamilyAsyncNotifier<
   }
 
   DeviceData? get minValue {
-    if (state.valueOrNull == null) {
+    if (state.value == null) {
       return null;
     }
 
-    if (state.valueOrNull!.isEmpty) {
+    if (state.value!.isEmpty) {
       return null;
     }
 
@@ -84,7 +81,7 @@ class _DeviceHistoricalDataNotifier extends AutoDisposeFamilyAsyncNotifier<
   DateTimeRange get dateTimeRange => duration.dateTimeRange;
 
   @override
-  Future<List<DeviceData>> build(arg) async {
+  Future<List<DeviceData>> build(DeviceHistoryDataRequest arg) async {
     var active = true;
     StreamSubscription<List<DeviceData>>? subscription;
     ref.onDispose(() {

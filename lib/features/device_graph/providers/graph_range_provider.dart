@@ -1,13 +1,12 @@
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final graphDurationProvider =
-    NotifierProvider<_GraphRangeNotifier, GraphDataDuration>(
-        _GraphRangeNotifier.new);
+part 'graph_range_provider.g.dart';
 
-class _GraphRangeNotifier extends Notifier<GraphDataDuration> {
+@Riverpod(name: 'graphDurationProvider', keepAlive: true)
+class GraphRangeNotifier extends _$GraphRangeNotifier {
   // Variable to track when was the last time the duration was set
   DateTime _lastDateTimeSet = DateTime.now();
 

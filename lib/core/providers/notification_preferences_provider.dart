@@ -1,20 +1,17 @@
 import 'package:airspothealth/core/models/notification_preferences.dart';
 import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'notification_preferences_provider.g.dart';
 
 /// Provider for notification preferences per device
-final notificationPreferencesProvider = NotifierProvider.family<
-    NotificationPreferencesNotifier,
-    NotificationPreferences,
-    String>(NotificationPreferencesNotifier.new);
 
+@Riverpod(name: 'notificationPreferencesProvider', keepAlive: true)
 class NotificationPreferencesNotifier
-    extends FamilyNotifier<NotificationPreferences, String> {
+    extends _$NotificationPreferencesNotifier {
   final IsarService _isarService = IsarService();
-
-  String get deviceId => arg;
 
   @override
   NotificationPreferences build(String deviceId) {
@@ -46,8 +43,8 @@ class NotificationPreferencesNotifier
     }
   }
 
-  Future<void> setSmartNotifications(bool enabled) => updatePreferences(
-      (p) => p.copyWith(smartNotificationsEnabled: enabled));
+  Future<void> setSmartNotifications(bool enabled) =>
+      updatePreferences((p) => p.copyWith(smartNotificationsEnabled: enabled));
 
   Future<void> setNotifyStuffy(bool v) =>
       updatePreferences((p) => p.copyWith(notifyStuffy: v));

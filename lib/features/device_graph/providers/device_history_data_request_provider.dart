@@ -19,22 +19,21 @@ import 'package:airspothealth/features/device_graph/providers/ble_device_provide
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/device_data_download_provider.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'device_history_data_request_provider.g.dart';
 
 // Injectable transport keeps the history state machine testable without BLE.
-final historyCommandSenderProvider =
-    Provider.family<Future<bool> Function(Uint8List), String>((ref, deviceId) =>
-        (command) => ref
-            .read(bleDeviceCommunicationProvider(deviceId).notifier)
-            .sendCommand(command));
+@Riverpod(keepAlive: true)
+Future<bool> Function(Uint8List) historyCommandSender(
+        Ref ref, String deviceId) =>
+    (command) => ref
+        .read(bleDeviceCommunicationProvider(deviceId).notifier)
+        .sendCommand(command);
 
-final deviceHistoryDataRequestProvider = NotifierProvider.family<
-    _DeviceHistoryDataRequestNotifier,
-    AsyncProgressValue,
-    String>(_DeviceHistoryDataRequestNotifier.new);
-
-class _DeviceHistoryDataRequestNotifier
-    extends FamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'deviceHistoryDataRequestProvider', keepAlive: true)
+class DeviceHistoryDataRequestNotifier
+    extends _$DeviceHistoryDataRequestNotifier {
   String get deviceId => arg;
 
   int? currentPageNumber;
@@ -69,7 +68,7 @@ class _DeviceHistoryDataRequestNotifier
   static const _requestTimeout = Duration(seconds: 30);
 
   @override
-  build(String arg) {
+  AsyncProgressValue build(String arg) {
     ref.onDispose(() {
       _flushTimer?.cancel();
       _timeoutTimer?.cancel();

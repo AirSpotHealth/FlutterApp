@@ -1,15 +1,12 @@
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final populateFakeDataProvider = NotifierProvider.family<
-    _PopulateFakeDataNotifier,
-    AsyncProgressValue,
-    String>(_PopulateFakeDataNotifier.new);
+part 'populate_fake_data_provider.g.dart';
 
-class _PopulateFakeDataNotifier
-    extends FamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'populateFakeDataProvider', keepAlive: true)
+class PopulateFakeDataNotifier extends _$PopulateFakeDataNotifier {
   @override
   AsyncProgressValue build(String arg) {
     return AsyncNone();

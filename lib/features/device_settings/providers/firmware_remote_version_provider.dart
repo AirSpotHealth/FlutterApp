@@ -7,20 +7,21 @@ import 'package:airspothealth/features/device_settings/service/hosted_firmware.d
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'firmware_remote_version_provider.g.dart';
 
 /// Scoped by deviceId and rebuilt when service discovery corrects its model.
-final firmwareRemoteVersionProvider = AsyncNotifierProvider.autoDispose
-    .family<_FirmwareRemoteVersionNotifier, RemoteVersion?, String>(
-  _FirmwareRemoteVersionNotifier.new,
-);
 
-class _FirmwareRemoteVersionNotifier
-    extends AutoDisposeFamilyAsyncNotifier<RemoteVersion?, String> {
+@Riverpod(name: 'firmwareRemoteVersionProvider')
+class FirmwareRemoteVersionNotifier extends _$FirmwareRemoteVersionNotifier {
   @override
   Future<RemoteVersion?> build(String deviceId) async {
     final model = ref.watch(bleSavedDevicesProvider.select((devices) {
       for (final device in devices) {
-        if (device.deviceId == deviceId) return device.deviceModel ?? DeviceModel.unknown;
+        if (device.deviceId == deviceId) {
+          return device.deviceModel ?? DeviceModel.unknown;
+        }
       }
       return DeviceModel.unknown;
     }));

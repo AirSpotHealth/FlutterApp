@@ -51,7 +51,7 @@ void main() {
             platform: 'test',
             firmwareVersion: '0.19.0',
             deviceModelValue: DeviceModel.airspotSlim.index)),
-        nativeAscProvider.overrideWith(() => ControlledNativeAsc(
+        nativeAscProvider.overrideWith2((_) => ControlledNativeAsc(
             AsyncData(NativeAscState.fromFrame(response(mode))))),
         sensorResetCommandSenderProvider('slim')
             .overrideWithValue((command) async {
@@ -79,7 +79,7 @@ void main() {
             platform: 'test',
             firmwareVersion: '0.19.0',
             deviceModelValue: DeviceModel.airspotSlim.index)),
-        nativeAscProvider.overrideWith(() => ControlledNativeAsc(
+        nativeAscProvider.overrideWith2((_) => ControlledNativeAsc(
             AsyncData(NativeAscState.fromFrame(response(2))))),
         sensorResetCommandSenderProvider('slim')
             .overrideWithValue((command) async {

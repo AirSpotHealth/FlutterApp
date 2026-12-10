@@ -56,20 +56,20 @@ class BleDataService {
 
   /// Parses the response command based on device ID and data
   static dynamic parseResponseCommand(
-    Ref<dynamic> ref,
+    Ref ref,
     BleDevice bleDevice,
     List<int> data,
   ) {
     if (data.length < 6) return null;
 
     if (data[2] == 0x38 && bleDevice.deviceModel == DeviceModel.airspotSlim) {
-      if (ref.exists(nativeAscProvider(bleDevice.deviceId))) {
+      if (ref.read(nativeAscProvider(bleDevice.deviceId).exists)) {
         ref.read(nativeAscProvider(bleDevice.deviceId).notifier).receive(data);
       }
       return null;
     }
     if (data[2] == 0x3a && bleDevice.deviceModel == DeviceModel.airspotSlim) {
-      if (ref.exists(deviceSensorResetProvider(bleDevice.deviceId))) {
+      if (ref.read(deviceSensorResetProvider(bleDevice.deviceId).exists)) {
         ref
             .read(deviceSensorResetProvider(bleDevice.deviceId).notifier)
             .receiveNativeReset(data);
@@ -160,7 +160,7 @@ class BleDataService {
               .setRecalibrationDone(value);
           if (bleDevice.deviceModel == DeviceModel.airspotSlim &&
               NativeAscState.supported(bleDevice.firmwareVersion) &&
-              ref.exists(nativeAscProvider(deviceId))) {
+              ref.read(nativeAscProvider(deviceId).exists)) {
             ref.read(nativeAscProvider(deviceId).notifier).refresh();
           }
         }
@@ -172,7 +172,7 @@ class BleDataService {
               .setRecalibrationDone(value);
           if (bleDevice.deviceModel == DeviceModel.airspotSlim &&
               NativeAscState.supported(bleDevice.firmwareVersion) &&
-              ref.exists(nativeAscProvider(deviceId))) {
+              ref.read(nativeAscProvider(deviceId).exists)) {
             ref.read(nativeAscProvider(deviceId).notifier).refresh();
           }
         }
@@ -192,7 +192,7 @@ class BleDataService {
         break;
       case ResponseCommand.dataEraseDone:
         if (bleDevice.deviceModel == DeviceModel.airspotSlim &&
-            ref.exists(deviceHistoryDataRequestProvider(deviceId))) {
+            ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
           ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).clear();
         }
         ref.read(isarServiceProvider).write((isar) {

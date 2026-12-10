@@ -6,14 +6,12 @@ import 'package:flutter/foundation.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceForgetStatusProvider = AsyncNotifierProvider.family
-    .autoDispose<_DeviceForgetStatusNotifier, bool, String>(
-        _DeviceForgetStatusNotifier.new);
+part 'device_forget_status_provider.g.dart';
 
-class _DeviceForgetStatusNotifier
-    extends AutoDisposeFamilyAsyncNotifier<bool, String> {
+@Riverpod(name: 'deviceForgetStatusProvider')
+class DeviceForgetStatusNotifier extends _$DeviceForgetStatusNotifier {
   @override
   FutureOr<bool> build(String arg) {
     return false;

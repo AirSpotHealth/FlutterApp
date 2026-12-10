@@ -12,14 +12,13 @@ import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bleSavedDevicesProvider =
-    NotifierProvider<_BleSavedDevicesNotifier, List<BleDevice>>(
-        _BleSavedDevicesNotifier.new);
+part 'ble_saved_devices_provider.g.dart';
 
-class _BleSavedDevicesNotifier extends Notifier<List<BleDevice>> {
+@Riverpod(name: 'bleSavedDevicesProvider', keepAlive: true)
+class BleSavedDevicesNotifier extends _$BleSavedDevicesNotifier {
   final IsarService _isarService = IsarService();
 
   @override
@@ -35,15 +34,20 @@ class _BleSavedDevicesNotifier extends Notifier<List<BleDevice>> {
 
   void addDevice(BleDevice device) {
     // check if device already exists
-    final existingDevice = state.firstWhereOrNull((d) => d.deviceId == device.deviceId);
+    final existingDevice =
+        state.firstWhereOrNull((d) => d.deviceId == device.deviceId);
     if (existingDevice != null) {
       // If device exists but doesn't have a model set, update it
-      if (existingDevice.deviceModelValue == null && device.deviceModelValue != null) {
-        final updatedDevice = existingDevice.copyWith(deviceModelValue: device.deviceModelValue);
+      if (existingDevice.deviceModelValue == null &&
+          device.deviceModelValue != null) {
+        final updatedDevice =
+            existingDevice.copyWith(deviceModelValue: device.deviceModelValue);
         ref.read(isarServiceProvider).write((isar) {
           isar.bleDevices.put(updatedDevice);
         });
-        state = state.map((d) => d.deviceId == device.deviceId ? updatedDevice : d).toList();
+        state = state
+            .map((d) => d.deviceId == device.deviceId ? updatedDevice : d)
+            .toList();
       }
       return;
     }
@@ -58,8 +62,7 @@ class _BleSavedDevicesNotifier extends Notifier<List<BleDevice>> {
   /// Update device model after BLE service discovery confirms device type.
   /// Called once per connection after [BleDeviceCommunicator.initialize] runs.
   void updateDeviceModel(String deviceId, DeviceModel model) {
-    final existing =
-        state.firstWhereOrNull((d) => d.deviceId == deviceId);
+    final existing = state.firstWhereOrNull((d) => d.deviceId == deviceId);
     if (existing == null) return;
     if (existing.deviceModelValue == model.index) return;
 
@@ -67,8 +70,7 @@ class _BleSavedDevicesNotifier extends Notifier<List<BleDevice>> {
     ref.read(isarServiceProvider).write((isar) {
       isar.bleDevices.put(updated);
     });
-    state =
-        state.map((d) => d.deviceId == deviceId ? updated : d).toList();
+    state = state.map((d) => d.deviceId == deviceId ? updated : d).toList();
     debugPrint('Device $deviceId model updated to $model');
   }
 
@@ -78,7 +80,7 @@ class _BleSavedDevicesNotifier extends Notifier<List<BleDevice>> {
       return;
     }
 
-    if (ref.exists(deviceHistoryDataRequestProvider(deviceId))) {
+    if (ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
       ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).clear();
     }
     await DeviceRemovalService(ref.read(isarServiceProvider)).remove(deviceId);

@@ -1,18 +1,17 @@
 import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'auto_sync_preference_provider.g.dart';
 
 /// SharedPreferences key for the auto-sync toggle.
 const _kAutoSyncEnabled = 'auto_sync_enabled';
 
 /// Provider that reads and writes the auto-sync preference.
 /// Available only in dev mode; the saved developer preference defaults to on.
-final autoSyncPreferenceProvider =
-    NotifierProvider<AutoSyncPreferenceNotifier, bool>(
-  AutoSyncPreferenceNotifier.new,
-);
 
-class AutoSyncPreferenceNotifier extends Notifier<bool> {
+@Riverpod(name: 'autoSyncPreferenceProvider', keepAlive: true)
+class AutoSyncPreferenceNotifier extends _$AutoSyncPreferenceNotifier {
   @override
   bool build() {
     if (!ref.watch(devModeProvider)) return false;

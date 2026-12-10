@@ -1,23 +1,22 @@
+import 'dart:async';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceAscDayProvider =
-    AsyncNotifierProvider.family<DeviceAscDayCountNotifier, DateTime?, String>(
-  () => DeviceAscDayCountNotifier(),
-);
+part 'device_asc_day_count_provider.g.dart';
 
-class DeviceAscDayCountNotifier extends FamilyAsyncNotifier<DateTime?, String> {
+@Riverpod(name: 'deviceAscDayProvider', keepAlive: true)
+class DeviceAscDayCountNotifier extends _$DeviceAscDayCountNotifier {
   @override
-  DateTime? build(String deviceId) {
+  FutureOr<DateTime?> build(String deviceId) {
     return null;
   }
 
   Future<void> getAscDayCount() async {
     state = const AsyncValue.loading();
     await ref
-        .read(bleDeviceCommunicationProvider(arg).notifier)
+        .read(bleDeviceCommunicationProvider(deviceId).notifier)
         .sendCommand(DeviceCmdUtils.getAscDayCount());
   }
 

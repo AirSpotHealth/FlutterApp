@@ -4,13 +4,12 @@ import 'package:airspothealth/features/device_settings/models/progress_model.dar
 import 'package:airspothealth/features/device_settings/service/data_dump_builder.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceDataDumpProvider = NotifierProvider.family<_DeviceDataDumpNotifier,
-    AsyncProgressValue, String>(_DeviceDataDumpNotifier.new);
+part 'device_data_dump_provider.g.dart';
 
-class _DeviceDataDumpNotifier
-    extends FamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'deviceDataDumpProvider', keepAlive: true)
+class DeviceDataDumpNotifier extends _$DeviceDataDumpNotifier {
   String get deviceId => arg;
 
   late DataDumpBuilder _dataDumpBuilder;

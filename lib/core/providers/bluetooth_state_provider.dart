@@ -4,13 +4,12 @@ import 'package:airspothealth/core/services/ble_service.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bluetoothStateProvider =
-    NotifierProvider<_BluetoothStateNotifier, BluetoothAdapterState>(
-        _BluetoothStateNotifier.new);
+part 'bluetooth_state_provider.g.dart';
 
-class _BluetoothStateNotifier extends Notifier<BluetoothAdapterState> {
+@Riverpod(name: 'bluetoothStateProvider', keepAlive: true)
+class BluetoothStateNotifier extends _$BluetoothStateNotifier {
   final BLEService _bleService = BLEService.instance;
 
   @override

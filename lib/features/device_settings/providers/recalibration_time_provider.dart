@@ -7,14 +7,12 @@ import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final recalibrationTimeProvider = NotifierProvider.family
-    .autoDispose<_RecalibrationTimeNotifier, AsyncProgressValue, String>(
-        _RecalibrationTimeNotifier.new);
+part 'recalibration_time_provider.g.dart';
 
-class _RecalibrationTimeNotifier
-    extends AutoDisposeFamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'recalibrationTimeProvider')
+class RecalibrationTimeNotifier extends _$RecalibrationTimeNotifier {
   @override
   AsyncProgressValue build(String arg) {
     return AsyncNone();

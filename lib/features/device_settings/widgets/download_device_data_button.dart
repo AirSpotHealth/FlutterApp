@@ -58,7 +58,7 @@ class DownloadDeviceDataButton extends ConsumerWidget {
   Color _getTextColor(AsyncProgressValue progress) {
     return switch (progress) {
       AsyncSuccess() => AppColors.brandColorGreen,
-      AsyncError() => Colors.red,
+      AsyncFailure() => Colors.red,
       _ => AppColors.primaryColorDark
     };
   }
