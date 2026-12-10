@@ -1,7 +1,7 @@
+import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/core/services/cloud_sync_access.dart';
 import 'dart:async';
 
-import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/core/providers/auto_sync_preference_provider.dart';
 import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:airspothealth/core/services/supabase_service.dart';
@@ -10,7 +10,6 @@ import 'package:airspothealth/features/device_graph/models/graph_data_duration.d
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:isar_plus/isar_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auto_sync_provider.g.dart';
@@ -70,7 +69,6 @@ class AutoSyncState {
 class AutoSyncNotifier extends _$AutoSyncNotifier {
   final SupabaseService _supabaseService = SupabaseService();
   final SyncService _syncService = SyncService();
-  final IsarService _isarService = IsarService();
 
   /// Cooldown timers per device to avoid hammering the API.
   final Map<String, Timer?> _debounceTimers = {};
@@ -303,14 +301,7 @@ class AutoSyncNotifier extends _$AutoSyncNotifier {
 
   Future<int> _getUnsyncedCount(String bleDeviceId) async {
     try {
-      return await _isarService.readAsync((isar) {
-        return isar.deviceDatas
-            .where()
-            .deviceIdEqualTo(bleDeviceId)
-            .syncedEqualTo(false)
-            .findAll()
-            .length;
-      });
+      return await ref.read(isarServiceProvider).countUnsynced(bleDeviceId);
     } catch (e) {
       return 0;
     }

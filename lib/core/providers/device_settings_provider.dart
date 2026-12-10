@@ -1,52 +1,21 @@
-import 'package:airspothealth/core/models/ble_device.dart';
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:isar_plus/isar_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'device_settings_provider.g.dart';
 
 @Riverpod(name: 'deviceSettingsProvider', keepAlive: true)
 class DeviceSettingsNotifier extends _$DeviceSettingsNotifier {
-  final IsarService _isarService = IsarService();
-
   @override
   DeviceSettings build(String arg) {
-    // Initial read
-    final initialSetting = _isarService.read<DeviceSettings?>((isar) {
-      return isar.deviceSettings.where().deviceIdEqualTo(arg).findFirst();
-    });
-
-    // Set up watcher for real-time updates
-    final stream = _isarService.deviceSettings
-        .where()
-        .deviceIdEqualTo(arg)
-        .watch(fireImmediately: true);
-
-    final subscription = stream.listen((settings) {
-      if (settings.isNotEmpty) {
-        state = settings.first;
-      } else {
-        // Handle case where setting might be deleted (though unlikely for active device)
-        state = DeviceSettings.empty(deviceId: arg);
-      }
-    });
-
-    // Clean up subscription when provider is disposed
-    ref.onDispose(() {
-      subscription.cancel();
-    });
-
-    if (initialSetting == null) {
-      return DeviceSettings.empty(deviceId: arg);
-    }
-
-    debugPrint('SETTING: ${initialSetting.toJson()}');
-
-    return initialSetting;
+    final repository = ref.watch(deviceRepositoryProvider(arg));
+    final subscription =
+        repository.watchSettings().listen((value) => state = value);
+    ref.onDispose(subscription.cancel);
+    return repository.settings();
   }
 
   void updateSetting(
@@ -127,23 +96,9 @@ class DeviceSettingsNotifier extends _$DeviceSettingsNotifier {
       }
     }
 
-    _isarService.write((isar) {
-      isar.deviceSettings.put(newSettings);
-    });
+    ref.read(deviceRepositoryProvider(arg)).saveSettings(newSettings);
 
     // Optimistic update for immediate UI feedback
     state = newSettings;
-  }
-
-  void removeSettings() {
-    _isarService.write((isar) {
-      isar.deviceSettings.delete(arg);
-    });
-  }
-
-  void updateDevice(BleDevice device) {
-    _isarService.write((isar) {
-      _isarService.bleDevices.put(device);
-    });
   }
 }

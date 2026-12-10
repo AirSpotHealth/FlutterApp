@@ -171,11 +171,12 @@ class BleDataService {
         WidgetService().refreshDeviceList();
         break;
       case ResponseCommand.dataEraseDone:
-        if (bleDevice.deviceModel == DeviceModel.airspotSlim &&
-            ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
+        if (ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
           ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).clear();
         }
-        ref.read(deviceRepositoryProvider(deviceId)).clearHistory();
+        ref
+            .read(deviceRepositoryProvider(deviceId))
+            .resetHistory(clearReadings: true);
         ref.read(deviceDataEraseProvider(deviceId).notifier).setSuccess();
         break;
       case ResponseCommand.batteryLevel:

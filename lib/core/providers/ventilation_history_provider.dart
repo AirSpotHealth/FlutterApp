@@ -1,7 +1,7 @@
+import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/core/models/ventilation_event.dart';
 import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:isar_plus/isar_plus.dart';
 
 part 'ventilation_history_provider.g.dart';
 
@@ -19,18 +19,12 @@ class VentilationHistoryVersion extends _$VentilationHistoryVersion {
 @riverpod
 List<VentilationEvent> ventilationHistory(Ref ref, String deviceId) {
   ref.watch(ventilationHistoryVersionProvider);
-  return IsarService().read<List<VentilationEvent>>((isar) => isar
-      .ventilationEvents
-      .where()
-      .deviceIdEqualTo(deviceId)
-      .sortByStartedAtDesc()
-      .findAll());
+  return ref.watch(isarServiceProvider).ventilationHistory(deviceId);
 }
 
 /// One event by id.
 @riverpod
 VentilationEvent? ventilationEvent(Ref ref, String eventId) {
   ref.watch(ventilationHistoryVersionProvider);
-  return IsarService()
-      .read<VentilationEvent?>((isar) => isar.ventilationEvents.get(eventId));
+  return ref.watch(isarServiceProvider).ventilationEvent(eventId);
 }

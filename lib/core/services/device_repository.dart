@@ -1,11 +1,12 @@
 import 'package:isar_plus/isar_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../features/device_settings/widgets/device_ui_mode_widget.dart';
+import 'package:airspothealth/core/models/device_ui_mode.dart';
 import '../models/ble_device.dart';
 import '../models/device_data.dart';
 import '../models/device_data_type.dart';
 import '../models/device_settings.dart';
+import '../models/notification_preferences.dart';
 import '../protocol/initial_settings_reply.dart';
 import '../providers/isar_service_provider.dart';
 import 'history_coverage_service.dart';
@@ -22,19 +23,55 @@ class DeviceRepository {
   final IsarService storage;
   final String deviceId;
 
-  void updateDevice(BleDevice Function(BleDevice) change) {
+  BleDevice? updateDevice(BleDevice Function(BleDevice) change) {
+    BleDevice? updated;
     storage.write((isar) {
       final saved = isar.bleDevices.get(deviceId);
-      if (saved != null) isar.bleDevices.put(change(saved));
+      if (saved == null) return;
+      final next = change(saved);
+      isar.bleDevices.put(next);
+      updated = next;
     });
+    return updated;
   }
+
+  void saveDevice(BleDevice device) =>
+      storage.write((isar) => isar.bleDevices.put(device));
+
+  DeviceSettings settings() => storage.read((isar) =>
+      isar.deviceSettings.get(deviceId) ??
+      DeviceSettings.empty(deviceId: deviceId));
+
+  Stream<DeviceSettings> watchSettings() => storage.deviceSettings
+      .where()
+      .deviceIdEqualTo(deviceId)
+      .watch(fireImmediately: true)
+      .map((rows) =>
+          rows.firstOrNull ?? DeviceSettings.empty(deviceId: deviceId));
+
+  void saveSettings(DeviceSettings value) =>
+      storage.write((isar) => isar.deviceSettings.put(value));
+
+  NotificationPreferences preferences() => storage.read((isar) =>
+      isar.notificationPreferences.get(deviceId) ??
+      NotificationPreferences.empty(deviceId: deviceId));
+
+  void savePreferences(NotificationPreferences value) =>
+      storage.write((isar) => isar.notificationPreferences.put(value));
+
+  DeviceData? latestOfType(DeviceDataType type) =>
+      storage.read((isar) => isar.deviceDatas
+          .where()
+          .deviceIdEqualTo(deviceId)
+          .typeEqualTo(type.index)
+          .sortByDateTimeDesc()
+          .findFirst());
 
   BleDevice? savedDevice() =>
       storage.read((isar) => isar.bleDevices.get(deviceId));
 
   BleDevice? recordFetchedRange(DateTime start, DateTime end) {
-    BleDevice? updated;
-    updateDevice((saved) {
+    return updateDevice((saved) {
       final previousStart = saved.lastFetchedStartDate;
       final previousEnd = saved.lastFetchedEndDate;
       // Screen stores one continuous span. Disjoint downloads cannot certify
@@ -44,14 +81,13 @@ class DeviceRepository {
           previousEnd != null &&
           !start.isAfter(previousEnd.add(second)) &&
           !end.isBefore(previousStart.subtract(second));
-      return updated = saved.copyWith(
+      return saved.copyWith(
         lastFetchedStartDate:
             joins && previousStart.isBefore(start) ? previousStart : start,
         lastFetchedEndDate:
             joins && previousEnd.isAfter(end) ? previousEnd : end,
       );
     });
-    return updated;
   }
 
   void applySettings(InitialSettingsReply reply) {
@@ -138,12 +174,40 @@ class DeviceRepository {
           .sortByDateTime()
           .build();
 
-  void clearHistory() {
+  void resetHistory({required bool clearReadings, bool clearSettings = false}) {
     storage.write((isar) {
-      isar.deviceDatas.where().deviceIdEqualTo(deviceId).deleteAll();
+      final saved = isar.bleDevices.get(deviceId);
+      if (saved != null) {
+        isar.bleDevices.put(saved.copyWith(clearFetchDates: true));
+      }
+      if (clearSettings) isar.deviceSettings.delete(deviceId);
+      if (clearReadings) {
+        isar.deviceDatas.where().deviceIdEqualTo(deviceId).deleteAll();
+      }
       HistoryCoverageService.clearDevice(isar, deviceId);
     });
-    invalidateWindow();
+    if (clearReadings) invalidateWindow();
+  }
+
+  List<DeviceData> exportReadings(DateTime start, DateTime end) {
+    final rows = storage.read((isar) => isar.deviceDatas
+        .where()
+        .deviceIdEqualTo(deviceId)
+        .not()
+        .typeEqualTo(DeviceDataType.empty.index)
+        .isLiveCo2EqualTo(false)
+        .dateTimeBetween(start, end)
+        .findAll());
+    rows.removeWhere(
+        (row) => row.value == 0 && row.type == DeviceDataType.co2.index);
+    rows.sort((a, b) {
+      final time = a.dateTime.compareTo(b.dateTime);
+      if (time != 0) return time;
+      return deviceDataOrder
+          .indexOf(DeviceDataType.values[a.type])
+          .compareTo(deviceDataOrder.indexOf(DeviceDataType.values[b.type]));
+    });
+    return rows;
   }
 
   void saveHistory(List<DeviceData> readings) {

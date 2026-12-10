@@ -133,7 +133,7 @@ final class VentilationHistoryProvider extends $FunctionalProvider<
 }
 
 String _$ventilationHistoryHash() =>
-    r'cf2f2a6f627b49c893da3efdb9c9175f33f526e9';
+    r'f0a524a93bb18c5bd4c9b68ebba656dede802f7d';
 
 /// All ventilation events for a device, newest first.
 
@@ -226,7 +226,7 @@ final class VentilationEventProvider extends $FunctionalProvider<
   }
 }
 
-String _$ventilationEventHash() => r'2f00eb32596de83cb2c452257f682676154904a5';
+String _$ventilationEventHash() => r'162ead4160c50025050a9fbd1697bce24b6570ab';
 
 /// One event by id.
 

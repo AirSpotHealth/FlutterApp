@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/models/device_ui_mode.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/assets.dart';
@@ -6,26 +7,7 @@ import 'package:airspothealth/core/widgets/button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum UIMode {
-  graph,
-  bar,
-  plain;
-
-  String get displayName {
-    switch (this) {
-      case UIMode.plain:
-        return 'Plain';
-      case UIMode.graph:
-        return 'Graph';
-      case UIMode.bar:
-        return 'Colour Bars';
-    }
-  }
-
-  static UIMode fromValue(int value) {
-    return UIMode.values[value];
-  }
-
+extension _UIModeImage on UIMode {
   String get imagePath {
     switch (this) {
       case UIMode.plain:

@@ -65,7 +65,7 @@ final class SensorErrorNotifierProvider
 }
 
 String _$sensorErrorNotifierHash() =>
-    r'c4a4f0ea454cf5c505de099f07b4405108a5b9ab';
+    r'20d0c880a4eabd4c3bb2082b8f395cd4c111407f';
 
 /// Provider for tracking sensor error state per device
 /// Returns null when no error, SensorErrorState when sensor has failed

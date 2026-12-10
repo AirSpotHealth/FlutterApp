@@ -44,7 +44,7 @@ final class AutoSyncNotifierProvider
   }
 }
 
-String _$autoSyncNotifierHash() => r'c19ad501b3ec39194832594a6d91dac512093336';
+String _$autoSyncNotifierHash() => r'78b4b81f91ef98b590d15a0d117a1d2194ac9356';
 
 /// Global provider for auto-sync. Lives for the lifetime of the app.
 

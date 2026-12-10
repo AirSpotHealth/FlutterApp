@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 // ignore_for_file: deprecated_member_use
 
@@ -7,7 +8,6 @@ import 'package:airspothealth/features/device_settings/service/reading_csv.dart'
 
 import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/core/models/device_data_type.dart';
-import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
@@ -16,7 +16,6 @@ import 'package:airspothealth/features/device_settings/models/progress_model.dar
 import 'package:file_saver/file_saver.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:isar_plus/isar_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -108,35 +107,9 @@ class DeviceDataDownloadNotifier extends _$DeviceDataDownloadNotifier {
 
     debugPrint('Fetching device data for: $lower - $upper');
 
-    final List<DeviceData> dataList = ref.read(isarServiceProvider).read(
-      (isar) {
-        return isar.deviceDatas
-            .where()
-            .deviceIdEqualTo(deviceId)
-            .not()
-            .typeEqualTo(DeviceDataType.empty.index)
-            .isLiveCo2EqualTo(false)
-            .dateTimeGreaterThanOrEqualTo(lower)
-            .dateTimeLessThanOrEqualTo(upper)
-            .findAll();
-      },
-    );
-
-    // remove the data that has 0 value and is of type co2
-    dataList.removeWhere((element) =>
-        element.value == 0 && element.type == DeviceDataType.co2.index);
-
-    // sort by first date time and then by the custom sort order deviceDataOrder
-    dataList.sort((a, b) {
-      if (a.dateTime == b.dateTime) {
-        return deviceDataOrder
-            .indexOf(DeviceDataType.values[a.type])
-            .compareTo(deviceDataOrder.indexOf(DeviceDataType.values[b.type]));
-      }
-      return a.dateTime.compareTo(b.dateTime);
-    });
-
-    return dataList;
+    return ref
+        .read(deviceRepositoryProvider(deviceId))
+        .exportReadings(lower, upper);
   }
 
   String _generateCsvContent(List<DeviceData> deviceDatas) {

@@ -89,3 +89,26 @@ class IsarService {
   IsarCollection<String, VentilationEvent> get ventilationEvents =>
       _isar.ventilationEvents;
 }
+
+// Shared catalog and cross-device queries. Keep Isar transactions in this layer.
+extension DeviceCatalogQueries on IsarService {
+  List<BleDevice> savedDevices() =>
+      read((isar) => isar.bleDevices.where().findAll());
+
+  List<VentilationEvent> ventilationHistory(String deviceId) =>
+      read((isar) => isar.ventilationEvents
+          .where()
+          .deviceIdEqualTo(deviceId)
+          .sortByStartedAtDesc()
+          .findAll());
+
+  VentilationEvent? ventilationEvent(String id) =>
+      read((isar) => isar.ventilationEvents.get(id));
+
+  Future<int> countUnsynced(String deviceId) =>
+      readAsync((isar) => isar.deviceDatas
+          .where()
+          .deviceIdEqualTo(deviceId)
+          .syncedEqualTo(false)
+          .count());
+}

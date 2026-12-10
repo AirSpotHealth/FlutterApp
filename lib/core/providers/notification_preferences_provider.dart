@@ -1,7 +1,6 @@
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:airspothealth/core/models/notification_preferences.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:flutter/foundation.dart';
-import 'package:isar_plus/isar_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'notification_preferences_provider.g.dart';
@@ -11,18 +10,9 @@ part 'notification_preferences_provider.g.dart';
 @Riverpod(name: 'notificationPreferencesProvider', keepAlive: true)
 class NotificationPreferencesNotifier
     extends _$NotificationPreferencesNotifier {
-  final IsarService _isarService = IsarService();
-
   @override
-  NotificationPreferences build(String deviceId) {
-    final prefs = _isarService.read<NotificationPreferences?>((isar) {
-      return isar.notificationPreferences
-          .where()
-          .deviceIdEqualTo(deviceId)
-          .findFirst();
-    });
-    return prefs ?? NotificationPreferences.empty(deviceId: deviceId);
-  }
+  NotificationPreferences build(String deviceId) =>
+      ref.watch(deviceRepositoryProvider(deviceId)).preferences();
 
   /// Update notification preferences
   Future<void> updatePreferences(
@@ -31,12 +21,10 @@ class NotificationPreferencesNotifier
   }) async {
     try {
       final updated = update(state);
-      state = updated;
       if (persist) {
-        _isarService.write((isar) {
-          isar.notificationPreferences.put(updated);
-        });
+        ref.read(deviceRepositoryProvider(deviceId)).savePreferences(updated);
       }
+      state = updated;
     } catch (e, stackTrace) {
       debugPrint('Error updating notification preferences: $e\n$stackTrace');
       rethrow;

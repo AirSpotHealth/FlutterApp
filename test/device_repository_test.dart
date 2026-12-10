@@ -72,7 +72,7 @@ void main() {
     repo.saveHistory([sample(72)]);
     expect(repo.latestValue(), 572);
     expect(storage.reads, 2);
-    repo.clearHistory();
+    repo.resetHistory(clearReadings: true);
     expect(repo.latestValue(), isNull);
     expect(storage.reads, 3);
   });
@@ -111,8 +111,8 @@ void main() {
     await updates.future.timeout(const Duration(seconds: 5));
     final extrema = container.read(deviceReadingExtremaProvider(request));
     expect((extrema.min?.value, extrema.max?.value), (700, 900));
-    expect(
-        container.read(deviceHistoryDataRequestProvider('screen').exists), isFalse);
+    expect(container.read(deviceHistoryDataRequestProvider('screen').exists),
+        isFalse);
     subscription.close();
     await container.pump();
     await container.pump();

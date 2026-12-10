@@ -1,21 +1,14 @@
-import 'package:airspothealth/core/services/device_repository.dart';
 import 'dart:async';
 import '../service/firmware_update_log.dart';
 import 'package:airspothealth/core/utils/user_facing_error.dart';
-import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
-import 'package:airspothealth/core/services/history_coverage_service.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/services/ble_communicator_service.dart';
 import 'package:airspothealth/features/device_settings/service/slim_factory_reset.dart';
-import 'package:airspothealth/core/models/device_data.dart';
-import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
-import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:isar_plus/isar_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'device_factory_reset_provider.g.dart';
@@ -76,18 +69,9 @@ class DeviceFactoryResetNotifier extends _$DeviceFactoryResetNotifier {
         throw StateError(
             'Wait for the device model to be identified before resetting.');
       }
-      if ((communicator.isSlimDevice || model == DeviceModel.airspotSlim) &&
-          ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
-        ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).clear();
-      }
-      ref.read(bleSavedDevicesProvider.notifier).resetDeviceFetchTime(deviceId);
-      ref.read(isarServiceProvider).write((isar) {
-        isar.deviceSettings.where().deviceIdEqualTo(deviceId).deleteAll();
-        isar.deviceDatas.where().deviceIdEqualTo(deviceId).deleteAll();
-        HistoryCoverageService.clearDevice(isar, deviceId);
-      });
+      ref.read(bleSavedDevicesProvider.notifier).resetDeviceFetchTime(deviceId,
+          clearReadings: true, clearSettings: true);
       log.record(logId, 'success');
-      ref.read(deviceRepositoryProvider(deviceId)).invalidateWindow();
       state = AsyncSuccess(true);
     } catch (error) {
       log.record(logId, 'failed', FirmwareUpdateLog.errorDetails(error));
