@@ -49,9 +49,8 @@ class BleDevice {
 
   /// Computed from [deviceModelValue]. Not stored directly in Isar.
   @ignore
-  DeviceModel? get deviceModel => deviceModelValue != null
-      ? DeviceModel.values[deviceModelValue!]
-      : null;
+  DeviceModel? get deviceModel =>
+      deviceModelValue != null ? DeviceModel.values[deviceModelValue!] : null;
 
   BleDevice copyWith({
     String? deviceId,
@@ -63,6 +62,7 @@ class BleDevice {
     DateTime? lastFetchedStartDate,
     DateTime? lastFetchedEndDate,
     int? deviceModelValue,
+    bool clearFetchDates = false,
   }) {
     return BleDevice(
       deviceId: deviceId ?? this.deviceId,
@@ -71,8 +71,12 @@ class BleDevice {
       platform: platform ?? this.platform,
       alias: alias ?? this.alias,
       firmwareVersion: firmwareVersion ?? this.firmwareVersion,
-      lastFetchedStartDate: lastFetchedStartDate ?? this.lastFetchedStartDate,
-      lastFetchedEndDate: lastFetchedEndDate ?? this.lastFetchedEndDate,
+      lastFetchedStartDate: clearFetchDates
+          ? null
+          : lastFetchedStartDate ?? this.lastFetchedStartDate,
+      lastFetchedEndDate: clearFetchDates
+          ? null
+          : lastFetchedEndDate ?? this.lastFetchedEndDate,
       deviceModelValue: deviceModelValue ?? this.deviceModelValue,
     );
   }

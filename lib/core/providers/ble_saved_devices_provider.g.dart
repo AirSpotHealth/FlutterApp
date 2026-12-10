@@ -42,7 +42,7 @@ final class BleSavedDevicesNotifierProvider
 }
 
 String _$bleSavedDevicesNotifierHash() =>
-    r'a965e2a19cd1166c9ac3a62c10f99e9519b74940';
+    r'15eb3b5509289910cc0a501dda458c9a20ff5afd';
 
 abstract class _$BleSavedDevicesNotifier extends $Notifier<List<BleDevice>> {
   List<BleDevice> build();

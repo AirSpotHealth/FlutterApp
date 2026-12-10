@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/core/services/device_removal_service.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/core/services/history_coverage_service.dart';
@@ -216,23 +217,21 @@ class BleSavedDevicesNotifier extends _$BleSavedDevicesNotifier {
     state = build();
   }
 
-  void resetDeviceFetchTime(String deviceId) {
-    final device = state.firstWhereOrNull((d) => d.deviceId == deviceId);
-
-    if (device == null) {
-      return;
+  void resetDeviceFetchTime(String deviceId, {bool clearReadings = false}) {
+    if (clearReadings &&
+        ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
+      ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).clear();
     }
-
     ref.read(isarServiceProvider).write((isar) {
+      final updated =
+          isar.bleDevices.get(deviceId)?.copyWith(clearFetchDates: true);
+      if (clearReadings) {
+        isar.deviceDatas.where().deviceIdEqualTo(deviceId).deleteAll();
+      }
       HistoryCoverageService.clearDevice(isar, deviceId);
-      isar.bleDevices.put(device.copyWith(
-        lastFetchedStartDate: null,
-        lastFetchedEndDate: null,
-      ));
+      if (updated != null) isar.bleDevices.put(updated);
     });
-
-    state =
-        state.map((d) => d.deviceId == device.deviceId ? device : d).toList();
+    reloadDevices();
   }
 
   BleDevice? getDeviceById(String deviceId) =>

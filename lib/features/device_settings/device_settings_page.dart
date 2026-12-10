@@ -3,16 +3,13 @@ import 'package:airspothealth/features/device_settings/widgets/initial_settling_
 import 'models/slim_settling_state.dart';
 import 'widgets/slim_measurement_icon.dart';
 import 'package:airspothealth/features/device_settings/widgets/slim_settling_card.dart';
-import 'package:airspothealth/core/services/history_coverage_service.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/models/device_capabilities.dart';
-import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
-import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/core/services/live_activity_service.dart';
 import 'package:airspothealth/core/utils/assets.dart';
@@ -23,7 +20,6 @@ import 'package:airspothealth/core/widgets/icon_bg_widget.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
-import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
 import 'package:airspothealth/features/device_settings/widgets/alarm_setting_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/auto_connect_setting_widget.dart';
@@ -47,7 +43,6 @@ import 'package:airspothealth/features/device_settings/widgets/vibrate_setting_w
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:isar_plus/isar_plus.dart';
 
 class DeviceSettingsPage extends ConsumerStatefulWidget {
   const DeviceSettingsPage({required this.deviceId, super.key});
@@ -376,17 +371,9 @@ class DeleteLocalCacheWidget extends ConsumerWidget {
             child: Icon(Icons.delete, color: Colors.black)),
       ),
       onTap: () {
-        ref.read(isarServiceProvider).write((isar) {
-          isar.deviceDatas.where().deviceIdEqualTo(deviceId).deleteAll();
-          HistoryCoverageService.clearDevice(isar, deviceId);
-        });
-        // remove last fetched date from the cache
         ref
             .read(bleSavedDevicesProvider.notifier)
-            .resetDeviceFetchTime(deviceId);
-
-        ref.invalidate(deviceHistoryDataRequestProvider(deviceId));
-
+            .resetDeviceFetchTime(deviceId, clearReadings: true);
         ref.context.showSnackBar('Local cache deleted');
       },
     );
