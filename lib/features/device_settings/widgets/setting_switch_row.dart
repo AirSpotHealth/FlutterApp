@@ -39,9 +39,10 @@ class SettingSwitchRow extends StatelessWidget {
                               decoration: TextDecoration.underline))),
                   const SizedBox(width: 12),
                 ],
-                SizedBox(
-                    height: 24,
-                    child: Switch(value: value, onChanged: onChanged)),
+                Semantics(
+                  label: title,
+                  child: Switch(value: value, onChanged: onChanged),
+                ),
               ],
             )),
       );
