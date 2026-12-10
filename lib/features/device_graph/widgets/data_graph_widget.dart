@@ -162,7 +162,7 @@ class DataGraphWidget extends ConsumerStatefulWidget {
 }
 
 class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
-  List<DeviceData> get currentDataList => List.from(widget.deviceDataList);
+  List<DeviceData> get currentDataList => widget.deviceDataList;
 
   bool get loading => widget.loading;
 
@@ -170,24 +170,31 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
 
   dynamic get amberThreshold => widget.deviceSettings.yellowUpperLimit;
 
-  late GraphDataDuration duration = widget.duration;
-
-  @override
-  void didUpdateWidget(DataGraphWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.duration != widget.duration) {
-      duration = widget.duration;
-    }
-  }
+  GraphDataDuration get duration => widget.duration;
+  Object? _optionInputs;
+  String _option = '';
 
   @override
   Widget build(BuildContext context) {
-    final GraphSettings settings = ref.watch(graphSettingsProvider);
-
-    final String currentOption = _buildOption(settings, duration.dateTimeRange);
+    final settings = ref.watch(graphSettingsProvider);
+    final inputs = (
+      currentDataList,
+      loading,
+      greenThreshold,
+      amberThreshold,
+      duration.name,
+      duration.dateTimeRange,
+      widget.mapIconDataUrl,
+      settings,
+      DateTime.now().day
+    );
+    if (_optionInputs != inputs) {
+      _option = _buildOption(settings, duration.dateTimeRange);
+      _optionInputs = inputs;
+    }
 
     return EChart(
-      option: currentOption,
+      option: _option,
       onMapHandoff: widget.onMapHandoff,
     );
   }

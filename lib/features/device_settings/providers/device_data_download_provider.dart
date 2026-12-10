@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 // ignore_for_file: deprecated_member_use
 
 import 'dart:io';
@@ -10,7 +11,6 @@ import 'package:airspothealth/core/providers/isar_service_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
-import 'package:airspothealth/features/device_graph/providers/device_historical_data_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/graph_range_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:file_saver/file_saver.dart';
@@ -193,8 +193,9 @@ class DeviceDataDownloadNotifier extends _$DeviceDataDownloadNotifier {
     state = AsyncInProgress(0.5, message: 'Downloading device data....');
 
     ref.read(graphDurationProvider.notifier).setDuration(duration);
-    ref.invalidate(deviceHistoricalDataProvider(
-        DeviceHistoryDataRequest(deviceId, duration)));
+    ref
+        .read(deviceHistoryDataRequestProvider(deviceId).notifier)
+        .requestForRange(duration);
   }
 
   void setProgress(double progress) {

@@ -1,3 +1,4 @@
+import 'providers/graph_range_provider.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/app_logo.dart';
@@ -14,13 +15,48 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-class DeviceGraphPage extends ConsumerWidget {
+class DeviceGraphPage extends ConsumerStatefulWidget {
   const DeviceGraphPage({required this.deviceId, super.key});
 
   final String deviceId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DeviceGraphPage> createState() => _DeviceGraphPageState();
+}
+
+class _DeviceGraphPageState extends ConsumerState<DeviceGraphPage> {
+  String get deviceId => widget.deviceId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(graphDurationProvider.notifier).validateDateTimeRange();
+      ref.listenManual(graphDurationProvider, (previous, next) {
+        ref
+            .read(deviceHistoryDataRequestProvider(deviceId).notifier)
+            .requestForRange(next);
+      }, fireImmediately: true);
+    });
+  }
+
+  @override
+  void didUpdateWidget(DeviceGraphPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deviceId != deviceId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref
+              .read(deviceHistoryDataRequestProvider(deviceId).notifier)
+              .requestForRange(ref.read(graphDurationProvider));
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final BleDevice device = ref.read(bleDeviceProvider(deviceId));
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;

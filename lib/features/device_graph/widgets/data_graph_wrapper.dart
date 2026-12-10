@@ -40,11 +40,6 @@ class _DataGraphWrapperState extends ConsumerState<DataGraphWrapper> {
   @override
   void initState() {
     super.initState();
-    // check if the duration is today and timerange is not today
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-      ref.read(graphDurationProvider.notifier).validateDateTimeRange();
-    });
-
     _loadMapIcon();
   }
 

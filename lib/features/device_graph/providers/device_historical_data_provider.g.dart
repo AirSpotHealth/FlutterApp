@@ -52,7 +52,7 @@ final class DeviceHistoricalDataNotifierProvider extends $AsyncNotifierProvider<
 }
 
 String _$deviceHistoricalDataNotifierHash() =>
-    r'f6ad9f580be209702f2a44b4c17aa71b0274c476';
+    r'b0efcc2e73696a30c426e67bfc63f2d2fd1d9827';
 
 final class DeviceHistoricalDataNotifierFamily extends $Family
     with

@@ -1,3 +1,5 @@
+import 'package:isar_plus/isar_plus.dart';
+import 'package:airspothealth/core/utils/app_utils.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:typed_data';
@@ -83,6 +85,113 @@ class DeviceHistoryDataRequestNotifier
     _flushTimer = Timer(const Duration(seconds: 2), () {
       _commitData();
     });
+  }
+
+  void requestForRange(GraphDataDuration range) {
+    final device = ref.read(bleDeviceProvider(deviceId));
+    if (device.deviceModel != DeviceModel.airspotSlim &&
+        !AppUtils.isNewFirmwareVersion(device.firmwareVersion)) {
+      _requestLegacyHistory(range.dateTimeRange);
+      return;
+    }
+    if (state is AsyncInProgress &&
+        requestedDateTimeRange == range.dateTimeRange) {
+      return;
+    }
+    request(range);
+  }
+
+  void _requestLegacyHistory(DateTimeRange dateTimeRange) {
+    DateTime startDate = dateTimeRange.start;
+    DateTime endDate = dateTimeRange.end;
+
+    // if start date is today then end date should be now because dateTimeRange returns the end of the day for today
+    if (startDate.isToday) {
+      endDate = DateTime.now();
+    }
+
+    // Retrieve the BLE device information from the local database
+    final bleDevice = ref.read(isarServiceProvider).read<BleDevice?>((isar) =>
+        isar.bleDevices.where().deviceIdEqualTo(deviceId).findFirst());
+
+    if (bleDevice == null) {
+      return;
+    }
+
+    // Check existing fetched dates
+    final lastFetchedStartDate = bleDevice.lastFetchedStartDate;
+    final lastFetchedEndDate = bleDevice.lastFetchedEndDate;
+
+    debugPrint(
+        'Last fetched start date: $lastFetchedStartDate, Last fetched end date: $lastFetchedEndDate');
+
+    if (lastFetchedStartDate == null || lastFetchedEndDate == null) {
+      // No data has been fetched yet; fetch all data
+      ref.read(bleDeviceCommunicationProvider(deviceId).notifier).sendCommand(
+          DeviceCmdUtils.getCo2HistoryOld(
+              startDate: startDate, endDate: endDate));
+
+      // Update lastFetchedStartDate and lastFetchedEndDate in the local database
+      ref.read(isarServiceProvider).write((isar) {
+        isar.bleDevices.put(bleDevice.copyWith(
+            lastFetchedStartDate: startDate, lastFetchedEndDate: endDate));
+      });
+
+      return;
+    }
+
+    // Condition 1: Check if the lastFetched range fully includes the requested range
+    if (lastFetchedStartDate.isBeforeOrEqual(startDate) &&
+        lastFetchedEndDate.isAfterOrEqual(endDate)) {
+      // No need to fetch data; the required range is already covered
+      debugPrint(
+          'No need to fetch data; the required range is already covered');
+      return;
+    }
+
+    // Determine the range(s) to fetch
+    DateTime? fetchStart;
+    DateTime? fetchEnd;
+
+    if (startDate.isAfterOrEqual(lastFetchedEndDate)) {
+      // Condition 2: Requested range is after the last fetched range
+      fetchStart = startDate;
+      fetchEnd = endDate;
+    } else if (endDate.isBeforeOrEqual(lastFetchedStartDate)) {
+      // Condition 3: Requested range is before the last fetched range
+      fetchStart = startDate;
+      fetchEnd = endDate;
+    } else {
+      // Condition 4: Requested range overlaps with the last fetched range
+      if (startDate.isBefore(lastFetchedStartDate)) {
+        fetchStart = startDate;
+        fetchEnd = lastFetchedStartDate.subtract(const Duration(seconds: 1));
+      } else if (endDate.isAfter(lastFetchedEndDate)) {
+        fetchStart = lastFetchedEndDate.add(const Duration(seconds: 1));
+        fetchEnd = endDate;
+      }
+    }
+
+    debugPrint('Fetch start: $fetchStart, Fetch end: $fetchEnd');
+
+    // If fetch range is determined, send the command to the device
+    if (fetchStart != null && fetchEnd != null) {
+      ref.read(bleDeviceCommunicationProvider(deviceId).notifier).sendCommand(
+          DeviceCmdUtils.getCo2HistoryOld(
+              startDate: fetchStart, endDate: fetchEnd));
+
+      // Update lastFetchedStartDate and lastFetchedEndDate in the local database
+      ref.read(isarServiceProvider).write((isar) {
+        isar.bleDevices.put(bleDevice.copyWith(
+          lastFetchedStartDate: fetchStart!.isBefore(lastFetchedStartDate)
+              ? fetchStart
+              : lastFetchedStartDate,
+          lastFetchedEndDate: fetchEnd!.isAfter(lastFetchedEndDate)
+              ? fetchEnd
+              : lastFetchedEndDate,
+        ));
+      });
+    }
   }
 
   void request(GraphDataDuration duration) {

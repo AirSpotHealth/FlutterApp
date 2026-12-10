@@ -107,7 +107,7 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
-  test('opening the Slim graph initializes before starting a history request',
+  test('observing stored history sends no commands until a range is requested',
       () async {
     storage.write((isar) => isar.deviceDatas.putAll(readings(1, 2)));
     final graph = deviceHistoricalDataProvider(
@@ -122,6 +122,8 @@ void main() {
       final data = await container.read(graph.future);
       expect(data.map((record) => record.value), [700, 800]);
       expect(container.read(graph).hasError, false);
+      expect(commands, isEmpty);
+      container.read(provider.notifier).requestForRange(range(1, 3));
       expect(container.read(provider), isA<AsyncInProgress>());
       expect(commands, hasLength(1));
 
