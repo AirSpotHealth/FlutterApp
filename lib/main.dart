@@ -1,5 +1,6 @@
 import 'package:airspothealth/core/providers/device_provider_lifecycle.dart';
 import 'package:airspothealth/core/router/app_router.dart';
+import 'package:airspothealth/core/router/startup_view.dart';
 import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:airspothealth/core/services/live_activity_service.dart';
 import 'package:airspothealth/core/services/notification_service.dart';
@@ -15,6 +16,11 @@ import 'package:material_ui/material_ui.dart' hide DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 
 import 'firebase_options.dart';
 
@@ -34,34 +40,31 @@ class _Bootstrap extends ConsumerStatefulWidget {
 }
 
 class _BootstrapState extends ConsumerState<_Bootstrap> {
-  late final Future<void> _ready = _initialize();
+  late final Future<Uri?> _ready = _initialize();
 
-  Future<void> _initialize() async {
+  Future<Uri?> _initialize() async {
     await _initializeServices();
     if (mounted) {
       await ref.read(ventilationCoordinatorProvider).drainPendingActions();
     }
+    if (defaultTargetPlatform != TargetPlatform.iOS) return null;
+    // An iOS scene plugin may consume the cold-launch URL before Flutter's
+    // navigation channel sees it. AppLinks retains that URL for this launch.
+    try {
+      final uri = await AppLinks().getInitialLink();
+      return uri != null && isAirspotLaunchLink(uri) ? uri : null;
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<void>(
-        future: _ready,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done &&
-              !snapshot.hasError) {
-            return const AirspotApp();
-          }
-          return MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.theme,
-            home: Scaffold(
-                body: Center(
-                    child: snapshot.hasError
-                        ? const Text(
-                            'AirSpot could not start. Close and reopen the app.')
-                        : const CircularProgressIndicator())),
-          );
-        },
+  Widget build(BuildContext context) => StartupView(
+        ready: _ready,
+        router: AppRouter.router,
+        child: const AirspotApp(),
       );
 }
 
