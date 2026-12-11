@@ -1,4 +1,5 @@
 import 'firmware_update_log_share.dart';
+import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
@@ -57,11 +58,12 @@ class _FactoryResetSheet extends ConsumerWidget {
         DeviceModel.airspotSlim;
     ref.listen(deviceFactoryResetProvider(deviceId), (_, state) {
       if (state is AsyncSuccess<bool>) {
-        context.pop();
-        context.pop();
+        final router = GoRouter.of(context);
         context.showSnackBar(isSlim
             ? 'Reset complete. Keep it off the charger and release the button. Wait 5 seconds, then press the button to turn it on.'
             : 'Device factory reset successfully');
+        Navigator.of(context).pop();
+        router.goNamed(RouteNames.devices);
       }
     });
     final resetProgress = ref.watch(deviceFactoryResetProvider(deviceId));

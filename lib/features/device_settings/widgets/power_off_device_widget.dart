@@ -1,4 +1,6 @@
 import 'package:airspothealth/core/models/device_model.dart';
+import 'package:airspothealth/core/router/route_names.dart';
+import 'package:go_router/go_router.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
@@ -75,8 +77,9 @@ class PowerOffDeviceWidget extends ConsumerWidget {
                           .read(
                               bleDeviceCommunicationProvider(deviceId).notifier)
                           .sendCommand(DeviceCmdUtils.powerOff());
+                      final router = GoRouter.of(context);
                       Navigator.of(context).pop();
-                      Navigator.of(context).pop();
+                      router.goNamed(RouteNames.devices);
                     },
                   ),
                 ],

@@ -135,6 +135,10 @@ final DeviceSettingsSchema = IsarGeneratedSchema(
         name: 'showLiveActivity',
         type: IsarType.bool,
       ),
+      IsarPropertySchema(
+        name: 'chargingAlertsMuted',
+        type: IsarType.bool,
+      ),
     ],
     indexes: [],
   ),
@@ -199,6 +203,7 @@ int serializeDeviceSettings(IsarWriter writer, DeviceSettings object) {
   IsarCore.writeDouble(writer, 24, object.scaling);
   IsarCore.writeBool(writer, 25, value: object.flightMode);
   IsarCore.writeBool(writer, 26, value: object.showLiveActivity);
+  IsarCore.writeBool(writer, 27, value: object.chargingAlertsMuted);
   return Isar.fastHash(object.deviceId);
 }
 
@@ -380,6 +385,8 @@ DeviceSettings deserializeDeviceSettings(IsarReader reader) {
   _flightMode = IsarCore.readBool(reader, 25);
   final bool _showLiveActivity;
   _showLiveActivity = IsarCore.readBool(reader, 26);
+  final bool _chargingAlertsMuted;
+  _chargingAlertsMuted = IsarCore.readBool(reader, 27);
   final object = DeviceSettings(
     alarmEnabled: _alarmEnabled,
     vibrationEnabled: _vibrationEnabled,
@@ -407,6 +414,7 @@ DeviceSettings deserializeDeviceSettings(IsarReader reader) {
     scaling: _scaling,
     flightMode: _flightMode,
     showLiveActivity: _showLiveActivity,
+    chargingAlertsMuted: _chargingAlertsMuted,
   );
   return object;
 }
@@ -590,6 +598,8 @@ dynamic deserializeDeviceSettingsProp(IsarReader reader, int property) {
       return IsarCore.readBool(reader, 25);
     case 26:
       return IsarCore.readBool(reader, 26);
+    case 27:
+      return IsarCore.readBool(reader, 27);
     default:
       throw ArgumentError('Unknown property: $property');
   }
@@ -621,6 +631,7 @@ sealed class _DeviceSettingsUpdate {
     double? scaling,
     bool? flightMode,
     bool? showLiveActivity,
+    bool? chargingAlertsMuted,
   });
 }
 
@@ -655,6 +666,7 @@ class _DeviceSettingsUpdateImpl implements _DeviceSettingsUpdate {
     Object? scaling = ignore,
     Object? flightMode = ignore,
     Object? showLiveActivity = ignore,
+    Object? chargingAlertsMuted = ignore,
   }) {
     return collection.updateProperties([
           deviceId
@@ -684,6 +696,7 @@ class _DeviceSettingsUpdateImpl implements _DeviceSettingsUpdate {
           if (scaling != ignore) 24: scaling as double?,
           if (flightMode != ignore) 25: flightMode as bool?,
           if (showLiveActivity != ignore) 26: showLiveActivity as bool?,
+          if (chargingAlertsMuted != ignore) 27: chargingAlertsMuted as bool?,
         }) >
         0;
   }
@@ -715,6 +728,7 @@ sealed class _DeviceSettingsUpdateAll {
     double? scaling,
     bool? flightMode,
     bool? showLiveActivity,
+    bool? chargingAlertsMuted,
   });
 }
 
@@ -749,6 +763,7 @@ class _DeviceSettingsUpdateAllImpl implements _DeviceSettingsUpdateAll {
     Object? scaling = ignore,
     Object? flightMode = ignore,
     Object? showLiveActivity = ignore,
+    Object? chargingAlertsMuted = ignore,
   }) {
     return collection.updateProperties(deviceId, {
       if (alarmEnabled != ignore) 1: alarmEnabled as bool?,
@@ -775,6 +790,7 @@ class _DeviceSettingsUpdateAllImpl implements _DeviceSettingsUpdateAll {
       if (scaling != ignore) 24: scaling as double?,
       if (flightMode != ignore) 25: flightMode as bool?,
       if (showLiveActivity != ignore) 26: showLiveActivity as bool?,
+      if (chargingAlertsMuted != ignore) 27: chargingAlertsMuted as bool?,
     });
   }
 }
@@ -810,6 +826,7 @@ sealed class _DeviceSettingsQueryUpdate {
     double? scaling,
     bool? flightMode,
     bool? showLiveActivity,
+    bool? chargingAlertsMuted,
   });
 }
 
@@ -844,6 +861,7 @@ class _DeviceSettingsQueryUpdateImpl implements _DeviceSettingsQueryUpdate {
     Object? scaling = ignore,
     Object? flightMode = ignore,
     Object? showLiveActivity = ignore,
+    Object? chargingAlertsMuted = ignore,
   }) {
     return query.updateProperties(limit: limit, {
       if (alarmEnabled != ignore) 1: alarmEnabled as bool?,
@@ -870,6 +888,7 @@ class _DeviceSettingsQueryUpdateImpl implements _DeviceSettingsQueryUpdate {
       if (scaling != ignore) 24: scaling as double?,
       if (flightMode != ignore) 25: flightMode as bool?,
       if (showLiveActivity != ignore) 26: showLiveActivity as bool?,
+      if (chargingAlertsMuted != ignore) 27: chargingAlertsMuted as bool?,
     });
   }
 }
@@ -914,6 +933,7 @@ class _DeviceSettingsQueryBuilderUpdateImpl
     Object? scaling = ignore,
     Object? flightMode = ignore,
     Object? showLiveActivity = ignore,
+    Object? chargingAlertsMuted = ignore,
   }) {
     final q = query.build();
     try {
@@ -943,6 +963,7 @@ class _DeviceSettingsQueryBuilderUpdateImpl
         if (scaling != ignore) 24: scaling as double?,
         if (flightMode != ignore) 25: flightMode as bool?,
         if (showLiveActivity != ignore) 26: showLiveActivity as bool?,
+        if (chargingAlertsMuted != ignore) 27: chargingAlertsMuted as bool?,
       });
     } finally {
       q.close();
@@ -2105,6 +2126,20 @@ extension DeviceSettingsQueryFilter
       );
     });
   }
+
+  QueryBuilder<DeviceSettings, DeviceSettings, QAfterFilterCondition>
+      chargingAlertsMutedEqualTo(
+    bool value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 27,
+          value: value,
+        ),
+      );
+    });
+  }
 }
 
 extension DeviceSettingsQueryObject
@@ -2457,6 +2492,20 @@ extension DeviceSettingsQuerySortBy
       return query.addSortBy(26, sort: Sort.desc);
     });
   }
+
+  QueryBuilder<DeviceSettings, DeviceSettings, QAfterSortBy>
+      sortByChargingAlertsMuted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(27);
+    });
+  }
+
+  QueryBuilder<DeviceSettings, DeviceSettings, QAfterSortBy>
+      sortByChargingAlertsMutedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(27, sort: Sort.desc);
+    });
+  }
 }
 
 extension DeviceSettingsQuerySortThenBy
@@ -2792,6 +2841,20 @@ extension DeviceSettingsQuerySortThenBy
       return query.addSortBy(26, sort: Sort.desc);
     });
   }
+
+  QueryBuilder<DeviceSettings, DeviceSettings, QAfterSortBy>
+      thenByChargingAlertsMuted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(27);
+    });
+  }
+
+  QueryBuilder<DeviceSettings, DeviceSettings, QAfterSortBy>
+      thenByChargingAlertsMutedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(27, sort: Sort.desc);
+    });
+  }
 }
 
 extension DeviceSettingsQueryWhereDistinct
@@ -2954,6 +3017,13 @@ extension DeviceSettingsQueryWhereDistinct
       distinctByShowLiveActivity() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(26);
+    });
+  }
+
+  QueryBuilder<DeviceSettings, DeviceSettings, QAfterDistinct>
+      distinctByChargingAlertsMuted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(27);
     });
   }
 }
@@ -3123,6 +3193,13 @@ extension DeviceSettingsQueryProperty1
       showLiveActivityProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(26);
+    });
+  }
+
+  QueryBuilder<DeviceSettings, bool, QAfterProperty>
+      chargingAlertsMutedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(27);
     });
   }
 }
@@ -3302,6 +3379,13 @@ extension DeviceSettingsQueryProperty2<R>
       showLiveActivityProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(26);
+    });
+  }
+
+  QueryBuilder<DeviceSettings, (R, bool), QAfterProperty>
+      chargingAlertsMutedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(27);
     });
   }
 }
@@ -3485,6 +3569,13 @@ extension DeviceSettingsQueryProperty3<R1, R2>
       showLiveActivityProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(26);
+    });
+  }
+
+  QueryBuilder<DeviceSettings, (R1, R2, bool), QOperations>
+      chargingAlertsMutedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(27);
     });
   }
 }

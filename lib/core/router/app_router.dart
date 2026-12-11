@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/pages/advanced_device_settings_page.dart';
 import 'package:airspothealth/core/router/redirect_handler.dart';
 import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/features/add_device/add_device_page.dart';
@@ -110,6 +111,11 @@ class AppRouter {
                   return DeviceSettingsPage(deviceId: deviceId);
                 },
                 routes: [
+                  GoRoute(
+                    path: 'advanced',
+                    name: RouteNames.advancedDeviceSettings,
+                    builder: (_, state) => AdvancedDeviceSettingsPage(deviceId: state.pathParameters['deviceId']!),
+                  ),
                   // Route for time settings within device settings
                   GoRoute(
                     path: 'time-settings',

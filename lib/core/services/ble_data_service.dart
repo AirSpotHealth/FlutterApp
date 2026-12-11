@@ -185,7 +185,8 @@ class BleDataService {
         if (Platform.isIOS) {
           final model = bleDevice.deviceModel ??
               DeviceModel.fromDeviceName(bleDevice.name);
-          if (battery.startedChargingAfter(previous, model)) {
+          if (battery.startedChargingAfter(previous, model) &&
+              !ref.read(deviceSettingsProvider(deviceId)).chargingAlertsMuted) {
             final alias = bleDevice.alias?.trim() ?? '';
             NotificationService.setChargingAlert(deviceId,
                 deviceName: alias.isNotEmpty ? alias : bleDevice.name);
