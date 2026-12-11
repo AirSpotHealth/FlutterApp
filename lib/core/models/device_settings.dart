@@ -88,6 +88,7 @@ class DeviceSettings {
 
   /// Show Live Activity
   final bool showLiveActivity;
+  final bool chargingAlertsMuted;
 
   DeviceSettings({
     required this.deviceId,
@@ -119,6 +120,7 @@ class DeviceSettings {
     this.scaling = 1.0,
     this.flightMode = false,
     this.showLiveActivity = false,
+    this.chargingAlertsMuted = false,
   });
 
   DeviceSettings.empty({required this.deviceId})
@@ -146,7 +148,8 @@ class DeviceSettings {
         alarmLevels = defaultAlarmLevels,
         scaling = 1.0,
         flightMode = false,
-        showLiveActivity = false;
+        showLiveActivity = false,
+        chargingAlertsMuted = false;
 
   DeviceSettings copyWith({
     bool? alarmEnabled,
@@ -176,6 +179,7 @@ class DeviceSettings {
     double? scaling,
     bool? flightMode,
     bool? showLiveActivity,
+    bool? chargingAlertsMuted,
   }) {
     return DeviceSettings(
       alarmEnabled: alarmEnabled ?? this.alarmEnabled,
@@ -206,6 +210,7 @@ class DeviceSettings {
       scaling: scaling ?? this.scaling,
       flightMode: flightMode ?? this.flightMode,
       showLiveActivity: showLiveActivity ?? this.showLiveActivity,
+      chargingAlertsMuted: chargingAlertsMuted ?? this.chargingAlertsMuted,
     );
   }
 
@@ -318,6 +323,7 @@ class DeviceSettings {
       'scaling': scaling,
       'flightMode': flightMode,
       'showLiveActivity': showLiveActivity,
+      'chargingAlertsMuted': chargingAlertsMuted,
     };
   }
 
@@ -351,7 +357,8 @@ class DeviceSettings {
         other.graphMinValue == graphMinValue &&
         other.scaling == scaling &&
         other.flightMode == flightMode &&
-        other.showLiveActivity == showLiveActivity;
+        other.showLiveActivity == showLiveActivity &&
+        other.chargingAlertsMuted == chargingAlertsMuted;
   }
 
   @override
@@ -381,7 +388,8 @@ class DeviceSettings {
       graphMinValue.hashCode ^
       scaling.hashCode ^
       flightMode.hashCode ^
-      showLiveActivity.hashCode;
+      showLiveActivity.hashCode ^
+      chargingAlertsMuted.hashCode;
 
   @override
   String toString() {

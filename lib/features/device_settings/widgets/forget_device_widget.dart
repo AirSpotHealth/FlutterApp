@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/core/utils/assets.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
@@ -23,7 +24,7 @@ class ForgetDeviceWidget extends ConsumerWidget {
       }
       if (forgetStatus == const AsyncValue.data(true)) {
         context.showSnackBar('Device removed successfully');
-        context.pop();
+        context.goNamed(RouteNames.devices);
       }
     });
 

@@ -14,6 +14,7 @@ class RouteNames {
   static const String deviceDetails = '/device-details';
 
   // Device settings route
+  static const String advancedDeviceSettings = '/advanced-device-settings';
   static const String deviceSettings = '/device-settings';
 
   // Device data route

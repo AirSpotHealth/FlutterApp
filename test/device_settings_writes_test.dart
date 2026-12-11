@@ -53,6 +53,23 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
+  test('charging opt-out is saved for one device without a Bluetooth write',
+      () {
+    const secondId = 'other-device';
+    db.write(
+        (isar) => isar.deviceSettings.put(DeviceSettings(deviceId: secondId)));
+    expect(container.read(deviceSettingsProvider(id)).chargingAlertsMuted,
+        isFalse);
+    actions.updateSetting(
+        (settings) => settings.copyWith(chargingAlertsMuted: true));
+    actions.updateSetting((settings) => settings.copyWith(autoConnect: true));
+    container.invalidate(deviceSettingsProvider(id));
+    expect(
+        container.read(deviceSettingsProvider(id)).chargingAlertsMuted, isTrue);
+    expect(db.deviceSettings.get(secondId)!.chargingAlertsMuted, isFalse);
+    expect(frames, isEmpty);
+  });
+
   test(
       'explicit settings actions keep their wire bytes and skip unchanged values',
       () async {
