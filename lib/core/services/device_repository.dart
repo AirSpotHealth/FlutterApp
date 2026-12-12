@@ -65,7 +65,7 @@ class DeviceRepository {
   }
 
   NotificationPreferences preferences() => storage.read((isar) =>
-      isar.notificationPreferences.get(deviceId) ??
+      isar.notificationPreferences.get(deviceId)?.forCurrentApp() ??
       NotificationPreferences.empty(deviceId: deviceId));
 
   void savePreferences(NotificationPreferences value) =>

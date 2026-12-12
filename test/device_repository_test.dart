@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/models/notification_preferences.dart';
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/models/device_data_type.dart';
 import 'dart:async';
@@ -43,6 +44,47 @@ class _CountedStorage implements IsarService {
 
 void main() {
   setUpAll(initializeHistoryTestDatabase);
+
+  test('3.8.0 alert settings carry forward until the user edits them', () {
+    final dir = Directory.systemTemp.createTempSync('airspot-alerts-');
+    final db = Isar.open(
+        schemas: [NotificationPreferencesSchema],
+        directory: dir.path,
+        inspector: false);
+    addTearDown(() {
+      db.close();
+      dir.deleteSync(recursive: true);
+    });
+    final repo = DeviceRepository(_CountedStorage(db), 'desk');
+    repo.savePreferences(NotificationPreferences(
+      deviceId: 'desk',
+      legacyEnabled: true,
+      legacyVibration: false,
+      showInForeground: false,
+      legacyThresholds: const [
+        NotificationThreshold(id: 0, co2Threshold: 750, enabled: false),
+        NotificationThreshold(id: 1, co2Threshold: 900, enabled: true),
+        NotificationThreshold(id: 2, co2Threshold: 1200, enabled: true),
+        NotificationThreshold(id: 3, co2Threshold: 1450, enabled: true),
+      ],
+    ));
+    final restored = repo.preferences();
+    expect(restored.smartNotificationsEnabled, isTrue);
+    expect(restored.vibrationEnabled, isFalse);
+    expect(restored.showInForeground, isFalse);
+    expect(restored.notifyStuffy, isFalse);
+    expect(restored.stuffyThreshold, 750);
+    expect(restored.betterThreshold, 900);
+    expect(restored.poorThreshold, 1450);
+    repo.savePreferences(restored.copyWith(
+        smartNotificationsEnabled: false,
+        vibrationEnabled: true,
+        poorThreshold: 1600));
+    final edited = repo.preferences();
+    expect(edited.smartNotificationsEnabled, isFalse);
+    expect(edited.vibrationEnabled, isTrue);
+    expect(edited.poorThreshold, 1600);
+  });
 
   test(
       'home widget counts only the device and local day and keeps inclusive zone limits',

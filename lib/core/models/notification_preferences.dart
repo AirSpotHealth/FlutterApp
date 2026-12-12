@@ -11,6 +11,15 @@ class NotificationPreferences {
   @Id()
   final String deviceId;
 
+  // Isar must retain the 3.8.0 property names to read existing installations.
+  // A normal copyWith/save writes only the current preferences.
+  @Name('smartphoneNotificationsEnabled')
+  final bool? legacyEnabled;
+  @Name('notificationVibrationEnabled')
+  final bool? legacyVibration;
+  @Name('notificationThresholds')
+  final List<NotificationThreshold>? legacyThresholds;
+
   /// Master switch: "Smart notifications".
   final bool smartNotificationsEnabled;
 
@@ -62,6 +71,9 @@ class NotificationPreferences {
 
   NotificationPreferences({
     required this.deviceId,
+    this.legacyEnabled,
+    this.legacyVibration,
+    this.legacyThresholds,
     this.smartNotificationsEnabled = false,
     this.notifyStuffy = true,
     this.notifyPoor = true,
@@ -84,7 +96,10 @@ class NotificationPreferences {
   });
 
   NotificationPreferences.empty({required this.deviceId})
-      : smartNotificationsEnabled = false,
+      : legacyEnabled = null,
+        legacyVibration = null,
+        legacyThresholds = null,
+        smartNotificationsEnabled = false,
         notifyStuffy = true,
         notifyPoor = true,
         notifyImproved = true,
@@ -103,6 +118,30 @@ class NotificationPreferences {
         quietHoursEnabled = false,
         quietHoursStart = null,
         quietHoursEnd = null;
+
+  // Map 3.8.0's four alert bands to early, intermediate and poor ventilation.
+  // Older data has no recovery threshold. Preserve the first two and highest
+  // configured thresholds when they form a valid, ordered set.
+  NotificationPreferences forCurrentApp() {
+    if (legacyEnabled == null) return this;
+    final thresholds = [...?legacyThresholds]
+      ..sort((a, b) => a.co2Threshold.compareTo(b.co2Threshold));
+    final ordered = thresholds.length >= 3 &&
+        thresholds.first.co2Threshold >= 400 &&
+        thresholds.last.co2Threshold <= 3000 &&
+        thresholds.first.co2Threshold < thresholds[1].co2Threshold &&
+        thresholds[1].co2Threshold < thresholds.last.co2Threshold;
+    return copyWith(
+      smartNotificationsEnabled: legacyEnabled! &&
+          (thresholds.isEmpty || thresholds.any((t) => t.enabled)),
+      vibrationEnabled: legacyVibration,
+      stuffyThreshold: ordered ? thresholds.first.co2Threshold : null,
+      betterThreshold: ordered ? thresholds[1].co2Threshold : null,
+      poorThreshold: ordered ? thresholds.last.co2Threshold : null,
+      notifyStuffy: ordered ? thresholds.first.enabled : null,
+      notifyPoor: ordered ? thresholds.last.enabled : null,
+    );
+  }
 
   NotificationPreferences copyWith({
     bool? smartNotificationsEnabled,
@@ -148,7 +187,8 @@ class NotificationPreferences {
       quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
       quietHoursStart:
           quietHoursStart != null ? quietHoursStart() : this.quietHoursStart,
-      quietHoursEnd: quietHoursEnd != null ? quietHoursEnd() : this.quietHoursEnd,
+      quietHoursEnd:
+          quietHoursEnd != null ? quietHoursEnd() : this.quietHoursEnd,
     );
   }
 
@@ -156,7 +196,9 @@ class NotificationPreferences {
   /// Windows may cross midnight (e.g. 22:00 to 06:00). Only the time of day
   /// of [quietHoursStart]/[quietHoursEnd] is used.
   bool isInQuietHours(DateTime at) {
-    if (!quietHoursEnabled || quietHoursStart == null || quietHoursEnd == null) {
+    if (!quietHoursEnabled ||
+        quietHoursStart == null ||
+        quietHoursEnd == null) {
       return false;
     }
     final start = quietHoursStart!.hour * 60 + quietHoursStart!.minute;
@@ -166,4 +208,20 @@ class NotificationPreferences {
     if (start < end) return now >= start && now < end;
     return now >= start || now < end; // crosses midnight
   }
+}
+
+/// Embedded schema retained for direct upgrades from the public 3.8.0 app.
+@embedded
+class NotificationThreshold {
+  const NotificationThreshold({
+    required this.id,
+    required this.co2Threshold,
+    required this.enabled,
+    this.message,
+  });
+
+  final int id;
+  final int co2Threshold;
+  final bool enabled;
+  final String? message;
 }
