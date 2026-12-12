@@ -8,15 +8,24 @@ import 'package:flutter/foundation.dart';
 import 'slim_firmware_image.dart';
 
 class HostedFirmware {
+  static bool usesBetaChannel(String appVersion) =>
+      appVersion.split('.').last != '0';
+
   static String checkUrl(
       String endpoint, DeviceModel model, String appVersion) {
-    final parts = appVersion.split('.');
-    final beta = parts.isNotEmpty && parts.last != '0';
+    final beta = usesBetaChannel(appVersion);
     return Uri.parse(endpoint).replace(queryParameters: {
       'beta': '$beta',
       'app_version': appVersion,
       'device_model': model == DeviceModel.airspotSlim ? 'slim' : 'screen',
     }).toString();
+  }
+
+  static RemoteVersion? availableRelease(
+      Object? data, DeviceModel model, String appVersion) {
+    final release = parseResponse(data, model);
+    if (!release.isActive && !usesBetaChannel(appVersion)) return null;
+    return release;
   }
 
   static RemoteVersion parseResponse(Object? data, DeviceModel model) {

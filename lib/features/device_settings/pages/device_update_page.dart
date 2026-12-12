@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:airspothealth/core/models/device_capabilities.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
@@ -43,6 +44,7 @@ class DeviceUpdatePage extends ConsumerWidget {
       );
     }
 
+    const logo = SizedBox(height: 64, child: AppLogo());
     return DeviceSettingsScaffold(
       deviceId: deviceId,
       title: 'Device Update',
@@ -51,14 +53,14 @@ class DeviceUpdatePage extends ConsumerWidget {
             .read(firmwareRemoteVersionProvider(deviceId).notifier)
             .fetchRemoteVersion(),
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          TappableWidget(
-            onTap: () => _pickFirmware(context, ref),
-            tapCount: 8,
-            child: const SizedBox(
-              height: 64,
-              child: AppLogo(),
-            ),
-          ),
+          if (ref.watch(devModeProvider))
+            TappableWidget(
+              onTap: () => _pickFirmware(context, ref),
+              tapCount: 8,
+              child: logo,
+            )
+          else
+            logo,
           const SizedBox(height: 16),
           FirmwareVersionRow(
               label: 'Installed Version: ',
@@ -79,7 +81,7 @@ class DeviceUpdatePage extends ConsumerWidget {
           type: FileType.custom,
           allowedExtensions:
               model == DeviceModel.airspotSlim ? ['zip', 'bin'] : ['zip']);
-      if (!context.mounted) return;
+      if (!context.mounted || !ref.read(devModeProvider)) return;
       if (result == null || result.files.isEmpty) {
         context.showSnackBar('No file selected');
         return;

@@ -24,12 +24,31 @@ Map<String, dynamic> metadata({String model = 'slim', String format = 'bin'}) =>
     };
 
 void main() {
+  test('Slim 1.0.0 upgrades 0.22.11 once', () {
+    final release =
+        RemoteVersion.fromJson(metadata()..['version_name'] = '1.0.0');
+    expect(release.isVersionGreaterThanCurrentVersion('0.22.11'), isTrue);
+    expect(release.isVersionGreaterThanCurrentVersion('1.0.0'), isFalse);
+    expect(release.isVersionGreaterThanCurrentVersion('1.0.1'), isFalse);
+  });
+
   for (final model in [DeviceModel.airspotScreen, DeviceModel.airspotSlim]) {
+    test('production hides inactive releases for $model', () {
+      final data =
+          metadata(model: model == DeviceModel.airspotSlim ? 'slim' : 'screen');
+      expect(HostedFirmware.availableRelease(data, model, '3.9.0'), isNull);
+      expect(HostedFirmware.availableRelease(data, model, '3.8.15'), isNotNull);
+      data['is_active'] = true;
+      expect(HostedFirmware.availableRelease(data, model, '3.9.0'), isNotNull);
+    });
     test('accepts missing or null release timestamp for $model', () {
-      final data = metadata(
-          model: model == DeviceModel.airspotSlim ? 'slim' : 'screen')
-        ..remove('created_at');
-      for (final payload in [data, {...data, 'created_at': null}]) {
+      final data =
+          metadata(model: model == DeviceModel.airspotSlim ? 'slim' : 'screen')
+            ..remove('created_at');
+      for (final payload in [
+        data,
+        {...data, 'created_at': null}
+      ]) {
         final release = HostedFirmware.parseResponse(payload, model);
         expect(release.createdAt, isNull);
         expect(RemoteVersion.fromJson(release.copyWith().toJson()), release);
@@ -44,14 +63,14 @@ void main() {
     DeviceModel.unknown
   ]) {
     test('check URL isolates $model and retains the app beta rule', () {
-      for (final version in ['3.8.0', '3.8.4']) {
+      for (final version in ['3.8.0', '3.8.4', '3.9.0']) {
         final url = Uri.parse(HostedFirmware.checkUrl(
             'https://update.example/api/firmware', model, version));
         expect(url.queryParameters['device_model'],
             model == DeviceModel.airspotSlim ? 'slim' : 'screen');
         expect(url.queryParameters['app_version'], version);
         expect(
-            url.queryParameters['beta'], version == '3.8.0' ? 'false' : 'true');
+            url.queryParameters['beta'], version == '3.8.4' ? 'true' : 'false');
       }
     });
   }

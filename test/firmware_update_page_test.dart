@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
@@ -31,6 +32,7 @@ void main() {
       (tester) async {
     var fetches = 0;
     final container = ProviderContainer(overrides: [
+      devModeProvider.overrideWithValue(false),
       bleSavedDevicesProvider.overrideWith(_Devices.new),
       firmwareRemoteVersionProvider('unit').overrideWithBuild((ref, _) async {
         fetches++;

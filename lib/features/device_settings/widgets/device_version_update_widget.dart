@@ -40,7 +40,7 @@ class DeviceVersionUpdateWidget extends ConsumerWidget {
       label: 'Latest Version: ',
       value: remoteVersion.when(
         data: (version) => Text(
-          version?.versionName ?? 'N/A',
+          version?.versionName ?? 'None available',
           style: const TextStyle(
             color: AppColors.brandColorAmber,
             fontWeight: FontWeight.bold,

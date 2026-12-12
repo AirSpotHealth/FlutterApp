@@ -1,3 +1,7 @@
+import 'package:airspothealth/core/models/device_model.dart';
+import 'package:airspothealth/core/widgets/tappable_widget.dart';
+import 'package:airspothealth/features/device_settings/pages/device_update_page.dart';
+import 'package:airspothealth/features/device_settings/providers/firmware_remote_version_provider.dart';
 import 'package:airspothealth/core/models/app_notification_preferences.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/providers/app_notification_preferences_provider.dart';
@@ -52,6 +56,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Reset interrupted'), findsOneWidget);
       expect(find.text('Share update log'), visible);
+    });
+
+    testWidgets('Local firmware picker, developer mode $devMode',
+        (tester) async {
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          devModeProvider.overrideWithValue(devMode),
+          savedDeviceProvider(id).overrideWithValue(BleDevice(
+              deviceId: id,
+              address: id,
+              name: 'Desk',
+              platform: 'ios',
+              deviceModelValue: DeviceModel.airspotSlim.index)),
+          firmwareRemoteVersionProvider(id)
+              .overrideWithBuild((_, __) async => null),
+        ],
+        child: const MaterialApp(home: DeviceUpdatePage(deviceId: id)),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('None available'), findsOneWidget);
+      expect(find.byType(TappableWidget), visible);
     });
 
     testWidgets('Direct developer routes, developer mode $devMode',

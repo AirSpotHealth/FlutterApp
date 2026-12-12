@@ -26,7 +26,7 @@ class FirmwareRemoteVersionNotifier extends _$FirmwareRemoteVersionNotifier {
         {},
       );
       return result.statusCode == 200
-          ? HostedFirmware.parseResponse(result.data, model)
+          ? HostedFirmware.availableRelease(result.data, model, appVersion)
           : null;
     } on DioException catch (error) {
       if (error.response?.statusCode == 404) return null;
