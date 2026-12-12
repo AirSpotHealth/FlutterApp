@@ -1,3 +1,4 @@
+import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/core/router/route_names.dart';
@@ -11,13 +12,17 @@ import 'package:airspothealth/features/device_settings/widgets/device_variant_wi
 import 'package:airspothealth/features/device_settings/widgets/populate_fake_data_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/sensor_error_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
+import 'package:airspothealth/features/device_settings/widgets/firmware_update_log_share.dart';
+import 'package:airspothealth/features/device_settings/widgets/slim_diagnostics_export.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class DeviceDeveloperSettings extends StatelessWidget {
-  const DeviceDeveloperSettings({required this.deviceId, super.key});
+  const DeviceDeveloperSettings(
+      {required this.deviceId, required this.model, super.key});
   final String deviceId;
+  final DeviceModel? model;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -33,6 +38,9 @@ class DeviceDeveloperSettings extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+          if (model == DeviceModel.airspotSlim)
+            SlimDiagnosticsExport(deviceId: deviceId),
+          FirmwareUpdateLogShare(deviceId: deviceId),
           SettingItemWidget(
             item: SettingItem(
               title: 'Sensor Configuration',

@@ -11,11 +11,9 @@ import 'package:airspothealth/features/device_graph/providers/ble_device_provide
 import 'package:airspothealth/features/device_settings/widgets/disconnect_device_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/erase_device_record_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/factory_reset_widget.dart';
-import 'package:airspothealth/features/device_settings/widgets/firmware_update_log_share.dart';
 import 'package:airspothealth/features/device_settings/widgets/forget_device_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/power_off_device_widget.dart';
 import 'package:airspothealth/features/device_settings/widgets/restart_device_action.dart';
-import 'package:airspothealth/features/device_settings/widgets/slim_diagnostics_export.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,10 +60,6 @@ class AdvancedDeviceSettingsPage extends ConsumerWidget {
                             title: 'Locate my Airspot',
                             assetIcon: Assets.findMyDevice,
                             route: RouteNames.findMyDevice)),
-                  const _SectionTitle('Diagnostics'),
-                  if (device.deviceModel == DeviceModel.airspotSlim)
-                    SlimDiagnosticsExport(deviceId: deviceId),
-                  FirmwareUpdateLogShare(deviceId: deviceId),
                   const _SectionTitle('Device actions'),
                   DisconnectDeviceWidget(device: device),
                   RestartDeviceAction(
@@ -78,7 +72,11 @@ class AdvancedDeviceSettingsPage extends ConsumerWidget {
                   ForgetDeviceWidget(deviceId: deviceId),
                   EraseDeviceRecordWidget(deviceId: deviceId),
                   FactoryResetWidget(deviceId: deviceId),
-                  if (devMode) DeviceDeveloperSettings(deviceId: deviceId),
+                  if (devMode)
+                    DeviceDeveloperSettings(
+                      deviceId: deviceId,
+                      model: device.deviceModel,
+                    ),
                 ]),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:airspothealth/core/theme/app_theme.dart';
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/models/remote_version.dart';
 import 'package:airspothealth/features/device_settings/providers/dfu_update_provider.dart';
@@ -42,6 +43,7 @@ void main() {
     late RecoveryNotifier notifier;
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        devModeProvider.overrideWithValue(false),
         dfuUpdateProvider.overrideWith(() => notifier = RecoveryNotifier())
       ],
       child: MaterialApp(
@@ -72,6 +74,7 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(find.text('Update could not be confirmed'), findsOneWidget);
+    expect(find.text('Share update log'), findsNothing);
     expect(find.text('Long release notes'), findsNothing);
     expect(find.text('Try again'), findsNothing);
     await tester.ensureVisible(find.text('Close'));

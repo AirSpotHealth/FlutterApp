@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'firmware_update_log_share.dart';
 import 'package:airspothealth/core/widgets/button.dart';
 import 'package:airspothealth/features/device_settings/service/firmware_update_error.dart';
@@ -149,8 +150,10 @@ class _DeviceFirmwareUpdateDialogState
             if (updateState is AsyncFailure<String?>) ...[
               FirmwareUpdateFailureNotice(error: updateState.error),
               const SizedBox(height: 16),
-              FirmwareUpdateLogShare(deviceId: deviceId),
-              const SizedBox(height: 8),
+              if (ref.watch(devModeProvider)) ...[
+                FirmwareUpdateLogShare(deviceId: deviceId),
+                const SizedBox(height: 8),
+              ],
             ],
             if (updateState is AsyncFailure<String?> &&
                 ref.read(dfuUpdateProvider.notifier).canRecheck(deviceId)) ...[

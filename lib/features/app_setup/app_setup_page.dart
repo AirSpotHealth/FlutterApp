@@ -66,8 +66,10 @@ class AppSetupPage extends ConsumerWidget {
 
           const SizedBox(height: 16),
 
-          const FirmwareUpdateLogShare(),
-          const SizedBox(height: 16),
+          if (isDevMode) ...[
+            const FirmwareUpdateLogShare(),
+            const SizedBox(height: 16),
+          ],
 
           // Notification Preferences Section Header
           Padding(

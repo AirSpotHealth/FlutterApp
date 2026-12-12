@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'firmware_update_log_share.dart';
 import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/core/models/device_model.dart';
@@ -103,7 +104,8 @@ class _FactoryResetSheet extends ConsumerWidget {
                 ),
               ),
             const SizedBox(height: 16),
-            if (resetProgress is AsyncFailure<bool>) ...[
+            if (resetProgress is AsyncFailure<bool> &&
+                ref.watch(devModeProvider)) ...[
               FirmwareUpdateLogShare(deviceId: deviceId),
               const SizedBox(height: 12),
             ],

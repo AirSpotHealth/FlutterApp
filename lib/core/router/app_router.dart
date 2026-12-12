@@ -30,10 +30,25 @@ import 'package:airspothealth/features/notification_settings/ventilation_event_d
 import 'package:airspothealth/features/report_issue/report_issue_page.dart';
 import 'package:airspothealth/features/solutions/solutions_page.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:go_router/go_router.dart';
 
 class AppRouter {
   static final navigatorKey = GlobalKey<NavigatorState>();
+
+  static String? _requireDeveloperMode(
+      BuildContext context, GoRouterState state) {
+    if (ProviderScope.containerOf(context, listen: false)
+        .read(devModeProvider)) {
+      return null;
+    }
+    final deviceId = state.pathParameters['deviceId'];
+    return deviceId == null
+        ? RouteNames.home
+        : state.namedLocation(RouteNames.deviceDetails,
+            pathParameters: {'deviceId': deviceId});
+  }
 
   static final router = GoRouter(
     navigatorKey: navigatorKey,
@@ -86,6 +101,7 @@ class AppRouter {
               GoRoute(
                 path: RouteNames.dataLog,
                 name: RouteNames.dataLog,
+                redirect: _requireDeveloperMode,
                 builder: (context, state) {
                   final String deviceId = state.pathParameters['deviceId']!;
                   return DeviceLogPage(deviceId: deviceId);
@@ -94,6 +110,7 @@ class AppRouter {
               GoRoute(
                 path: RouteNames.sensorConfiguration,
                 name: RouteNames.sensorConfiguration,
+                redirect: _requireDeveloperMode,
                 builder: (context, state) {
                   final String deviceId = state.pathParameters['deviceId']!;
                   return SensorConfigurationPage(deviceId: deviceId);
@@ -114,7 +131,8 @@ class AppRouter {
                   GoRoute(
                     path: 'advanced',
                     name: RouteNames.advancedDeviceSettings,
-                    builder: (_, state) => AdvancedDeviceSettingsPage(deviceId: state.pathParameters['deviceId']!),
+                    builder: (_, state) => AdvancedDeviceSettingsPage(
+                        deviceId: state.pathParameters['deviceId']!),
                   ),
                   // Route for time settings within device settings
                   GoRoute(
@@ -337,6 +355,7 @@ class AppRouter {
       // Factory Test route (hidden)
       GoRoute(
         name: RouteNames.factoryTest,
+        redirect: _requireDeveloperMode,
         path: RouteNames.factoryTest,
         builder: (context, state) => const FactoryTestWrapper(),
       ),

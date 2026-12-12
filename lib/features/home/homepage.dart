@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:airspothealth/features/app_setup/providers/patch_update_provider.dart';
 import 'package:airspothealth/features/app_setup/widgets/patch_update_dialog.dart';
 import 'package:airspothealth/core/providers/app_notification_preferences_provider.dart';
@@ -57,9 +58,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.primaryColor,
-        title: const Padding(
-          padding: EdgeInsets.only(top: 12),
-          child: AppLogo(testEnabled: true),
+        title: Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: AppLogo(testEnabled: ref.watch(devModeProvider)),
         ),
         centerTitle: true,
       ),

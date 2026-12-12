@@ -76,7 +76,7 @@ class DeviceFactoryResetNotifier extends _$DeviceFactoryResetNotifier {
     } catch (error) {
       log.record(logId, 'failed', FirmwareUpdateLog.errorDetails(error));
       state = AsyncFailure(error is TimeoutException
-          ? 'Reset was not confirmed. Keep your saved readings until we can check the device. Reconnect and share the log with support before trying again.'
+          ? 'Reset was not confirmed. Keep your saved readings until we can check the device. Reconnect and contact AirSpot support before trying again.'
           : userErrorMessage(error,
               fallback:
                   'Device settings could not be reset. Reconnect to your device and try again.'));

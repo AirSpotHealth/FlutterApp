@@ -36,7 +36,10 @@ void main() {
         expect(find.textContaining(slim ? 'measurement mode' : 'reading rate'),
             findsOneWidget);
         expect(find.text('Export Diagnostics'),
-            slim ? findsOneWidget : findsNothing);
+            slim && devMode ? findsOneWidget : findsNothing);
+        expect(find.text('Share update log'),
+            devMode ? findsOneWidget : findsNothing);
+        expect(find.text('Factory Reset'), findsOneWidget);
         expect(find.text('Charging notifications'), findsOneWidget);
         expect(find.byType(DeviceDeveloperSettings),
             devMode ? findsOneWidget : findsNothing);
