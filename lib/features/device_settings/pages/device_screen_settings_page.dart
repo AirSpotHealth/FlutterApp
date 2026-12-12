@@ -1,51 +1,34 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_settings/widgets/co2_ppm_range_picker_widget.dart';
-import 'package:airspothealth/features/device_settings/widgets/device_settings_name_widget.dart';
+import 'package:airspothealth/features/device_settings/widgets/device_settings_scaffold.dart';
 import 'package:airspothealth/features/device_settings/widgets/device_ui_mode_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class DeviceScreenSettingsPage extends ConsumerStatefulWidget {
+class DeviceScreenSettingsPage extends ConsumerWidget {
   const DeviceScreenSettingsPage({required this.deviceId, super.key});
 
   final String deviceId;
 
   @override
-  ConsumerState<DeviceScreenSettingsPage> createState() =>
-      _DeviceScreenSettingsPageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = deviceSettingsProvider(deviceId);
+    final continuous =
+        ref.watch(settings.select((s) => s.continuosScreenEnabled));
 
-class _DeviceScreenSettingsPageState
-    extends ConsumerState<DeviceScreenSettingsPage> {
-  final ScrollController _scrollController = ScrollController();
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final deviceSettings = ref.watch(deviceSettingsProvider(widget.deviceId));
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-          title: DeviceSettingsNameWidget(
-        deviceId: widget.deviceId,
-        suffixText: 'Screen Settings',
-      )),
+    return DeviceSettingsScaffold(
+      deviceId: deviceId,
+      title: 'Screen Settings',
       body: ListView(
-        controller: _scrollController,
         padding: const EdgeInsets.all(16),
         children: [
-          DeviceUIModeWidget(deviceId: widget.deviceId),
+          DeviceUIModeWidget(deviceId: deviceId),
           const SizedBox(height: 8),
           const Divider(),
           const SizedBox(height: 8),
-          Co2PpmRangePickerWidget(deviceId: widget.deviceId),
+          Co2PpmRangePickerWidget(deviceId: deviceId),
           const SizedBox(height: 8),
           const Divider(),
           const SizedBox(height: 8),
@@ -58,13 +41,9 @@ class _DeviceScreenSettingsPageState
                 ),
               ),
               Switch(
-                  value: deviceSettings.continuosScreenEnabled,
-                  onChanged: (value) {
-                    ref
-                        .read(deviceSettingsProvider(widget.deviceId).notifier)
-                        .updateSettings(deviceSettings.copyWith(
-                            continuosScreenEnabled: value));
-                  }),
+                  value: continuous,
+                  onChanged: (value) => context.saveDeviceSetting(
+                      ref.read(settings.notifier).setContinuousScreen(value))),
             ],
           ),
           const SizedBox(height: 12),

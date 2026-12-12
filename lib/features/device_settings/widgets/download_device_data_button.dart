@@ -2,8 +2,8 @@ import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/widgets/button.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/device_data_download_provider.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -13,12 +13,12 @@ class DownloadDeviceDataButton extends ConsumerWidget {
 
   final String deviceId;
 
-  final Widget Function(WidgetRef ref, AsyncProgressValue progress)? builder;
+  final Widget Function(WidgetRef ref, AsyncProgressValue<bool> progress)?
+      builder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue progress =
-        ref.watch(deviceDataDownloadProvider(deviceId));
+    final progress = ref.watch(deviceDataDownloadProvider(deviceId));
 
     if (builder != null) {
       return builder!(ref, progress);
@@ -45,7 +45,7 @@ class DownloadDeviceDataButton extends ConsumerWidget {
     );
   }
 
-  Widget? _buildSuffixIcon(AsyncProgressValue progress) {
+  Widget? _buildSuffixIcon(AsyncProgressValue<bool> progress) {
     return switch (progress) {
       AsyncInProgress() => CupertinoActivityIndicator(),
       AsyncSuccess() => Icon(Icons.check_circle_outline_rounded,
@@ -55,15 +55,15 @@ class DownloadDeviceDataButton extends ConsumerWidget {
     };
   }
 
-  Color _getTextColor(AsyncProgressValue progress) {
+  Color _getTextColor(AsyncProgressValue<bool> progress) {
     return switch (progress) {
       AsyncSuccess() => AppColors.brandColorGreen,
-      AsyncError() => Colors.red,
+      AsyncFailure() => Colors.red,
       _ => AppColors.primaryColorDark
     };
   }
 
-  String _getLabel(AsyncProgressValue progress) {
+  String _getLabel(AsyncProgressValue<bool> progress) {
     if (progress is AsyncInProgress) {
       return 'Downloading...';
     } else if (progress is AsyncSuccess) {

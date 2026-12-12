@@ -1,12 +1,11 @@
 import 'package:airspothealth/core/services/ble_service.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bleConnectedDevicesProvider =
-    NotifierProvider<_BleConnectedDevicesNotifier, List<BluetoothDevice>>(
-        _BleConnectedDevicesNotifier.new);
+part 'ble_connected_devices_provider.g.dart';
 
-class _BleConnectedDevicesNotifier extends Notifier<List<BluetoothDevice>> {
+@Riverpod(name: 'bleConnectedDevicesProvider', keepAlive: true)
+class BleConnectedDevicesNotifier extends _$BleConnectedDevicesNotifier {
   final BLEService _bleService = BLEService.instance;
 
   @override

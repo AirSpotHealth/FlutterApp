@@ -20,7 +20,21 @@ enum DeviceDataType {
   co2Retry,
   flightMode,
   scaling,
-  empty;
+  sdkError,
+  faultReset,
+  empty,
+  rawCo2,
+  sampleCorrection,
+  sampleTemperature,
+  sampleHumidity,
+  samplePressure,
+  sampleBatteryPercent,
+  sampleBatteryMv,
+  sampleAscMode,
+  sampleStatus,
+  sampleFlags,
+  sampleQi,
+  measurementModeChange;
 
   static DeviceDataType fromByte(int byte) =>
       deviceDataByteMap[byte] ?? DeviceDataType.empty;
@@ -65,7 +79,20 @@ const deviceDataByteMap = {
   0x12: DeviceDataType.co2Retry,
   0x13: DeviceDataType.flightMode,
   0x14: DeviceDataType.scaling,
-  // 0x12: DeviceDataType.empty,
+  0x15: DeviceDataType.sdkError,
+  0x16: DeviceDataType.faultReset,
+  0x18: DeviceDataType.rawCo2,
+  0x19: DeviceDataType.sampleCorrection,
+  0x1A: DeviceDataType.sampleTemperature,
+  0x1B: DeviceDataType.sampleHumidity,
+  0x1C: DeviceDataType.samplePressure,
+  0x1D: DeviceDataType.sampleBatteryPercent,
+  0x1E: DeviceDataType.sampleBatteryMv,
+  0x1F: DeviceDataType.sampleAscMode,
+  0x20: DeviceDataType.sampleStatus,
+  0x21: DeviceDataType.sampleFlags,
+  0x22: DeviceDataType.sampleQi,
+  0x23: DeviceDataType.measurementModeChange,
 };
 
 const deviceDataTypeMap = {
@@ -90,7 +117,21 @@ const deviceDataTypeMap = {
   DeviceDataType.co2Retry: 'CO2 Retry',
   DeviceDataType.flightMode: 'Flight Mode',
   DeviceDataType.scaling: 'Scaling',
+  DeviceDataType.sdkError: 'SDK Error',
+  DeviceDataType.faultReset: 'Fault Reset',
   DeviceDataType.empty: '-',
+  DeviceDataType.rawCo2: 'Raw CO2',
+  DeviceDataType.sampleCorrection: 'Sample Correction',
+  DeviceDataType.sampleTemperature: 'Sample Temperature Centi C',
+  DeviceDataType.sampleHumidity: 'Sample Humidity Centi Percent',
+  DeviceDataType.samplePressure: 'Sample Pressure hPa',
+  DeviceDataType.sampleBatteryPercent: 'Sample Battery Percent',
+  DeviceDataType.sampleBatteryMv: 'Sample Battery mV',
+  DeviceDataType.sampleAscMode: 'Sample ASC Mode',
+  DeviceDataType.sampleStatus: 'Sample Sensor Status',
+  DeviceDataType.sampleFlags: 'Sample Flags',
+  DeviceDataType.sampleQi: 'Sample Qi Active',
+  DeviceDataType.measurementModeChange: 'Measurement Mode Change',
 };
 
 const sensorErrorMap = {
@@ -106,6 +147,13 @@ const sensorErrorMap = {
   0x0A: 'CRC Checksum Failure',
   0x0B: 'Sensor Not Ready',
   0x0C: 'CO2 Reading Too High (>50000 ppm)',
+  // Slim-specific codes; also used by history and diagnostic exports.
+  0x40: 'Sensors starting or not ready',
+  0x41: 'Sensor communication failed',
+  0x42: 'Temperature or humidity sensor failed',
+  0x43: 'Pressure sensor failed',
+  0x44: 'CO₂ measurement failed',
+  0x45: 'CO₂ compensation or configuration failed',
 };
 
 const deviceDataOrder = [
@@ -130,4 +178,6 @@ const deviceDataOrder = [
   DeviceDataType.dfuUpdateFail,
   DeviceDataType.flightMode,
   DeviceDataType.scaling,
+  DeviceDataType.sdkError,
+  DeviceDataType.faultReset,
 ];

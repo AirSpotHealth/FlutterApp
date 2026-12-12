@@ -9,11 +9,10 @@ import 'package:airspothealth/core/widgets/airspot_chart/echart.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
 import 'package:airspothealth/features/device_graph/models/graph_settings.dart';
 import 'package:airspothealth/features/device_graph/providers/graph_settings_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// fake data lengths
-const fakeDataLength = 5;
+const _axisPaddingHours = 5;
 
 const yAxesValues = [
   350,
@@ -38,14 +37,14 @@ class RebreatheTable {
   final double rebreathed;
   final int? oneInXBreaths;
 
-  RebreatheTable({
+  const RebreatheTable({
     required this.co2,
     required this.rebreathed,
     this.oneInXBreaths,
   });
 }
 
-final rebreatheTable = [
+const rebreatheTable = [
   // [CO2 ppm, rebreathed %, 1 in X breaths]
   RebreatheTable(co2: 400, rebreathed: 0, oneInXBreaths: null),
   RebreatheTable(co2: 800, rebreathed: 1, oneInXBreaths: 100),
@@ -62,12 +61,21 @@ final rebreatheTable = [
   RebreatheTable(co2: 5200, rebreathed: 12, oneInXBreaths: 8),
 ];
 
+final _rebreatheTableJson = jsonEncode([
+  for (final row in rebreatheTable)
+    {
+      'co2': row.co2,
+      'rebreathed': row.rebreathed,
+      'oneInXBreaths': row.oneInXBreaths
+    },
+]);
+
 class DataGraphWidget extends ConsumerStatefulWidget {
   final List<DeviceData> deviceDataList;
 
   final bool loading;
 
-  final DeviceSettings deviceSettings;
+  final DeviceThresholds thresholds;
 
   final GraphDataDuration duration;
 
@@ -78,7 +86,7 @@ class DataGraphWidget extends ConsumerStatefulWidget {
   const DataGraphWidget({
     super.key,
     required this.deviceDataList,
-    required this.deviceSettings,
+    required this.thresholds,
     required this.duration,
     this.loading = false,
     this.onMapHandoff,
@@ -162,32 +170,39 @@ class DataGraphWidget extends ConsumerStatefulWidget {
 }
 
 class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
-  List<DeviceData> get currentDataList => List.from(widget.deviceDataList);
+  List<DeviceData> get currentDataList => widget.deviceDataList;
 
   bool get loading => widget.loading;
 
-  dynamic get greenThreshold => widget.deviceSettings.greenUpperLimit;
+  int get greenThreshold => widget.thresholds.greenUpperLimit;
 
-  dynamic get amberThreshold => widget.deviceSettings.yellowUpperLimit;
+  int get amberThreshold => widget.thresholds.yellowUpperLimit;
 
-  late GraphDataDuration duration = widget.duration;
-
-  @override
-  void didUpdateWidget(DataGraphWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.duration != widget.duration) {
-      duration = widget.duration;
-    }
-  }
+  GraphDataDuration get duration => widget.duration;
+  Object? _optionInputs;
+  String _option = '';
 
   @override
   Widget build(BuildContext context) {
-    final GraphSettings settings = ref.watch(graphSettingsProvider);
-
-    final String currentOption = _buildOption(settings, duration.dateTimeRange);
+    final settings = ref.watch(graphSettingsProvider);
+    final inputs = (
+      currentDataList,
+      loading,
+      greenThreshold,
+      amberThreshold,
+      duration.preset,
+      duration.dateTimeRange,
+      widget.mapIconDataUrl,
+      settings,
+      DateTime.now().day
+    );
+    if (_optionInputs != inputs) {
+      _option = _buildOption(settings, duration.dateTimeRange);
+      _optionInputs = inputs;
+    }
 
     return EChart(
-      option: currentOption,
+      option: _option,
       onMapHandoff: widget.onMapHandoff,
     );
   }
@@ -202,21 +217,20 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
       return Constants.noChartDataString;
     }
 
-    final seriesData = _generateSeriesData(currentDataList);
-
-    // Calculate rebreathed data and max percentage (always calculated for tooltips)
-    double maxRebreathePercentage = 4; // Default minimum range
-    final rebreatheData = seriesData.map((data) {
-      final co2Value = data[1] as num;
-      final percentage = DataGraphWidget.calculateRebreathePercentage(co2Value);
+    final seriesData = <List<num>>[];
+    double maxRebreathePercentage = 4;
+    for (final reading in currentDataList) {
+      final ppm = reading.value.clamp(0, 5000);
+      final percentage = DataGraphWidget.calculateRebreathePercentage(ppm);
+      seriesData
+          .add([reading.dateTime.millisecondsSinceEpoch, ppm, percentage]);
       maxRebreathePercentage = math.max(maxRebreathePercentage, percentage);
-      return [data[0], percentage];
-    }).toList();
+    }
 
     // Round up to the next multiple of 2 for clean intervals
     maxRebreathePercentage = (maxRebreathePercentage / 2).ceil() * 2;
 
-    final fakeData = _generatePreviousAndAfterFakeData(range);
+    final paddingPoints = _axisPaddingPoints(range);
     // Get the maximum value of the y-axis
     // it should be the maximum value of the data and round it to nearest value of yAxesValues
     final yMax = _calculateYMax();
@@ -225,7 +239,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
         LocalDateFormat.instance.systemTimeFormat.pattern!.contains('a');
 
     // Check if we're viewing today's data only by checking duration name
-    final isToday = duration.name == 'today';
+    final isToday = duration.preset == GraphRangePreset.today;
 
     // For today's view, set explicit min and max for x-axis
     String xAxisMinMax = '';
@@ -267,11 +281,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
       
       // Helper function to calculate "1 in X breaths" from CO2 value
       function calculateOneInXBreaths(co2Val) {
-        var rebreatheTable = ${jsonEncode(rebreatheTable.map((r) => {
-              'co2': r.co2,
-              'rebreathed': r.rebreathed,
-              'oneInXBreaths': r.oneInXBreaths
-            }).toList())};
+        var rebreatheTable = $_rebreatheTableJson;
         
         if (co2Val <= rebreatheTable[0].co2) return null;
         
@@ -297,28 +307,17 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
         return null;
       }
       
-      // First pass: find CO2 value
       for (var i = 0; i < params.length; i++) {
         var param = params[i];
-        if (param.seriesName === 'CO₂') {
-          co2Value = param.value[1];
-          dataContent += 'CO₂: ' + param.value[1] + ' ppm<br/>';
-          break;
-        }
+        if (param.seriesName !== 'CO₂') continue;
+        co2Value = param.value[1];
+        var oneInX = co2Value ? calculateOneInXBreaths(co2Value) : null;
+        dataContent = 'CO₂: ' + co2Value + ' ppm<br/>'
+          + 'Rebreathed: ' + param.value[2].toFixed(1) + '%';
+        if (oneInX && oneInX > 0) dataContent += '<br/>1 in ' + oneInX + ' breaths';
+        break;
       }
-      
-      // Second pass: handle other series
-      for (var i = 0; i < params.length; i++) {
-        var param = params[i];
-        if (param.seriesName === 'Rebreathed Air' && param.value[1] != null) {
-          var oneInX = co2Value ? calculateOneInXBreaths(co2Value) : null;
-          dataContent += 'Rebreathed: ' + param.value[1].toFixed(1) + '%';
-          if (oneInX && oneInX > 0) {
-            dataContent += '<br/>1 in ' + oneInX + ' breaths';
-          }
-        }
-      }
-      
+
       // Add map handoff icon to the right side
       var mapIconHtml = '';
       if (co2Value != null) {
@@ -442,53 +441,15 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
       show: ${settings.breathPercentageDisplayMode != BreathPercentageDisplayMode.none ? 'true' : 'false'},
       axisLabel: {
         formatter: function(value) {
-          var displayMode = '${settings.breathPercentageDisplayMode}';
-          
-          if (displayMode === 'BreathPercentageDisplayMode.percentage') {
-            return value + '%';
-          } else if (displayMode === 'BreathPercentageDisplayMode.oneInX') {
-            // Find corresponding "1 in X" value for this percentage
-            var rebreatheTable = ${jsonEncode(rebreatheTable.map((r) => {
-              'co2': r.co2,
-              'rebreathed': r.rebreathed,
-              'oneInXBreaths': r.oneInXBreaths
-            }).toList())};
-            
-            var oneInX = null;
-            for (var i = 0; i < rebreatheTable.length; i++) {
-              if (Math.abs(rebreatheTable[i].rebreathed - value) < 0.1) {
-                oneInX = rebreatheTable[i].oneInXBreaths;
-                break;
-              }
-            }
-            
-            if (oneInX && value > 0) {
-              return '1 in ' + oneInX;
-            }
-            return '';
-          } else if (displayMode === 'BreathPercentageDisplayMode.both') {
-            // Find corresponding "1 in X" value for this percentage
-            var rebreatheTable = ${jsonEncode(rebreatheTable.map((r) => {
-              'co2': r.co2,
-              'rebreathed': r.rebreathed,
-              'oneInXBreaths': r.oneInXBreaths
-            }).toList())};
-            
-            var oneInX = null;
-            for (var i = 0; i < rebreatheTable.length; i++) {
-              if (Math.abs(rebreatheTable[i].rebreathed - value) < 0.1) {
-                oneInX = rebreatheTable[i].oneInXBreaths;
-                break;
-              }
-            }
-            
-            if (oneInX && value > 0) {
-              return value + '% (1 in ' + oneInX + ')';
-            }
-            return value + '%';
-          }
-          
-          return '';
+          var mode = '${settings.breathPercentageDisplayMode.name}';
+          if (mode === 'none') return '';
+          if (mode === 'percentage') return value + '%';
+          var row = $_rebreatheTableJson.find(function(entry) {
+            return Math.abs(entry.rebreathed - value) < 0.1;
+          });
+          var ratio = row && row.oneInXBreaths && value > 0 ? '1 in ' + row.oneInXBreaths : '';
+          if (mode === 'oneInX') return ratio;
+          return ratio ? value + '% (' + ratio + ')' : value + '%';
         },
         fontSize: 10
       }
@@ -497,7 +458,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
   dataZoom: [
     {
       type: 'inside',
-      filterMode: 'empty',
+      filterMode: 'filter',
       xAxisIndex: [0],
       orient: 'horizontal',
       throttle: 50,
@@ -515,6 +476,8 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
     {
       name: 'CO₂',
     type: ${settings.showAreaFill ? "'bar'" : "'line'"},
+    dimensions: ['time', 'ppm', 'rebreathed'],
+    encode: {x: 0, y: 1},
     data: ${jsonEncode(seriesData)},
     ${settings.showAreaFill ? '''
     barWidth: 2,
@@ -550,18 +513,6 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
     ''' : 'null'}
     },
     {
-      name: 'Rebreathed Air',
-      type: 'line',
-      yAxisIndex: 1,
-      data: ${jsonEncode(rebreatheData)},
-      showSymbol: false,
-      lineStyle: {
-        type: 'dashed',
-        color: '#666',
-        width: 0
-      }
-    },
-    {
       name: '< $greenThreshold',
       type: 'line',
       data: [],
@@ -585,7 +536,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
     {
       name: 'FakeData',
       type: 'line',
-      data: ${jsonEncode(fakeData)},
+      data: ${jsonEncode(paddingPoints)},
       lineStyle: { width: 0 },
       tooltip: { show: false }
     }
@@ -600,6 +551,7 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
       {gt: $amberThreshold, color: '#D9001B'}
     ]
   },
+  animation: ${seriesData.length <= 2000},
   animationEasing: 'linear',
   animationEasingUpdate: 'linear',
   animationDuration: 500,
@@ -611,26 +563,13 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
 ''';
   }
 
-  List<List<dynamic>> _generateSeriesData(List<DeviceData> currentDataList) {
-    final dataList = currentDataList
-        .map((data) => [
-              data.dateTime.toLocal().toIso8601String(),
-              data.value.toInt().clamp(0, 5000)
-            ])
-        .toList();
+  // Null-valued points extend the time axis without adding sensor readings.
 
-    return dataList;
-  }
-
-  // Generate fake data for the previous and after 4 hours of the current data with value null
-  // to make the real data in the middle of the chart
-  // the data will be used to make the chart look better
-
-  List<List<dynamic>> _generatePreviousAndAfterFakeData(DateTimeRange range) {
-    final fakeData = <List<dynamic>>[];
+  List<List<dynamic>> _axisPaddingPoints(DateTimeRange range) {
+    final paddingPoints = <List<dynamic>>[];
 
     // Check if we're viewing today's data only by checking duration name
-    final isToday = duration.name == 'today';
+    final isToday = duration.preset == GraphRangePreset.today;
 
     if (isToday) {
       // For today, add padding from start of day to first data point
@@ -640,32 +579,32 @@ class _DataGraphWidgetState extends ConsumerState<DataGraphWidget> {
       // Only add if the range doesn't start at the beginning of the day
       if (range.start.isAfter(startOfDay)) {
         // Add data point at 12 AM (midnight)
-        fakeData.add([startOfDay.toIso8601String(), null]);
+        paddingPoints.add([startOfDay.toIso8601String(), null]);
 
         // Add a few more points between midnight and first data point if there's a big gap
         final hourDifference = range.start.difference(startOfDay).inHours;
         if (hourDifference > 2) {
           for (int i = 1; i < hourDifference; i++) {
-            final fakeDate = startOfDay.add(Duration(hours: i));
-            fakeData.add([fakeDate.toIso8601String(), null]);
+            final paddingTime = startOfDay.add(Duration(hours: i));
+            paddingPoints.add([paddingTime.toIso8601String(), null]);
           }
         }
       }
     } else {
       // For non-today views, use the original padding
-      for (int i = 0; i < fakeDataLength; i++) {
-        final fakeDate =
-            range.start.subtract(Duration(hours: fakeDataLength - i));
-        fakeData.add([fakeDate.toIso8601String(), null]);
+      for (int i = 0; i < _axisPaddingHours; i++) {
+        final paddingTime =
+            range.start.subtract(Duration(hours: _axisPaddingHours - i));
+        paddingPoints.add([paddingTime.toIso8601String(), null]);
       }
 
-      for (int i = 0; i < fakeDataLength; i++) {
-        final fakeDate = range.end.add(Duration(hours: i + 1));
-        fakeData.add([fakeDate.toIso8601String(), null]);
+      for (int i = 0; i < _axisPaddingHours; i++) {
+        final paddingTime = range.end.add(Duration(hours: i + 1));
+        paddingPoints.add([paddingTime.toIso8601String(), null]);
       }
     }
 
-    return fakeData;
+    return paddingPoints;
   }
 
   String _getRightAxisSpace(GraphSettings settings) {

@@ -1,10 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 
-import 'package:airspothealth/core/services/vibration_pattern_service.dart';
+import 'package:airspothealth/core/models/ventilation_level.dart';
+import 'package:airspothealth/core/services/ventilation_action_handler.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -16,6 +21,9 @@ class NotificationService {
 
   static final FirebaseMessaging _firebaseMessaging =
       FirebaseMessaging.instance;
+
+  static String? _fcmRegistrationId;
+  static StreamSubscription<String>? _onRegisteredSubscription;
 
   static void checkNotificationPermission() async {
     // For iOS, permission is requested during initialization or first notification.
@@ -33,15 +41,15 @@ class NotificationService {
         AndroidInitializationSettings(
             '@drawable/ic_notification'); // Proper notification icon
 
-    const DarwinInitializationSettings darwinInitializationSettings =
+    final DarwinInitializationSettings darwinInitializationSettings =
         DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
       requestSoundPermission: true,
-      // onDidReceiveLocalNotification: onDidReceiveLocalNotification, // Optional callback
+      notificationCategories: _ventilationCategories(),
     );
 
-    const InitializationSettings initializationSettings =
+    final InitializationSettings initializationSettings =
         InitializationSettings(
       android: androidInitializationSettings,
       iOS: darwinInitializationSettings,
@@ -59,6 +67,20 @@ class NotificationService {
       enableVibration: false,
     );
 
+    // Ventilation event alerts (smart notifications). Vibration is driven by
+    // VibrationPatternService so the pattern can scale with the state.
+    const AndroidNotificationChannel ventilationChannel =
+        AndroidNotificationChannel(
+      ventilationChannelId,
+      'Ventilation alerts',
+      description:
+          'Prompts when ventilation deteriorates or improves, with actions',
+      importance: Importance.high,
+      playSound: true,
+      enableVibration: false,
+    );
+
+    // Legacy channel kept for one release so users' channel settings persist.
     const AndroidNotificationChannel co2Channel = AndroidNotificationChannel(
       'co2_notifications', // id - separate from FCM
       'CO₂ Notifications', // name
@@ -80,6 +102,11 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(co2Channel);
 
+    await _notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(ventilationChannel);
+
     // Request permission for Android 13+
     await _notificationsPlugin
         .resolvePlatformSpecificImplementation<
@@ -98,9 +125,22 @@ class NotificationService {
     // For older Android versions, permissions are granted at install time.
 
     final bool? initialized = await _notificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
+      onDidReceiveBackgroundNotificationResponse:
+          ventilationBackgroundNotificationResponse,
     );
+
+    // A notification action may have launched the app from a killed state.
+    try {
+      final launch = await _notificationsPlugin.getNotificationAppLaunchDetails();
+      final response = launch?.notificationResponse;
+      if (launch?.didNotificationLaunchApp == true && response != null) {
+        await VentilationActionHandler.handle(response, background: false);
+      }
+    } catch (e) {
+      debugPrint('Could not read notification launch details: $e');
+    }
 
     // Check iOS notification permissions after initialization
     if (Platform.isIOS) {
@@ -121,13 +161,15 @@ class NotificationService {
   }
 
   static Future<void> initFirebaseMessaging() async {
-    // Request permission for iOS
-    NotificationSettings settings = await _firebaseMessaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
-    );
+    // Android already requested this permission when creating its channels.
+    final settings = Platform.isAndroid
+        ? await _firebaseMessaging.getNotificationSettings()
+        : await _firebaseMessaging.requestPermission(
+            alert: true,
+            badge: true,
+            sound: true,
+            provisional: false,
+          );
 
     debugPrint(
         '📱 Firebase messaging permission status: ${settings.authorizationStatus}');
@@ -135,9 +177,14 @@ class NotificationService {
     debugPrint('📱 Badge setting: ${settings.badge}');
     debugPrint('📱 Sound setting: ${settings.sound}');
 
-    // Get FCM token
-    String? token = await _firebaseMessaging.getToken();
-    debugPrint('FCM Token: $token');
+    // Register with FCM and listen for the Firebase Installation ID (FID)
+    await _onRegisteredSubscription?.cancel();
+    _onRegisteredSubscription =
+        _firebaseMessaging.onRegistered.listen((String fid) {
+      _fcmRegistrationId = fid;
+      debugPrint('FCM Registration ID: $fid');
+    });
+    await _firebaseMessaging.register();
 
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
@@ -167,6 +214,60 @@ class NotificationService {
     if (initialMessage != null) {
       debugPrint('App opened from terminated state via notification');
       _handleNotificationTap(initialMessage.data);
+    }
+  }
+
+  static final _chargingTimers = <String, Timer>{};
+  static Future<void> _chargingQueue = Future.value();
+
+  static void setChargingAlert(String deviceId, {String? deviceName}) {
+    _chargingQueue = _chargingQueue.then((_) async {
+      _chargingTimers.remove(deviceId)?.cancel();
+      // Stable across launches, so a reconnect can clear an earlier alert.
+      final digest = sha256.convert(utf8.encode('charging:$deviceId')).bytes;
+      final id = 0x40000000 |
+          (ByteData.sublistView(Uint8List.fromList(digest)).getUint32(0) & 0x3fffffff);
+      if (deviceName == null) {
+        await _notificationsPlugin.cancel(id: id);
+        return;
+      }
+      await _showChargingStarted(id, deviceName);
+      _chargingTimers[deviceId] = Timer(const Duration(seconds: 8), () {
+        setChargingAlert(deviceId);
+      });
+    }).catchError((Object error) {
+      debugPrint('Could not update charging alert: $error');
+    });
+  }
+
+  static Future<void> _showChargingStarted(int id, String deviceName) async {
+    Directory? directory;
+    try {
+      final image =
+          await rootBundle.load('assets/images/charging_bolt.jpg');
+      directory = await (await getTemporaryDirectory()).createTemp('charging-');
+      final file = File('${directory.path}/charging-bolt.jpg');
+      await file.writeAsBytes(
+          image.buffer.asUint8List(image.offsetInBytes, image.lengthInBytes));
+      await _notificationsPlugin.show(
+        id: id,
+        title: deviceName,
+        body: 'Charging',
+        notificationDetails: NotificationDetails(
+            iOS: DarwinNotificationDetails(
+          presentBanner: true,
+          presentList: true,
+          presentBadge: false,
+          attachments: [
+            DarwinNotificationAttachment(file.path,
+                identifier: 'charging-bolt', hideThumbnail: false),
+          ],
+        )),
+      );
+    } finally {
+      if (directory != null && await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
     }
   }
 
@@ -215,12 +316,12 @@ class NotificationService {
     );
 
     await _notificationsPlugin.show(
-      DateTime.now()
+      id: DateTime.now()
           .millisecondsSinceEpoch
           .limitToBitSize(31), // ID must be a 32-bit int
-      title,
-      body,
-      notificationDetails,
+      title: title,
+      body: body,
+      notificationDetails: notificationDetails,
       payload: payload?.toString(), // Payload needs to be a String
     );
   }
@@ -228,6 +329,10 @@ class NotificationService {
   /// Callback for when a notification is tapped (for local notifications)
   static void onDidReceiveNotificationResponse(
       NotificationResponse notificationResponse) async {
+    if (await VentilationActionHandler.handle(notificationResponse,
+        background: false)) {
+      return;
+    }
     final String? payload = notificationResponse.payload;
     if (payload != null) {
       debugPrint('notification payload: $payload');
@@ -330,10 +435,10 @@ class NotificationService {
     );
 
     await _notificationsPlugin.show(
-      DateTime.now().millisecondsSinceEpoch.limitToBitSize(31),
-      title,
-      body,
-      notificationDetails,
+      id: DateTime.now().millisecondsSinceEpoch.limitToBitSize(31),
+      title: title,
+      body: body,
+      notificationDetails: notificationDetails,
       payload: url, // Pass URL as payload for tap handling
     );
   }
@@ -360,117 +465,163 @@ class NotificationService {
     }
   }
 
-  /// Show CO2 notification based on preferences
-  static Future<void> showCO2Notification({
-    required String deviceName,
-    required int co2Value,
-    required int threshold,
-    String? customMessage,
-    bool vibrate = true,
-  }) async {
-    final message = customMessage ?? 'CO₂ level is $co2Value ppm';
+  static const ventilationChannelId = 'ventilation_alerts';
 
-    debugPrint('📱 CO2 Notification - Preparing to show notification');
-    debugPrint('📱 Platform: ${Platform.operatingSystem}');
-    debugPrint('📱 Device: $deviceName, CO2: $co2Value, Threshold: $threshold');
-    debugPrint('📱 Sound: always on, Vibrate: $vibrate');
+  /// One notification per device: reminders, escalations and recovery replace
+  /// the previous one instead of stacking.
+  static int ventilationNotificationId(String deviceId) =>
+      deviceId.hashCode.limitToBitSize(30);
 
-    // Check iOS permissions before showing notification
-    if (Platform.isIOS) {
-      final iosImpl =
-          _notificationsPlugin.resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>();
-      if (iosImpl != null) {
-        try {
-          final bool? hasPermissions = await iosImpl.requestPermissions(
-            alert: true,
-            badge: true,
-            sound: true,
-          );
-          debugPrint('📱 iOS notification permissions check: $hasPermissions');
-          if (hasPermissions == false) {
-            debugPrint(
-                '⚠️ iOS notification permissions not granted - notification may not appear');
-          }
-        } catch (e) {
-          debugPrint('⚠️ Error checking iOS permissions: $e');
-        }
-      }
+  /// iOS categories expose the action buttons in the expanded notification.
+  /// Labels are fixed at initialisation, so they show the default intervals.
+  static List<DarwinNotificationCategory> _ventilationCategories() {
+    const fg = {DarwinNotificationActionOption.foreground};
+    DarwinNotificationAction plain(String id, String title,
+            {bool foreground = false}) =>
+        DarwinNotificationAction.plain(id, title,
+            options: foreground ? fg : const {});
+    return [
+      DarwinNotificationCategory(VentilationLevel.stuffy.iosCategoryId, actions: [
+        plain(VentilationActionIds.takenAction,
+            VentilationActionIds.takenActionLabel,
+            foreground: true),
+        plain(VentilationActionIds.remind, VentilationActionIds.remindLabel(10)),
+      ]),
+      DarwinNotificationCategory(VentilationLevel.better.iosCategoryId, actions: [
+        plain(VentilationActionIds.whatCanIDo,
+            VentilationActionIds.whatCanIDoLabel,
+            foreground: true),
+        plain(VentilationActionIds.remind, VentilationActionIds.remindLabel(10)),
+      ]),
+      DarwinNotificationCategory(VentilationLevel.poor.iosCategoryId, actions: [
+        plain(VentilationActionIds.takenAction,
+            VentilationActionIds.takenActionLabel,
+            foreground: true),
+        plain(VentilationActionIds.remind, VentilationActionIds.remindLabel(5)),
+      ]),
+      DarwinNotificationCategory(VentilationLevel.none.iosCategoryId, actions: [
+        plain(VentilationActionIds.viewResult,
+            VentilationActionIds.viewResultLabel,
+            foreground: true),
+        plain(VentilationActionIds.done, VentilationActionIds.doneLabel),
+      ]),
+    ];
+  }
+
+  /// Android action buttons for a state. Two primary actions at most.
+  static List<AndroidNotificationAction> _androidActions(
+    VentilationLevel level,
+    VentilationNotificationKind kind, {
+    required int reminderMinutes,
+    required bool remindersEnabled,
+  }) {
+    AndroidNotificationAction ui(String id, String title) =>
+        AndroidNotificationAction(id, title,
+            showsUserInterface: true, cancelNotification: true);
+    AndroidNotificationAction bg(String id, String title) =>
+        AndroidNotificationAction(id, title,
+            showsUserInterface: false, cancelNotification: true);
+    final remind = remindersEnabled
+        ? [bg(VentilationActionIds.remind,
+            VentilationActionIds.remindLabel(reminderMinutes))]
+        : <AndroidNotificationAction>[];
+    if (kind == VentilationNotificationKind.recovery) {
+      return [
+        ui(VentilationActionIds.viewResult, VentilationActionIds.viewResultLabel),
+        bg(VentilationActionIds.done, VentilationActionIds.doneLabel),
+      ];
     }
+    switch (level) {
+      case VentilationLevel.better:
+        return [
+          ui(VentilationActionIds.whatCanIDo,
+              VentilationActionIds.whatCanIDoLabel),
+          ...remind,
+        ];
+      case VentilationLevel.stuffy:
+      case VentilationLevel.poor:
+      case VentilationLevel.none:
+        return [
+          ui(VentilationActionIds.takenAction,
+              VentilationActionIds.takenActionLabel),
+          ...remind,
+        ];
+    }
+  }
 
-    // Note: Vibration patterns are now handled by the vibration package
-    // instead of AndroidNotificationDetails.vibrationPattern
+  /// Show (or replace) the ventilation notification for a device.
+  static Future<void> showVentilationNotification({
+    required String deviceId,
+    required String deviceName,
+    required VentilationLevel level,
+    required VentilationNotificationKind kind,
+    required String title,
+    required String body,
+    required int reminderMinutes,
+    required bool remindersEnabled,
+    required String payload,
+  }) async {
+    final displayLevel =
+        kind == VentilationNotificationKind.recovery ? VentilationLevel.none : level;
+    final isHighPriority = level == VentilationLevel.poor &&
+        kind != VentilationNotificationKind.recovery;
 
-    // Format time (e.g. 10:30 AM)
-    final now = DateTime.now();
-    final hour = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
-    final minute = now.minute.toString().padLeft(2, '0');
-    final period = now.hour >= 12 ? 'PM' : 'AM';
-    final timeString = '$hour:$minute $period';
-
-    final title = '$co2Value PPM ($timeString)';
-    final body = '$deviceName\n$message';
-
-    AndroidNotificationDetails androidNotificationDetails =
-        AndroidNotificationDetails(
-      'co2_notifications', // Channel ID - separate from FCM
-      'CO₂ Notifications', // Channel name
-      channelDescription: 'High CO₂ level notifications',
+    final androidDetails = AndroidNotificationDetails(
+      ventilationChannelId,
+      'Ventilation alerts',
+      channelDescription:
+          'Prompts when ventilation deteriorates or improves, with actions',
       importance: Importance.high,
-      priority: Priority.high,
-      playSound: true, // Always on - controlled by mobile ring settings
-      enableVibration: Platform.isAndroid && vibrate
-          ? false
-          : vibrate, // Disable default vibration - we use custom patterns
-      largeIcon: const DrawableResourceAndroidBitmap(
-          '@drawable/ic_launcher_foreground'), // Colorful logo
-      color: AppColors.brandColorRed,
-      ledColor: AppColors.brandColorRed,
-      ledOnMs: 1000,
-      ledOffMs: 500,
-      styleInformation: BigTextStyleInformation(
-        body,
-        contentTitle: title,
-        summaryText: null, // Removed summary text to keep it clean
-      ),
+      priority: isHighPriority ? Priority.max : Priority.high,
+      category: AndroidNotificationCategory.reminder,
+      visibility: NotificationVisibility.public,
+      playSound: true,
+      enableVibration: false, // VibrationPatternService handles patterns
+      autoCancel: true,
+      color: displayLevel.color,
+      colorized: false,
+      subText: deviceName.isEmpty ? null : deviceName,
+      largeIcon: DrawableResourceAndroidBitmap(displayLevel.androidLargeIcon),
+      styleInformation: BigTextStyleInformation(body, contentTitle: title),
+      actions: _androidActions(level, kind,
+          reminderMinutes: reminderMinutes, remindersEnabled: remindersEnabled),
     );
 
-    DarwinNotificationDetails darwinNotificationDetails =
-        DarwinNotificationDetails(
+    final darwinDetails = DarwinNotificationDetails(
       presentAlert: true,
       presentBadge: true,
-      presentSound: true, // Always on - controlled by mobile ring settings
+      presentSound: true,
       sound: 'default',
-      interruptionLevel: InterruptionLevel.timeSensitive,
+      categoryIdentifier: displayLevel.iosCategoryId,
+      threadIdentifier: deviceId,
+      interruptionLevel: isHighPriority
+          ? InterruptionLevel.timeSensitive
+          : InterruptionLevel.active,
     );
-
-    NotificationDetails notificationDetails = NotificationDetails(
-      android: androidNotificationDetails,
-      iOS: darwinNotificationDetails,
-      macOS: darwinNotificationDetails,
-    );
-
-    final notificationId =
-        co2Value.hashCode % 2147483647; // Ensure positive 32-bit int
-    debugPrint('📱 Showing notification with ID: $notificationId');
 
     try {
       await _notificationsPlugin.show(
-        notificationId,
-        title,
-        body,
-        notificationDetails,
-        payload: 'co2_alert:$deviceName:$co2Value',
+        id: ventilationNotificationId(deviceId),
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: androidDetails,
+          iOS: darwinDetails,
+          macOS: darwinDetails,
+        ),
+        payload: payload,
       );
-      debugPrint('✅ Notification.show() called successfully');
+      debugPrint('Ventilation notification shown: $title / $body');
     } catch (e) {
-      debugPrint('❌ Error showing notification: $e');
-      debugPrint('❌ Stack trace: ${StackTrace.current}');
+      debugPrint('Error showing ventilation notification: $e');
     }
+  }
 
-    // Trigger vibration pattern if vibration is enabled
-    if (vibrate && Platform.isAndroid) {
-      await VibrationPatternService.triggerVibrationPattern(threshold);
+  static Future<void> cancelVentilationNotification(String deviceId) async {
+    try {
+      await _notificationsPlugin.cancel(id: ventilationNotificationId(deviceId));
+    } catch (e) {
+      debugPrint('Error cancelling ventilation notification: $e');
     }
   }
 
@@ -545,10 +696,10 @@ class NotificationService {
 
     try {
       await _notificationsPlugin.show(
-        999999, // Unique test ID
-        'Test Notification',
-        'If you see this, notifications are working correctly!',
-        notificationDetails,
+        id: 999999, // Unique test ID
+        title: 'Test Notification',
+        body: 'If you see this, notifications are working correctly!',
+        notificationDetails: notificationDetails,
         payload: 'test',
       );
       debugPrint('✅ Test notification sent successfully');
@@ -557,12 +708,19 @@ class NotificationService {
     }
   }
 
-  /// Get FCM token for remote notifications
+  /// Get FCM registration ID (Firebase Installation ID) for remote notifications
   static Future<String?> getFCMToken() async {
+    if (_fcmRegistrationId != null) {
+      return _fcmRegistrationId;
+    }
     try {
-      return await _firebaseMessaging.getToken();
+      final fidFuture = _firebaseMessaging.onRegistered.first
+          .timeout(const Duration(seconds: 10));
+      await _firebaseMessaging.register();
+      _fcmRegistrationId = await fidFuture;
+      return _fcmRegistrationId;
     } catch (e) {
-      debugPrint('Error getting FCM token: $e');
+      debugPrint('Error getting FCM registration ID: $e');
       return null;
     }
   }

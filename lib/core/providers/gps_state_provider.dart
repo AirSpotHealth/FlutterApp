@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final gpsStateProvider =
-    NotifierProvider<_GpsStateNotifier, ServiceStatus>(_GpsStateNotifier.new);
+part 'gps_state_provider.g.dart';
 
-class _GpsStateNotifier extends Notifier<ServiceStatus> {
+@Riverpod(name: 'gpsStateProvider', keepAlive: true)
+class GpsStateNotifier extends _$GpsStateNotifier {
   @override
   ServiceStatus build() {
     Geolocator.getServiceStatusStream().listen((status) {

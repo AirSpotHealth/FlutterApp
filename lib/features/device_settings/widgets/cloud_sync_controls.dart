@@ -1,142 +1,187 @@
-import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
-import 'package:airspothealth/features/device_graph/widgets/graph_range_selector.dart';
-import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:airspothealth/core/providers/auto_sync_preference_provider.dart';
+import 'package:airspothealth/core/providers/auto_sync_provider.dart';
+import 'package:airspothealth/features/device_settings/widgets/cloud_sync_cards.dart';
+import 'package:airspothealth/core/theme/app_colors.dart';
+import 'package:airspothealth/features/device_settings/providers/sensor_configuration_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-class CloudSyncControls extends StatelessWidget {
-  const CloudSyncControls({
-    super.key,
-    required this.userEmail,
+class CloudSyncControls extends ConsumerWidget {
+  const CloudSyncControls(
+      {super.key, required this.deviceId, required this.userEmail});
+  final String deviceId;
+  final String userEmail;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final serial = ref.watch(sensorConfigurationProvider(deviceId)
+        .select((config) => config.valueOrNull?.serialNumber));
+    final sync = serial == null
+        ? const DeviceSyncState()
+        : ref.watch(deviceSyncStateProvider(serial));
+    final busy = sync.status == SyncStatus.syncing;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CloudSyncStatusCard(syncState: sync),
+        const SizedBox(height: 12),
+        const _AutoSyncToggleCard(),
+        const SizedBox(height: 12),
+        CloudSyncDeviceCard(
+            deviceId: deviceId, serialNumber: serial, userEmail: userEmail),
+        const SizedBox(height: 24),
+        _SyncNowButton(
+            isSyncing: busy,
+            onPressed: busy || serial == null
+                ? null
+                : () => ref
+                    .read(autoSyncProvider.notifier)
+                    .syncNow(serialNumber: serial, bleDeviceId: deviceId)),
+        if (sync.status == SyncStatus.error && sync.errorMessage != null) ...[
+          const SizedBox(height: 12),
+          _ErrorBanner(message: sync.errorMessage!),
+        ],
+      ]),
+    );
+  }
+}
+
+class _AutoSyncToggleCard extends ConsumerWidget {
+  const _AutoSyncToggleCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return CloudSyncCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.primaryColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              Icons.sync,
+              color: AppColors.primaryColor,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Auto-Sync',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  'Sync data automatically when connected',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            value: ref.watch(autoSyncPreferenceProvider),
+            onChanged: ref.read(autoSyncPreferenceProvider.notifier).setEnabled,
+            activeTrackColor: AppColors.primaryColor,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SyncNowButton extends StatelessWidget {
+  const _SyncNowButton({
     required this.isSyncing,
-    required this.isConnected,
-    required this.serialReady,
-    required this.selectedDuration,
-    required this.lastSyncedDate,
-    required this.onSignIn,
-    required this.onSignOut,
-    required this.onRangeSelected,
-    required this.onSync,
+    required this.onPressed,
   });
 
-  final String? userEmail;
   final bool isSyncing;
-  final bool isConnected;
-  final bool serialReady;
-  final GraphDataDuration selectedDuration;
-  final DateTime? lastSyncedDate;
-  final Future<void> Function() onSignIn;
-  final Future<void> Function() onSignOut;
-  final void Function(GraphDataDuration) onRangeSelected;
-  final VoidCallback onSync;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Sync to cloud',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (lastSyncedDate != null)
-                  Text(
-                    'Last sync: ${DateFormat('MMM d • h:mm a').format(lastSyncedDate!)}',
-                    style: const TextStyle(color: Colors.grey),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (userEmail == null)
-              ElevatedButton.icon(
-                onPressed: onSignIn,
-                icon: const Icon(Icons.login),
-                label: const Text('Sign in with Google to sync'),
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: onPressed,
+        icon: isSyncing
+            ? SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
                 ),
               )
-            else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Signed in as\n$userEmail',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: onSignOut,
-                    icon: const Icon(Icons.logout, color: Colors.red),
-                    label: const Text(
-                      'Sign out',
-                      style: TextStyle(color: Colors.red),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Select duration',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              AbsorbPointer(
-                absorbing: isSyncing,
-                child: Opacity(
-                  opacity: isSyncing ? 0.5 : 1,
-                  child: DateRangeSelector(
-                    selectedRange: selectedDuration,
-                    onRangeSelected: onRangeSelected,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: (isSyncing || !isConnected || !serialReady)
-                      ? null
-                      : onSync,
-                  icon: Icon(
-                    isSyncing ? Icons.sync : Icons.cloud_upload,
-                  ),
-                  label: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      isSyncing
-                          ? 'Syncing... stay on this screen'
-                          : 'Start sync now',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                isConnected
-                    ? 'Keep your device nearby during sync.'
-                    : 'Turn on Bluetooth and keep the device close.',
-                style: const TextStyle(color: Colors.grey),
-              ),
-            ],
-          ],
+            : const Icon(Icons.cloud_upload_outlined, size: 18),
+        label: Text(isSyncing ? 'Syncing...' : 'Sync Now'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primaryColor,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: AppColors.neutralGreyLight,
+          disabledForegroundColor: AppColors.neutralGrey,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.brandColorRed.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.brandColorRed.withValues(alpha: 0.2),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.error_outline,
+            size: 18,
+            color: AppColors.brandColorRed,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.brandColorRed,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

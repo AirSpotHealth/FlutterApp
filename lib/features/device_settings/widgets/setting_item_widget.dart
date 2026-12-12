@@ -1,18 +1,18 @@
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class SettingItemWidget extends StatelessWidget {
   const SettingItemWidget({
     super.key,
     required this.item,
-    required this.onTap,
+    this.onTap,
   });
 
   final SettingItem item;
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -37,16 +37,14 @@ class SettingItemWidget extends StatelessWidget {
                     bottom: BorderSide(color: Colors.grey.shade200),
                   ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          flex: 8,
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(minHeight: kMinInteractiveDimension),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Text(
                             item.title,
                             style: context.textTheme.bodyMedium?.copyWith(
@@ -54,24 +52,17 @@ class SettingItemWidget extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        if (!item.enabled)
-                          const Icon(
-                            FontAwesomeIcons.ban,
-                            size: 16,
-                            color: Colors.grey,
-                          )
-                        else
-                          item.suffixWidget ??
-                              const Icon(
-                                Icons.arrow_forward_ios,
-                                size: 16,
-                                color: Colors.grey,
-                              ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
+                      ),
+                      const SizedBox(width: 8),
+                      if (!item.enabled)
+                        const FaIcon(FontAwesomeIcons.ban,
+                            size: 16, color: Colors.grey)
+                      else
+                        item.suffixWidget ??
+                            const Icon(Icons.arrow_forward_ios,
+                                size: 16, color: Colors.grey),
+                    ],
+                  ),
                 ),
               ),
             ),

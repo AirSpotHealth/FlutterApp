@@ -14,6 +14,7 @@ class RouteNames {
   static const String deviceDetails = '/device-details';
 
   // Device settings route
+  static const String advancedDeviceSettings = '/advanced-device-settings';
   static const String deviceSettings = '/device-settings';
 
   // Device data route
@@ -52,6 +53,12 @@ class RouteNames {
   /// screen settings route
   static const String screenSettings = '/screen-settings';
 
+  /// Slim CO₂ LED threshold settings
+  static const String slimLedSettings = '/slim-led-settings';
+
+  /// Slim LED and charging guide (no e-ink screen)
+  static const String slimStatusLed = '/slim-status-led';
+
   /// recalibrate settings route
   static const String recalibrateSettings = '/recalibrate-settings';
 
@@ -69,6 +76,16 @@ class RouteNames {
 
   /// notification settings route
   static const String notificationSettings = '/notification-settings';
+
+  /// advanced notification settings (thresholds, timing, quiet hours)
+  static const String notificationAdvancedSettings =
+      '/notification-advanced-settings';
+
+  /// notification history (ventilation events)
+  static const String notificationHistory = '/notification-history';
+
+  /// single ventilation event detail
+  static const String ventilationEventDetail = '/ventilation-event-detail';
 
   /// sensor configuration route
   static const String sensorConfiguration = '/sensor-configuration';

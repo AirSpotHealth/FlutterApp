@@ -71,11 +71,27 @@ This project uses environment variables for sensitive configuration. Never commi
 ## Contributing
 
 1. Fork the repository
-2. Create a feature branch
+2. Create a short-lived feature or fix branch from the latest `develop`
 3. Set up your development environment using the guide in `docs/DEVELOPMENT.md`
 4. Make your changes
 5. Test thoroughly
-6. Submit a pull request
+6. Submit a pull request targeting `develop`
+
+## Mobile releases
+
+Use `develop` to integrate changes and build Android test APKs and TestFlight
+betas. Build from a clean commit and record its SHA with the platform, version,
+and build number. Several beta builds can share a marketing version.
+
+Use `main` for reviewed public release source. Its historical tip predates the
+public 3.8.0 release. Reconcile its unique history when promoting the next
+qualified release through a pull request. Confirm each platform's actual store
+publication before tagging its source (for example, `android-vX.Y.Z+N` or
+`ios-vX.Y.Z+N`). Record Shorebird patches against their platform, base release,
+patch number, and source commit.
+
+Branch names do not select the device firmware channel. Check the candidate's
+firmware lookup for both Slim and Screen before promoting a public release.
 
 ## License
 

@@ -1,7 +1,7 @@
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/device_settings/providers/device_asc_day_count_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -62,7 +62,8 @@ class _NextCalibrationDateWidgetState
           ],
         ),
       ),
-      error: (error, stack) => Text(error.toString()),
+      error: (error, stack) => const Text(
+          'Calibration schedule unavailable. Reconnect to your device and try again.'),
       loading: () => const CircularProgressIndicator(),
     );
   }

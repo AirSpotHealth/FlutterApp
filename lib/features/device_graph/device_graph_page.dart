@@ -1,3 +1,4 @@
+import 'providers/graph_range_provider.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/app_logo.dart';
@@ -9,18 +10,53 @@ import 'package:airspothealth/features/device_graph/widgets/device_data_aggregat
 import 'package:airspothealth/features/device_graph/widgets/graph_settings_widget.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/device_data_download_provider.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-class DeviceGraphPage extends ConsumerWidget {
+class DeviceGraphPage extends ConsumerStatefulWidget {
   const DeviceGraphPage({required this.deviceId, super.key});
 
   final String deviceId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DeviceGraphPage> createState() => _DeviceGraphPageState();
+}
+
+class _DeviceGraphPageState extends ConsumerState<DeviceGraphPage> {
+  String get deviceId => widget.deviceId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(graphDurationProvider.notifier).validateDateTimeRange();
+      ref.listenManual(graphDurationProvider, (previous, next) {
+        ref
+            .read(deviceHistoryDataRequestProvider(deviceId).notifier)
+            .requestForRange(next);
+      }, fireImmediately: true);
+    });
+  }
+
+  @override
+  void didUpdateWidget(DeviceGraphPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deviceId != deviceId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref
+              .read(deviceHistoryDataRequestProvider(deviceId).notifier)
+              .requestForRange(ref.read(graphDurationProvider));
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final BleDevice device = ref.read(bleDeviceProvider(deviceId));
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
@@ -82,14 +118,14 @@ class DeviceGraphPage extends ConsumerWidget {
               // Left side: Stats panel
               SizedBox(
                 width: 320, // Fixed width for stats
-                child: Column(
+                child: SingleChildScrollView(
+                    child: Column(
                   children: [
                     DeviceCurrentValueWidget(deviceId: device.deviceId),
                     const SizedBox(height: 12),
                     DeviceDataAggregateCard(deviceId: device.deviceId),
-                    const Spacer(), // Push content to top
                   ],
-                ),
+                )),
               ),
               const SizedBox(width: 16),
               // Right side: Graph
@@ -111,8 +147,7 @@ class ExportDataButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue progress =
-        ref.watch(deviceDataDownloadProvider(deviceId));
+    final progress = ref.watch(deviceDataDownloadProvider(deviceId));
 
     final deviceDataRequest =
         ref.watch(deviceHistoryDataRequestProvider(deviceId));
@@ -122,7 +157,7 @@ class ExportDataButton extends ConsumerWidget {
 
     return PopupMenuButton(
       icon: switch (progress) {
-        AsyncSuccess() => FaIcon(
+        AsyncSuccess() => Icon(
             Icons.download_done,
             color: Colors.white,
           ),

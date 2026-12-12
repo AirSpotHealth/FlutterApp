@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'dart:async';
 
 import 'package:airspothealth/core/models/device_settings.dart';
@@ -5,7 +6,7 @@ import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/app_utils.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -78,23 +79,20 @@ class _AltitudePressureScalingWidgetState
     super.dispose();
   }
 
+  void _setText(TextEditingController controller, String text) {
+    controller.value = TextEditingValue(
+        text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+
   void _onAltitudeChanged(String value) {
     final altitude = double.tryParse(value);
     if (altitude != null) {
       final scaling = calculateScalingFromAltitude(altitude);
       final pressure = convertScalingToPressure(scaling);
 
-      _scalingController.value = TextEditingValue(
-        text: scaling.toStringAsFixed(4),
-        selection:
-            TextSelection.collapsed(offset: scaling.toStringAsFixed(4).length),
-      );
+      _setText(_scalingController, scaling.toStringAsFixed(4));
 
-      _pressureController.value = TextEditingValue(
-        text: pressure.toStringAsFixed(2),
-        selection:
-            TextSelection.collapsed(offset: pressure.toStringAsFixed(2).length),
-      );
+      _setText(_pressureController, pressure.toStringAsFixed(2));
     }
   }
 
@@ -104,17 +102,9 @@ class _AltitudePressureScalingWidgetState
       final scaling = calculateScalingFromPressure(pressure);
       final altitude = convertScalingToAltitude(scaling);
 
-      _scalingController.value = TextEditingValue(
-        text: scaling.toStringAsFixed(4),
-        selection:
-            TextSelection.collapsed(offset: scaling.toStringAsFixed(4).length),
-      );
+      _setText(_scalingController, scaling.toStringAsFixed(4));
 
-      _altitudeController.value = TextEditingValue(
-        text: altitude.toStringAsFixed(0),
-        selection:
-            TextSelection.collapsed(offset: altitude.toStringAsFixed(2).length),
-      );
+      _setText(_altitudeController, altitude.toStringAsFixed(0));
     }
   }
 
@@ -125,17 +115,9 @@ class _AltitudePressureScalingWidgetState
       final altitude = convertScalingToAltitude(scaling);
       final pressure = convertScalingToPressure(scaling);
 
-      _altitudeController.value = TextEditingValue(
-        text: altitude.toStringAsFixed(0),
-        selection:
-            TextSelection.collapsed(offset: altitude.toStringAsFixed(2).length),
-      );
+      _setText(_altitudeController, altitude.toStringAsFixed(0));
 
-      _pressureController.value = TextEditingValue(
-        text: pressure.toStringAsFixed(2),
-        selection:
-            TextSelection.collapsed(offset: pressure.toStringAsFixed(2).length),
-      );
+      _setText(_pressureController, pressure.toStringAsFixed(2));
     }
   }
 
@@ -157,12 +139,11 @@ class _AltitudePressureScalingWidgetState
 
       final clamped = clampScaling(raw);
       final rounded = double.parse(clamped.toStringAsFixed(4));
-      debugPrint('Saving scaling: $rounded');
-      ref.read(deviceSettingsProvider(widget.deviceId).notifier).updateSetting(
-          (settings) => settings.copyWith(scaling: rounded),
-          sendCommands: true);
-
-      context.showSnackBar('Settings saved');
+      context.saveDeviceSetting(
+          ref
+              .read(deviceSettingsProvider(widget.deviceId).notifier)
+              .setScaling(rounded),
+          success: 'Settings saved');
     } else {
       setState(() {
         _isFormValid = false;
@@ -238,17 +219,12 @@ class _AltitudePressureScalingWidgetState
             padding: const EdgeInsets.only(bottom: 16.0),
             child: GestureDetector(
               onTap: () {
-                ref
-                    .read(deviceSettingsProvider(widget.deviceId).notifier)
-                    .updateSetting(
-                      (settings) => settings.copyWith(flightMode: false),
-                      sendCommands: true,
-                    );
-
-                if (mounted) {
-                  context.showSnackBar(
-                      'Flight mode turned off. You can now set scaling.');
-                }
+                context.saveDeviceSetting(
+                    ref
+                        .read(deviceSettingsProvider(widget.deviceId).notifier)
+                        .setFlightMode(false),
+                    success:
+                        'Flight mode turned off. You can now set scaling.');
               },
               child: Container(
                 padding:

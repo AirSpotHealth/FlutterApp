@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'echart_script.dart' show script;
@@ -28,16 +28,21 @@ class _EChartState extends State<EChart> {
   String get _currentOption => widget.option;
 
   bool _zoomed = false;
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
 
-    _controller = WebViewController()
-      ..setBackgroundColor(const Color(0x00000000))
-      ..loadHtmlString(utf8.fuse(base64).decode(htmlBase64))
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
+    _controller = WebViewController();
+    _configure();
+  }
+
+  Future<void> _configure() async {
+    try {
+      await _controller!.setBackgroundColor(const Color(0x00000000));
+      await _controller!.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await _controller!.setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (NavigationRequest request) {
             try {
@@ -63,17 +68,18 @@ class _EChartState extends State<EChart> {
             }
             return NavigationDecision.navigate;
           },
+          onPageStarted: (_) => _ready = false,
           onPageFinished: (url) => init(),
           onWebResourceError: (e) {
             debugPrint('Chart error: ${e.description}');
           },
         ),
-      )
-      ..addJavaScriptChannel('Print',
+      );
+      await _controller!.addJavaScriptChannel('Print',
           onMessageReceived: (JavaScriptMessage javascriptMessage) {
         debugPrint('Chart message: ${javascriptMessage.message}');
-      })
-      ..addJavaScriptChannel('GraphBridge',
+      });
+      await _controller!.addJavaScriptChannel('GraphBridge',
           onMessageReceived: (JavaScriptMessage message) {
         try {
           final data = jsonDecode(message.message) as Map<String, dynamic>;
@@ -86,14 +92,36 @@ class _EChartState extends State<EChart> {
           debugPrint('GraphBridge parse error: $e');
         }
       });
+      if (mounted) {
+        await _controller!.loadHtmlString(utf8.fuse(base64).decode(htmlBase64));
+      }
+    } catch (error) {
+      debugPrint('Chart setup failed: $error');
+    }
   }
 
-  void init() {
-    debugPrint('Chart initialized.');
-    _controller?.runJavaScript('''
+  Future<void> init() async {
+    if (!mounted) return;
+    _ready = false;
+    final initialOption = _currentOption;
+    try {
+      await _controller!.runJavaScript('''
       $script;
       var chart = echarts.init(document.getElementById('chart'));
-      chart.setOption($_currentOption, true);
+      var chartReadings = [];
+      function applyChartOption(input, preserveZoom) {
+        const option = typeof input === 'string' ? JSON.parse(input) : input;
+        if (preserveZoom && option.dataZoom && option.dataZoom.length) {
+          const zoom = chart.getOption().dataZoom;
+          if (zoom && zoom.length) {
+            option.dataZoom[0].start = zoom[0].start;
+            option.dataZoom[0].end = zoom[0].end;
+          }
+        }
+        chart.setOption(option, true);
+        chartReadings = option.series && option.series[0] ? option.series[0].data || [] : [];
+      }
+      applyChartOption($initialOption, false);
       // Global tooltip auto-hide logic
 
       // Global tooltip debounce logic
@@ -142,9 +170,8 @@ class _EChartState extends State<EChart> {
             if (idx == null && params && params.batch && params.batch.length) {
               idx = params.batch[0].dataIndex;
             }
-            var series = chart.getOption().series;
-            if (idx != null && series && series.length) {
-              var pt = series[0].data[idx];
+            if (idx != null && chartReadings.length) {
+              var pt = chartReadings[idx];
               var tsIso = pt && pt.length ? pt[0] : null;
               var co2Val = pt && pt.length ? pt[1] : null;
               var tsMs = tsIso ? (new Date(tsIso)).getTime() : null;
@@ -213,34 +240,27 @@ class _EChartState extends State<EChart> {
 
       })();
     ''');
+      if (!mounted) return;
+      _ready = true;
+      debugPrint('Chart initialized.');
+      update(initialOption);
+    } catch (error) {
+      debugPrint('Chart initialization failed: $error');
+    }
+  }
+
+  Future<void> _runChartScript(String source) async {
+    if (!mounted || !_ready) return;
+    try {
+      await _controller!.runJavaScript(source);
+    } catch (error) {
+      debugPrint('Chart operation failed: $error');
+    }
   }
 
   void update(String preOption) {
     if (_currentOption != preOption) {
-      _controller?.runJavaScript('''
-        ( function() {
-        try {
-          const parsedOption = typeof $_currentOption === 'string' ? JSON.parse($_currentOption) : $_currentOption;
-
-          const zoom = chart.getOption().dataZoom[0];
-
-          if (!zoom) {
-            chart.setOption(parsedOption, true);
-          } else {
-            parsedOption.dataZoom[0].start = zoom.start;
-            parsedOption.dataZoom[0].end = zoom.end;
-
-            console.log('Old zoom: ', zoom.start, zoom.end);
-
-            chart.setOption(parsedOption, true);
-          }
-        } catch (e) {
-          const parsedOption = typeof $_currentOption === 'string' ? JSON.parse($_currentOption) : $_currentOption;
-          console.error(e);
-          chart.setOption(parsedOption, true);
-        }
-      })();
-''');
+      _runChartScript('applyChartOption($_currentOption, true);');
     }
   }
 
@@ -278,10 +298,10 @@ class _EChartState extends State<EChart> {
   }
 
   void _moveToLatestData() {
-    _controller?.runJavaScript('''
+    _runChartScript('''
       (function() {
         try {
-          const data = chart.getOption().series[0].data;
+          const data = chartReadings;
           
           if (!data || data.length === 0) {
             console.error("No data available");
@@ -353,6 +373,7 @@ class _EChartState extends State<EChart> {
   }
 
   void _toggleZoom() {
+    if (!_ready) return;
     final zoomScript = _zoomed
         ? '''
         (function() {
@@ -372,7 +393,7 @@ class _EChartState extends State<EChart> {
         : '''
         (function() {
           try {
-            const data = chart.getOption().series[0].data;
+            const data = chartReadings;
 
             if (!data || data.length === 0) {
               console.error("No data available");
@@ -433,7 +454,7 @@ class _EChartState extends State<EChart> {
         })();
       ''';
 
-    _controller?.runJavaScript(zoomScript);
+    _runChartScript(zoomScript);
     setState(() {
       _zoomed = !_zoomed;
     });

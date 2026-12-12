@@ -1,11 +1,9 @@
+import 'package:airspothealth/features/device_settings/widgets/setting_switch_row.dart';
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/assets.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
-import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
-import 'package:airspothealth/features/device_settings/models/setting_item.dart';
-import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class FlightModeWidget extends ConsumerWidget {
@@ -15,57 +13,20 @@ class FlightModeWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final deviceSettings = ref.watch(deviceSettingsProvider(deviceId));
-
-    return SettingItemWidget(
-      onTap: () {},
-      item: SettingItem(
-        title: 'Flight Mode',
-        assetIcon: Assets.flightMode,
-        suffixWidget: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            RichText(
-              text: TextSpan(
-                recognizer: TapGestureRecognizer()
-                  ..onTap = () {
-                    context.tryLaunchUrl(
-                        'https://airspothealth.com/a/blog/flight-mode-airspot');
-                  },
-                text: 'Learn more',
-                style: TextStyle(
-                  color: context.textTheme.bodyMedium?.color,
-                  fontSize: 12,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            SizedBox(
-              height: 24,
-              child: Switch(
-                value: deviceSettings.flightMode,
-                onChanged: (value) {
-                  if (!ref
-                      .read(bleDeviceConnectionProvider(deviceId).notifier)
-                      .isConnected) {
-                    context.showSnackBar('Device is not connected');
-                    Navigator.of(context).pop();
-                    return;
-                  }
-
-                  ref
-                      .read(deviceSettingsProvider(deviceId).notifier)
-                      .updateSettings(
-                        deviceSettings.copyWith(
-                            flightMode: !deviceSettings.flightMode),
-                      );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
+    final settings = deviceSettingsProvider(deviceId);
+    final enabled = ref.watch(settings.select((s) => s.flightMode));
+    return SettingSwitchRow(
+      title: 'Flight Mode',
+      asset: Assets.flightMode,
+      value: enabled,
+      linkLabel: 'Learn more',
+      onLinkPressed: () => context
+          .tryLaunchUrl('https://airspothealth.com/a/blog/flight-mode-airspot'),
+      onChanged: (value) {
+        if (!checkSettingConnection(ref, deviceId)) return;
+        context.saveDeviceSetting(
+            ref.read(settings.notifier).setFlightMode(value));
+      },
     );
   }
 }

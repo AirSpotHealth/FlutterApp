@@ -6,8 +6,10 @@ import 'package:airspothealth/features/factory_test/providers/factory_test_devic
 import 'package:airspothealth/features/factory_test/providers/factory_test_provider.dart';
 import 'package:airspothealth/features/factory_test/providers/tester_name_provider.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'submission_provider.g.dart';
 
 enum SubmissionStatus {
   idle,
@@ -48,14 +50,8 @@ class SubmissionState {
   }
 }
 
-final submissionProvider =
-    NotifierProvider.family<SubmissionNotifier, SubmissionState, String>(
-  SubmissionNotifier.new,
-);
-
-class SubmissionNotifier extends FamilyNotifier<SubmissionState, String> {
-  String get deviceId => arg;
-
+@Riverpod(name: 'submissionProvider', keepAlive: true)
+class SubmissionNotifier extends _$SubmissionNotifier {
   @override
   SubmissionState build(String deviceId) {
     return const SubmissionState();

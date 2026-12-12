@@ -1,13 +1,11 @@
 import 'package:airspothealth/core/services/ble_service.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bluetoothSearchResultsProvider = NotifierProvider.autoDispose<
-    _BleScanResultsNotifier,
-    (bool, List<BluetoothDevice>)>(_BleScanResultsNotifier.new);
+part 'ble_search_results_provider.g.dart';
 
-class _BleScanResultsNotifier
-    extends AutoDisposeNotifier<(bool, List<BluetoothDevice>)> {
+@Riverpod(name: 'bluetoothSearchResultsProvider')
+class BleScanResultsNotifier extends _$BleScanResultsNotifier {
   final BLEService _bleService = BLEService.instance;
 
   List<BluetoothDevice> get devices => state.$2;
@@ -16,15 +14,20 @@ class _BleScanResultsNotifier
 
   @override
   (bool, List<BluetoothDevice>) build() {
-    _bleService.scanResults().listen((event) {
+    final resultsSubscription = _bleService.scanResults().listen((event) {
       state = (isScanning, event);
     });
 
-    _bleService.isScanning.listen((event) {
+    final scanningSubscription = _bleService.isScanning.listen((event) {
       state = (event, devices);
     });
 
-    return (false, <BluetoothDevice>[]);
+    ref.onDispose(() {
+      resultsSubscription.cancel();
+      scanningSubscription.cancel();
+    });
+
+    return (_bleService.isScanningNow, <BluetoothDevice>[]);
   }
 
   void startScan() {

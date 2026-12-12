@@ -1,14 +1,11 @@
-import 'package:airspothealth/core/models/ble_device.dart';
-import 'package:airspothealth/core/providers/isar_service_provider.dart';
+import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bleDeviceVersionProvider =
-    Provider.family.autoDispose<String?, String>((ref, deviceId) {
-  return ref.read(isarServiceProvider).read((isar) {
-    final device =
-        isar.bleDevices.where().deviceIdEqualTo(deviceId).findFirst();
+part 'ble_device_version_provider.g.dart';
 
-    return device?.firmwareVersion;
-  });
-});
+@riverpod
+String? bleDeviceVersion(Ref ref, String deviceId) {
+  return ref.watch(savedDeviceProvider(deviceId)
+      .select((device) => device?.firmwareVersion));
+}

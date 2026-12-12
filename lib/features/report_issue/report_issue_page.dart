@@ -12,7 +12,7 @@ import 'package:airspothealth/features/report_issue/widgets/info_banner.dart';
 import 'package:airspothealth/features/report_issue/widgets/issue_type_selector.dart';
 import 'package:airspothealth/features/report_issue/widgets/section_title.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -31,16 +31,9 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
   @override
   void initState() {
     super.initState();
-    // Sync controller with pre-filled state (if any)
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final state = ref.read(issueReportingProvider);
-      if (state.description.isNotEmpty) {
-        _descriptionController.text = state.description;
-      }
-      if (state.contactEmail != null) {
-        _emailController.text = state.contactEmail!;
-      }
-    });
+    final draft = ref.read(issueReportingProvider);
+    _descriptionController.text = draft.description;
+    _emailController.text = draft.contactEmail ?? '';
   }
 
   @override
@@ -52,8 +45,13 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(issueReportingProvider);
-    final savedDevices = ref.watch(bleSavedDevicesProvider);
+    final state = ref.watch(issueReportingProvider.select((draft) => (
+          issueType: draft.issueType,
+          selectedDeviceId: draft.selectedDeviceId,
+          attachmentPath: draft.attachmentPath,
+          status: draft.status,
+        )));
+    final actions = ref.read(issueReportingProvider.notifier);
 
     // Listen for success/error states
     ref.listen<IssueReportingState>(issueReportingProvider, (previous, next) {
@@ -89,7 +87,7 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
               value: state.issueType,
               onChanged: (value) {
                 if (value != null) {
-                  ref.read(issueReportingProvider.notifier).setIssueType(value);
+                  actions.setIssueType(value);
                 }
               },
             ),
@@ -100,13 +98,13 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
               const SectionTitle('Select Device'),
               const SizedBox(height: 8),
               DeviceSelector(
-                devices: savedDevices,
+                devices: ref.watch(bleSavedDevicesProvider),
                 selectedDeviceId: state.selectedDeviceId,
                 onChanged: (BleDevice? device) {
-                  ref.read(issueReportingProvider.notifier).setSelectedDevice(
-                        device?.deviceId,
-                        device?.firmwareVersion,
-                      );
+                  actions.setSelectedDevice(
+                    device?.deviceId,
+                    device?.firmwareVersion,
+                  );
                 },
               ),
               const SizedBox(height: 16),
@@ -117,9 +115,7 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
             const SizedBox(height: 8),
             DescriptionField(
               controller: _descriptionController,
-              onChanged: (value) {
-                ref.read(issueReportingProvider.notifier).setDescription(value);
-              },
+              onChanged: actions.setDescription,
             ),
             const SizedBox(height: 16),
 
@@ -128,11 +124,7 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
             const SizedBox(height: 8),
             EmailField(
               controller: _emailController,
-              onChanged: (value) {
-                ref
-                    .read(issueReportingProvider.notifier)
-                    .setContactEmail(value);
-              },
+              onChanged: actions.setContactEmail,
             ),
             const SizedBox(height: 16),
 
@@ -143,7 +135,7 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
               attachmentPath: state.attachmentPath,
               onPickAttachment: _pickAttachment,
               onRemoveAttachment: () {
-                ref.read(issueReportingProvider.notifier).setAttachment(null);
+                actions.setAttachment(null);
               },
             ),
             const SizedBox(height: 32),
@@ -156,7 +148,14 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
                   ? null
                   : () {
                       if (_formKey.currentState?.validate() ?? false) {
-                        ref.read(issueReportingProvider.notifier).submitIssue();
+                        final deviceId = state.selectedDeviceId;
+                        if (deviceId != null &&
+                            !ref
+                                .read(bleSavedDevicesProvider)
+                                .any((d) => d.deviceId == deviceId)) {
+                          actions.setSelectedDevice(null, null);
+                        }
+                        actions.submitIssue();
                       }
                     },
             ),
@@ -169,12 +168,12 @@ class _ReportIssuePageState extends ConsumerState<ReportIssuePage> {
 
   Future<void> _pickAttachment() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.image,
         allowMultiple: false,
       );
 
-      if (result != null && result.files.isNotEmpty) {
+      if (mounted && result != null && result.files.isNotEmpty) {
         final path = result.files.first.path;
         if (path != null) {
           ref.read(issueReportingProvider.notifier).setAttachment(path);

@@ -4,8 +4,8 @@ import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/assets.dart';
 import 'package:airspothealth/core/utils/constants.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
-import 'package:airspothealth/features/device_settings/widgets/device_ui_mode_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:airspothealth/core/models/device_ui_mode.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:isar_plus/isar_plus.dart';
 
 part 'device_settings.g.dart';
@@ -88,6 +88,7 @@ class DeviceSettings {
 
   /// Show Live Activity
   final bool showLiveActivity;
+  final bool chargingAlertsMuted;
 
   DeviceSettings({
     required this.deviceId,
@@ -119,6 +120,7 @@ class DeviceSettings {
     this.scaling = 1.0,
     this.flightMode = false,
     this.showLiveActivity = false,
+    this.chargingAlertsMuted = false,
   });
 
   DeviceSettings.empty({required this.deviceId})
@@ -146,7 +148,8 @@ class DeviceSettings {
         alarmLevels = defaultAlarmLevels,
         scaling = 1.0,
         flightMode = false,
-        showLiveActivity = false;
+        showLiveActivity = false,
+        chargingAlertsMuted = false;
 
   DeviceSettings copyWith({
     bool? alarmEnabled,
@@ -176,6 +179,7 @@ class DeviceSettings {
     double? scaling,
     bool? flightMode,
     bool? showLiveActivity,
+    bool? chargingAlertsMuted,
   }) {
     return DeviceSettings(
       alarmEnabled: alarmEnabled ?? this.alarmEnabled,
@@ -206,6 +210,7 @@ class DeviceSettings {
       scaling: scaling ?? this.scaling,
       flightMode: flightMode ?? this.flightMode,
       showLiveActivity: showLiveActivity ?? this.showLiveActivity,
+      chargingAlertsMuted: chargingAlertsMuted ?? this.chargingAlertsMuted,
     );
   }
 
@@ -269,7 +274,7 @@ class DeviceSettings {
 
   Color getValueColor(dynamic value) {
     if (value == null) {
-      return AppColors.brandColorGreen;
+      return AppColors.textSecondary;
     }
 
     if (value >= 0 && value < greenUpperLimit) {
@@ -318,6 +323,7 @@ class DeviceSettings {
       'scaling': scaling,
       'flightMode': flightMode,
       'showLiveActivity': showLiveActivity,
+      'chargingAlertsMuted': chargingAlertsMuted,
     };
   }
 
@@ -351,7 +357,8 @@ class DeviceSettings {
         other.graphMinValue == graphMinValue &&
         other.scaling == scaling &&
         other.flightMode == flightMode &&
-        other.showLiveActivity == showLiveActivity;
+        other.showLiveActivity == showLiveActivity &&
+        other.chargingAlertsMuted == chargingAlertsMuted;
   }
 
   @override
@@ -381,7 +388,8 @@ class DeviceSettings {
       graphMinValue.hashCode ^
       scaling.hashCode ^
       flightMode.hashCode ^
-      showLiveActivity.hashCode;
+      showLiveActivity.hashCode ^
+      chargingAlertsMuted.hashCode;
 
   @override
   String toString() {
@@ -454,7 +462,8 @@ enum PowerMode {
   onDemand,
   low,
   medium,
-  high;
+  high,
+  singleShotSleep;
 
   String get name {
     switch (this) {
@@ -466,6 +475,8 @@ enum PowerMode {
         return '1 Min';
       case PowerMode.high:
         return '5 Sec';
+      case PowerMode.singleShotSleep:
+        return 'Single shot with sleep';
     }
   }
 
@@ -479,6 +490,8 @@ enum PowerMode {
         return DeviceCmdUtils.setPowerMed();
       case PowerMode.high:
         return DeviceCmdUtils.setPowerHi();
+      case PowerMode.singleShotSleep:
+        return DeviceCmdUtils.setPowerSingleShotSleep();
     }
   }
 
@@ -492,6 +505,8 @@ enum PowerMode {
         return PowerMode.medium;
       case 3:
         return PowerMode.high;
+      case 4:
+        return PowerMode.singleShotSleep;
       default:
         return PowerMode.onDemand;
     }
@@ -507,6 +522,8 @@ enum PowerMode {
         return Assets.powerMode1min;
       case PowerMode.high:
         return Assets.powerMode5sec;
+      case PowerMode.singleShotSleep:
+        return Assets.powerModeOnDemand;
     }
   }
 }

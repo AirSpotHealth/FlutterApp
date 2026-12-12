@@ -1,3 +1,4 @@
+import 'factory_result_section.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/factory_test/models/factory_test_models.dart';
 import 'package:airspothealth/features/factory_test/providers/factory_test_provider.dart';
@@ -5,7 +6,7 @@ import 'package:airspothealth/features/factory_test/providers/submission_provide
 import 'package:airspothealth/features/factory_test/providers/tester_name_provider.dart';
 import 'package:airspothealth/features/factory_test/widgets/submit_results_button.dart';
 import 'package:airspothealth/features/factory_test/widgets/test_results_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class SubmitResultsTab extends ConsumerStatefulWidget {
@@ -19,24 +20,9 @@ class SubmitResultsTab extends ConsumerStatefulWidget {
 
 class _SubmitResultsTabState extends ConsumerState<SubmitResultsTab> {
   final TextEditingController _commentController = TextEditingController();
-  final TextEditingController _testedByController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    // Load saved tester name
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final savedTesterName = ref.read(testerNameProvider);
-      if (savedTesterName.isNotEmpty) {
-        _testedByController.text = savedTesterName;
-      }
-    });
-  }
-
   @override
   void dispose() {
     _commentController.dispose();
-    _testedByController.dispose();
     super.dispose();
   }
 
@@ -89,7 +75,7 @@ class _SubmitResultsTabState extends ConsumerState<SubmitResultsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSubmissionSection(factoryTestState),
+                  _buildSubmissionSection(),
                   const SizedBox(height: 16),
                   TestResultsWidget(
                     deviceId: widget.deviceId,
@@ -172,120 +158,92 @@ class _SubmitResultsTabState extends ConsumerState<SubmitResultsTab> {
     );
   }
 
-  Widget _buildSubmissionSection(DeviceFactoryTestState state) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Submit Results',
-            style: context.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade800,
-            ),
-          ),
-          const SizedBox(height: 16),
+  Widget _buildSubmissionSection() {
+    return FactoryResultSection(title: 'Submit Results', children: [
+      // Tested By Field
+      Consumer(
+        builder: (context, ref, child) {
+          final submissionState =
+              ref.watch(submissionProvider(widget.deviceId));
+          final globalTesterName = ref.watch(testerNameProvider);
 
-          // Tested By Field
-          Consumer(
-            builder: (context, ref, child) {
-              final submissionState =
-                  ref.watch(submissionProvider(widget.deviceId));
-              final globalTesterName = ref.watch(testerNameProvider);
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Tested By *',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    initialValue: globalTesterName,
-                    decoration: InputDecoration(
-                      hintText: 'Enter tester name (required)',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                      errorText: globalTesterName.trim().isEmpty &&
-                              submissionState.status == SubmissionStatus.error
-                          ? 'Tester name is required'
-                          : null,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tested By *',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                    onChanged: (value) {
-                      ref
-                          .read(submissionProvider(widget.deviceId).notifier)
-                          .setTestedBy(value);
-                    },
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Tester name is required';
-                      }
-                      return null;
-                    },
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                initialValue: globalTesterName,
+                decoration: InputDecoration(
+                  hintText: 'Enter tester name (required)',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-
-          // Comments Field
-          Text(
-            'Comments (Optional)',
-            style: context.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w500,
-              color: Colors.grey.shade700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          TextFormField(
-            controller: _commentController,
-            maxLines: 2,
-            decoration: InputDecoration(
-              hintText: 'Add any additional notes about the test',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
+                  filled: true,
+                  fillColor: Colors.grey[50],
+                  errorText: globalTesterName.trim().isEmpty &&
+                          submissionState.status == SubmissionStatus.error
+                      ? 'Tester name is required'
+                      : null,
+                ),
+                onChanged: (value) {
+                  ref
+                      .read(submissionProvider(widget.deviceId).notifier)
+                      .setTestedBy(value);
+                },
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Tester name is required';
+                  }
+                  return null;
+                },
               ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide:
-                    const BorderSide(color: Color(0xFFFF8C00), width: 2),
-              ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              filled: true,
-              fillColor: Colors.grey.shade50,
-              isDense: true,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SubmitResultsButton(deviceId: widget.deviceId),
-        ],
+            ],
+          );
+        },
       ),
-    );
+      const SizedBox(height: 12),
+
+      // Comments Field
+      Text(
+        'Comments (Optional)',
+        style: context.textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w500,
+          color: Colors.grey.shade700,
+        ),
+      ),
+      const SizedBox(height: 6),
+      TextFormField(
+        controller: _commentController,
+        maxLines: 2,
+        decoration: InputDecoration(
+          hintText: 'Add any additional notes about the test',
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFFF8C00), width: 2),
+          ),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          filled: true,
+          fillColor: Colors.grey.shade50,
+          isDense: true,
+        ),
+      ),
+      const SizedBox(height: 12),
+      SubmitResultsButton(deviceId: widget.deviceId),
+    ]);
   }
 }

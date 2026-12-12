@@ -1,60 +1,75 @@
+import 'package:airspothealth/core/services/isar_service.dart';
+import 'package:airspothealth/core/services/device_repository.dart';
+import 'package:airspothealth/core/services/device_removal_service.dart';
+import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/core/models/ble_device.dart';
-import 'package:airspothealth/core/models/device_data.dart';
-import 'package:airspothealth/core/models/device_settings.dart';
+import 'package:airspothealth/core/models/device_model.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/isar_service_provider.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
 import 'package:airspothealth/core/services/live_activity_service.dart';
 import 'package:airspothealth/core/services/widget_service.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final bleSavedDevicesProvider =
-    NotifierProvider<_BleSavedDevicesNotifier, List<BleDevice>>(
-        _BleSavedDevicesNotifier.new);
+part 'ble_saved_devices_provider.g.dart';
 
-class _BleSavedDevicesNotifier extends Notifier<List<BleDevice>> {
-  final IsarService _isarService = IsarService();
-
+@Riverpod(name: 'bleSavedDevicesProvider', keepAlive: true)
+class BleSavedDevicesNotifier extends _$BleSavedDevicesNotifier {
   @override
-  List<BleDevice> build() {
-    final List<BleDevice> connectedDevices = [];
-
-    _isarService.read((isar) {
-      connectedDevices.addAll(isar.bleDevices.where().findAll());
-    });
-
-    return connectedDevices;
-  }
+  List<BleDevice> build() => ref.watch(isarServiceProvider).savedDevices();
 
   void addDevice(BleDevice device) {
     // check if device already exists
-    if (state.any((d) => d.deviceId == device.deviceId)) {
+    final existingDevice =
+        state.firstWhereOrNull((d) => d.deviceId == device.deviceId);
+    if (existingDevice != null) {
+      // If device exists but doesn't have a model set, update it
+      if (existingDevice.deviceModelValue == null &&
+          device.deviceModelValue != null) {
+        final updatedDevice = ref
+            .read(deviceRepositoryProvider(device.deviceId))
+            .updateDevice((saved) =>
+                saved.copyWith(deviceModelValue: device.deviceModelValue));
+        if (updatedDevice == null) return;
+        state = state
+            .map((d) => d.deviceId == device.deviceId ? updatedDevice : d)
+            .toList();
+      }
       return;
     }
 
-    ref.read(isarServiceProvider).write((isar) {
-      isar.bleDevices.put(device);
-    });
-
+    ref.read(deviceRepositoryProvider(device.deviceId)).saveDevice(device);
     state = [...state, device];
   }
 
-  void removeDeviceById(String deviceId) {
+  /// Update device model after BLE service discovery confirms device type.
+  /// Called once per connection after [BleDeviceCommunicator.initialize] runs.
+  void updateDeviceModel(String deviceId, DeviceModel model) {
+    final existing = state.firstWhereOrNull((d) => d.deviceId == deviceId);
+    if (existing == null) return;
+    if (existing.deviceModelValue == model.index) return;
+
+    final updated = ref
+        .read(deviceRepositoryProvider(deviceId))
+        .updateDevice((saved) => saved.copyWith(deviceModelValue: model.index));
+    if (updated == null) return;
+    state = state.map((d) => d.deviceId == deviceId ? updated : d).toList();
+    debugPrint('Device $deviceId model updated to $model');
+  }
+
+  Future<void> removeDeviceById(String deviceId) async {
     // check if device exists
     if (!state.any((d) => d.deviceId == deviceId)) {
       return;
     }
 
-    ref.read(isarServiceProvider).write((isar) {
-      isar.bleDevices.delete(deviceId);
-      isar.deviceSettings.where().deviceIdEqualTo(deviceId).deleteAll();
-      isar.deviceDatas.where().deviceIdEqualTo(deviceId).deleteAll();
-    });
+    if (ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
+      ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).clear();
+    }
+    await DeviceRemovalService(ref.read(isarServiceProvider)).remove(deviceId);
 
     state = state.where((d) => d.deviceId != deviceId).toList();
 
@@ -95,16 +110,14 @@ class _BleSavedDevicesNotifier extends Notifier<List<BleDevice>> {
       return;
     }
 
-    final device =
-        state.firstWhere((d) => d.deviceId == deviceId).copyWith(alias: alias);
-
     ref
         .read(bleDeviceCommunicationProvider(deviceId).notifier)
         .sendCommand(DeviceCmdUtils.setAlias(alias));
 
-    ref.read(isarServiceProvider).write((isar) {
-      isar.bleDevices.put(device);
-    });
+    final device = ref
+        .read(deviceRepositoryProvider(deviceId))
+        .updateDevice((saved) => saved.copyWith(alias: alias));
+    if (device == null) return;
 
     state =
         state.map((d) => d.deviceId == device.deviceId ? device : d).toList();
@@ -184,25 +197,18 @@ class _BleSavedDevicesNotifier extends Notifier<List<BleDevice>> {
   }
 
   void reloadDevices() {
-    state = build();
+    state = ref.read(isarServiceProvider).savedDevices();
   }
 
-  void resetDeviceFetchTime(String deviceId) {
-    final device = state.firstWhereOrNull((d) => d.deviceId == deviceId);
-
-    if (device == null) {
-      return;
+  void resetDeviceFetchTime(String deviceId,
+      {bool clearReadings = false, bool clearSettings = false}) {
+    if (clearReadings &&
+        ref.read(deviceHistoryDataRequestProvider(deviceId).exists)) {
+      ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).clear();
     }
-
-    ref.read(isarServiceProvider).write((isar) {
-      isar.bleDevices.put(device.copyWith(
-        lastFetchedStartDate: null,
-        lastFetchedEndDate: null,
-      ));
-    });
-
-    state =
-        state.map((d) => d.deviceId == device.deviceId ? device : d).toList();
+    ref.read(deviceRepositoryProvider(deviceId)).resetHistory(
+        clearReadings: clearReadings, clearSettings: clearSettings);
+    reloadDevices();
   }
 
   BleDevice? getDeviceById(String deviceId) =>

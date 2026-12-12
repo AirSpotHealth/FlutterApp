@@ -1,7 +1,7 @@
 import 'package:airspothealth/features/device_settings/models/device_sensor_config_data.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/sensor_configuration_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -107,8 +107,7 @@ class SensorConfigurationPage extends ConsumerWidget {
       body: sensorConfigState.when(
         none: () => _buildEmptyState(context, ref),
         inProgress: (progress, message) => _buildLoadingState(message),
-        success: (data) {
-          final configData = data as DeviceSensorConfigData?;
+        success: (configData) {
           if (configData == null) {
             return _buildEmptyState(context, ref);
           }
@@ -182,7 +181,7 @@ class SensorConfigurationPage extends ConsumerWidget {
               size: 64, color: Colors.redAccent.withValues(alpha: 0.7)),
           const SizedBox(height: 24),
           Text(
-            'Error: ${error.toString()}',
+            'Could not read the sensor settings. Reconnect to your device and try again.',
             style: const TextStyle(
               fontSize: 16,
               color: Colors.redAccent,

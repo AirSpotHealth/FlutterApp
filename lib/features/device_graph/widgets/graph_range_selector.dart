@@ -1,8 +1,7 @@
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
 import 'package:airspothealth/features/device_graph/providers/graph_range_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -15,16 +14,14 @@ class GraphRangeSelector extends ConsumerWidget {
 
     return DateRangeSelector(
       selectedRange: selectedRange,
-      onRangeSelected: (range) {
-        ref.read(graphDurationProvider.notifier).setDuration(range);
-      },
+      onRangeSelected: ref.read(graphDurationProvider.notifier).setDuration,
     );
   }
 }
 
 class DateRangeSelector extends StatelessWidget {
   final GraphDataDuration selectedRange;
-  final Function(GraphDataDuration) onRangeSelected;
+  final ValueChanged<GraphDataDuration> onRangeSelected;
 
   const DateRangeSelector({
     super.key,
@@ -32,19 +29,42 @@ class DateRangeSelector extends StatelessWidget {
     required this.onRangeSelected,
   });
 
+  Future<void> _selectRange(BuildContext context) async {
+    final choice = await showModalBottomSheet<_DateChoice>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (_) => _DatePickerSheet(selectedRange: selectedRange));
+    if (choice == null || !context.mounted) return;
+    final preset = choice.preset;
+    if (preset != null) {
+      onRangeSelected(GraphDataDuration.forPreset(preset, DateTime.now()));
+      return;
+    }
+    final picked = await showDateRangePicker(
+      context: context,
+      initialDateRange: selectedRange.dateTimeRange,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+      builder: (context, child) => Theme(
+          data: Theme.of(context).copyWith(
+              colorScheme: ColorScheme.light(
+                  primary: AppColors.primaryColorDark,
+                  onPrimary: Colors.white,
+                  surface: Colors.white,
+                  onSurface: AppColors.primaryColorDark)),
+          child: child!),
+    );
+    if (picked != null && context.mounted) {
+      onRangeSelected(GraphDataDuration.pickedDays(picked, DateTime.now()));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('MMM d');
-
-    final String selectedRangeString = selectedRange.name == 'today'
+    final label = selectedRange.preset == GraphRangePreset.today
         ? 'Today'
-        : selectedRange.dateTimeRange.end
-                .isSameDay(selectedRange.dateTimeRange.start)
-            ? dateFormat.format(selectedRange.dateTimeRange.start)
-            : "${dateFormat.format(selectedRange.dateTimeRange.start)} - ${dateFormat.format(selectedRange.dateTimeRange.end)}";
-
-    debugPrint("Selected range: $selectedRangeString");
-
+        : selectedRange.formatDates(DateFormat('MMM d'));
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -66,20 +86,7 @@ class DateRangeSelector extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            showModalBottomSheet(
-              context: context,
-              backgroundColor: Colors.transparent,
-              isScrollControlled: true,
-              builder: (context) => _DatePickerSheet(
-                selectedRange: selectedRange,
-                onRangeSelected: (range) {
-                  onRangeSelected(range);
-                  Navigator.pop(context);
-                },
-              ),
-            );
-          },
+          onTap: () => _selectRange(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(
@@ -92,7 +99,7 @@ class DateRangeSelector extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  selectedRangeString,
+                  label,
                   style: TextStyle(
                     color: AppColors.primaryColorDark,
                     fontSize: 14,
@@ -114,17 +121,25 @@ class DateRangeSelector extends StatelessWidget {
   }
 }
 
+enum _DateChoice {
+  today('Today', GraphRangePreset.today),
+  yesterday('Yesterday', GraphRangePreset.yesterday),
+  lastSevenDays('Last 7 Days', GraphRangePreset.lastSevenDays),
+  custom('Custom Range', null);
+
+  const _DateChoice(this.title, this.preset);
+  final String title;
+  final GraphRangePreset? preset;
+}
+
 class _DatePickerSheet extends StatelessWidget {
   final GraphDataDuration selectedRange;
-  final Function(GraphDataDuration) onRangeSelected;
-
-  const _DatePickerSheet({
-    required this.selectedRange,
-    required this.onRangeSelected,
-  });
+  const _DatePickerSheet({required this.selectedRange});
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final format = DateFormat('MMM d');
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -167,10 +182,16 @@ class _DatePickerSheet extends StatelessWidget {
               ),
             ),
             const Divider(),
-            _QuickDateOptions(
-              selectedRange: selectedRange,
-              onRangeSelected: onRangeSelected,
-            ),
+            for (final choice in _DateChoice.values)
+              _DateOption(
+                title: choice.title,
+                subtitle: choice.preset == null
+                    ? 'Select specific dates'
+                    : GraphDataDuration.forPreset(choice.preset!, now)
+                        .formatDates(format),
+                isSelected: choice.preset == selectedRange.preset,
+                onTap: () => Navigator.pop(context, choice),
+              ),
           ],
         ),
       ),
@@ -178,111 +199,19 @@ class _DatePickerSheet extends StatelessWidget {
   }
 }
 
-class _QuickDateOptions extends StatelessWidget {
-  final GraphDataDuration selectedRange;
-  final Function(GraphDataDuration) onRangeSelected;
-
-  const _QuickDateOptions({
-    required this.selectedRange,
-    required this.onRangeSelected,
-  });
+class _DateOption extends StatelessWidget {
+  const _DateOption(
+      {required this.title,
+      required this.subtitle,
+      required this.isSelected,
+      required this.onTap});
+  final String title;
+  final String subtitle;
+  final bool isSelected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final yesterday = now.subtract(const Duration(days: 1));
-    final lastWeek = now.subtract(const Duration(days: 7));
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildDateOption(
-          context,
-          title: 'Today',
-          subtitle: _formatDate(now),
-          isSelected: _isToday(selectedRange.dateTimeRange),
-          onTap: () => onRangeSelected(GraphDataDuration.today),
-        ),
-        _buildDateOption(
-          context,
-          title: 'Yesterday',
-          subtitle: _formatDate(yesterday),
-          isSelected: _isYesterday(selectedRange.dateTimeRange),
-          onTap: () => onRangeSelected(GraphDataDuration.yesterday),
-        ),
-        _buildDateOption(
-          context,
-          title: 'Last 7 Days',
-          subtitle: '${_formatDate(lastWeek)} - ${_formatDate(now)}',
-          isSelected: _isLastWeek(selectedRange.dateTimeRange),
-          onTap: () {
-            onRangeSelected(GraphDataDuration.custom(
-              DateTimeRange(
-                start: DateTime(lastWeek.year, lastWeek.month, lastWeek.day),
-                end: now,
-              ),
-            ));
-          },
-        ),
-        _buildDateOption(
-          context,
-          title: 'Custom Range',
-          subtitle: 'Select specific dates',
-          isSelected: _isCustomRange(selectedRange.dateTimeRange),
-          onTap: () async {
-            Navigator.pop(context);
-            final picked = await showDateRangePicker(
-              context: context,
-              initialDateRange: selectedRange.dateTimeRange,
-              firstDate: DateTime(2020),
-              lastDate: DateTime.now(),
-              builder: (context, child) {
-                return Theme(
-                  data: Theme.of(context).copyWith(
-                    colorScheme: ColorScheme.light(
-                      primary: AppColors.primaryColorDark,
-                      onPrimary: Colors.white,
-                      surface: Colors.white,
-                      onSurface: AppColors.primaryColorDark,
-                    ),
-                  ),
-                  child: child!,
-                );
-              },
-            );
-            if (picked != null) {
-              if (picked.end.isToday) {
-                onRangeSelected(GraphDataDuration.custom(
-                  DateTimeRange(
-                    start: DateTime(picked.start.year, picked.start.month,
-                        picked.start.day),
-                    end: DateTime.now(),
-                  ),
-                ));
-              } else {
-                onRangeSelected(GraphDataDuration.custom(
-                  DateTimeRange(
-                    start: DateTime(picked.start.year, picked.start.month,
-                        picked.start.day),
-                    end: DateTime(picked.end.year, picked.end.month,
-                        picked.end.day, 23, 59, 59),
-                  ),
-                ));
-              }
-            }
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDateOption(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -341,54 +270,5 @@ class _QuickDateOptions extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat('MMM d').format(date);
-  }
-
-  bool _isToday(DateTimeRange range) {
-    final now = DateTime.now();
-    return range.start.year == now.year &&
-        range.start.month == now.month &&
-        range.start.day == now.day &&
-        range.end.year == now.year &&
-        range.end.month == now.month &&
-        range.end.day == now.day;
-  }
-
-  bool _isYesterday(DateTimeRange range) {
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    return range.start.year == yesterday.year &&
-        range.start.month == yesterday.month &&
-        range.start.day == yesterday.day &&
-        range.end.year == yesterday.year &&
-        range.end.month == yesterday.month &&
-        range.end.day == yesterday.day;
-  }
-
-  bool _isLastWeek(DateTimeRange range) {
-    final now = DateTime.now();
-    final lastWeek = now.subtract(const Duration(days: 7));
-    return range.start.year == lastWeek.year &&
-        range.start.month == lastWeek.month &&
-        range.start.day == lastWeek.day &&
-        range.end.isToday;
-  }
-
-  bool _isLastMonth(DateTimeRange range) {
-    final now = DateTime.now();
-    final lastMonth = now.subtract(const Duration(days: 30));
-    return range.start.year == lastMonth.year &&
-        range.start.month == lastMonth.month &&
-        range.start.day == lastMonth.day &&
-        range.end.isToday;
-  }
-
-  bool _isCustomRange(DateTimeRange range) {
-    return !_isToday(range) &&
-        !_isYesterday(range) &&
-        !_isLastWeek(range) &&
-        !_isLastMonth(range);
   }
 }

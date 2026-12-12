@@ -1,7 +1,8 @@
+import 'package:airspothealth/features/device_settings/widgets/device_setting_feedback.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,19 +10,21 @@ class CalibrationTargetWidget extends ConsumerStatefulWidget {
   const CalibrationTargetWidget({
     required this.deviceId,
     required this.calibrationTarget,
+    this.nativeFrc = false,
     super.key,
   });
 
   final String deviceId;
 
   final int calibrationTarget;
+  final bool nativeFrc;
 
   @override
   ConsumerState<CalibrationTargetWidget> createState() =>
-      _CalibrationCorrectionWidgetState();
+      _CalibrationTargetWidgetState();
 }
 
-class _CalibrationCorrectionWidgetState
+class _CalibrationTargetWidgetState
     extends ConsumerState<CalibrationTargetWidget> {
   late final TextEditingController calibrationValueController =
       TextEditingController()..text = widget.calibrationTarget.toString();
@@ -41,12 +44,11 @@ class _CalibrationCorrectionWidgetState
     if (validationError != null) return;
 
     final int calibrationValue = int.parse(value);
-    ref.read(deviceSettingsProvider(widget.deviceId).notifier).updateSetting(
-          (settings) =>
-              settings.copyWith(recalibrationTarget: calibrationValue),
-          sendCommands: true,
-        );
-    context.showSnackBar('Calibration target updated to $calibrationValue');
+    context.saveDeviceSetting(
+        ref
+            .read(deviceSettingsProvider(widget.deviceId).notifier)
+            .setCalibrationTarget(calibrationValue),
+        success: 'Calibration target updated to $calibrationValue');
   }
 
   String? _validateInput(String? value) {
@@ -54,16 +56,19 @@ class _CalibrationCorrectionWidgetState
       return 'Please enter a calibration target';
     }
 
-    if (int.tryParse(value) == null) {
+    final target = int.tryParse(value);
+    if (target == null) {
       return 'Please enter a valid number';
     }
 
-    if (int.parse(value) <= 0) {
+    if (target < (widget.nativeFrc ? 0 : 1)) {
       return 'Please enter a positive number greater than 0';
     }
 
-    if (int.parse(value) > 1000) {
-      return 'Please enter a number less than 1000';
+    if (target > (widget.nativeFrc ? 32000 : 1000)) {
+      return widget.nativeFrc
+          ? 'Enter a reference from 0 to 32000 ppm'
+          : 'Please enter a number no greater than 1000';
     }
 
     return null;
@@ -89,7 +94,9 @@ class _CalibrationCorrectionWidgetState
               child: TextFormField(
                 controller: calibrationValueController,
                 decoration: InputDecoration(
-                  labelText: 'Calibration Target',
+                  labelText: widget.nativeFrc
+                      ? 'Reference CO₂ (ppm)'
+                      : 'Calibration Target',
                   labelStyle: context.textTheme.bodyMedium?.copyWith(
                     color: context.theme.colorScheme.onSurface,
                   ),
@@ -113,7 +120,7 @@ class _CalibrationCorrectionWidgetState
                       wrapWidth: true,
                       height: 40,
                       onPressed: _submitTarget,
-                      label: 'SET',
+                      label: widget.nativeFrc ? 'Set' : 'SET',
                     ),
                   ),
                 ),
@@ -127,12 +134,14 @@ class _CalibrationCorrectionWidgetState
                 textInputAction: TextInputAction.done,
               ),
             ),
-            const SizedBox(width: 12),
+            if (!widget.nativeFrc) const SizedBox(width: 12),
           ],
         ),
         const SizedBox(height: 12),
         Text(
-          "You can set the CO2 level of the air where calibration takes place. If unknown, 420-450 is typical for outdoors. This value is used for manual or automatic calibration.",
+          widget.nativeFrc
+              ? 'Enter the known CO₂ concentration of your reference air in ppm. Do not guess the outdoor value. This reference is used only for forced recalibration.'
+              : "You can set the CO2 level of the air where calibration takes place. If unknown, 420-450 is typical for outdoors. This value is used for manual or automatic calibration.",
           style: context.textTheme.bodySmall,
         ),
       ],

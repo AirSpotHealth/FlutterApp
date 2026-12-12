@@ -1,188 +1,123 @@
-import 'package:airspothealth/core/providers/ble_connected_devices_provider.dart';
-import 'package:airspothealth/core/services/supabase_service.dart';
-import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
-import 'package:airspothealth/features/device_settings/models/device_sensor_config_data.dart';
-import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:airspothealth/features/device_settings/providers/cloud_sync_provider.dart'
-    show cloudSyncProvider;
-import 'package:airspothealth/features/device_settings/providers/sensor_configuration_provider.dart';
+import 'package:airspothealth/core/theme/app_colors.dart';
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
+import 'package:airspothealth/features/auth/providers/cloud_account_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/cloud_sync_controls.dart';
-import 'package:airspothealth/features/device_settings/widgets/cloud_sync_hero.dart';
-import 'package:airspothealth/features/device_settings/widgets/cloud_sync_status_wrap.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-class CloudSyncPage extends ConsumerStatefulWidget {
+class CloudSyncPage extends ConsumerWidget {
+  const CloudSyncPage({super.key, required this.deviceId});
   final String deviceId;
 
-  const CloudSyncPage({super.key, required this.deviceId});
-
   @override
-  ConsumerState<CloudSyncPage> createState() => _CloudSyncPageState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(devModeProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Cloud Sync')),
+        body: const Center(
+            child: Text('Cloud sync is available in dev mode only.')),
+      );
+    }
+    final account = ref.watch(cloudAccountProvider);
+    return Scaffold(
+      backgroundColor: AppColors.backgroundSecondary,
+      appBar: AppBar(
+        title: const Text('Cloud Sync'),
+        backgroundColor: AppColors.primaryColor,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: account == null
+          ? const _SignInPrompt()
+          : CloudSyncControls(
+              deviceId: deviceId, userEmail: account.email ?? 'Unknown'),
+    );
+  }
 }
 
-class _CloudSyncPageState extends ConsumerState<CloudSyncPage> {
-  final SupabaseService _supabaseService = SupabaseService();
-  GraphDataDuration _selectedDuration = GraphDataDuration.today;
-  bool _autoDurationSet = false;
-
+class _SignInPrompt extends ConsumerStatefulWidget {
+  const _SignInPrompt();
   @override
-  void initState() {
-    super.initState();
-    // Fetch sensor config to get serial number
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(sensorConfigurationProvider(widget.deviceId));
-    });
+  ConsumerState<_SignInPrompt> createState() => _SignInPromptState();
+}
+
+class _SignInPromptState extends ConsumerState<_SignInPrompt> {
+  bool _signingIn = false;
+
+  Future<void> _signIn() async {
+    if (_signingIn) return;
+    setState(() => _signingIn = true);
+    try {
+      await ref.read(cloudAccountProvider.notifier).signInWithGoogle();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Could not sign in. Check your internet connection and try again.')));
+      }
+    } finally {
+      if (mounted) setState(() => _signingIn = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final sensorConfigState =
-        ref.watch(sensorConfigurationProvider(widget.deviceId));
-
-    final connectedDevices = ref.watch(bleConnectedDevicesProvider);
-    final isConnected =
-        connectedDevices.any((d) => d.remoteId.str == widget.deviceId);
-
-    final syncState = ref.watch(cloudSyncProvider(widget.deviceId));
-    final user = _supabaseService.currentUser;
-    final lastSyncedDate = syncState.lastSyncedDate;
-
-    if (lastSyncedDate != null) {
-      _maybeAutoSelectDuration(lastSyncedDate);
-    }
-
-    final bool isSyncing = syncState.isLoading;
-    final bool hasError = syncState.errorMessage != null;
-    final bool hasSuccess = syncState.successMessage != null;
-    final String primaryStatus = isSyncing
-        ? (syncState.statusMessage ?? 'Syncing...')
-        : hasError
-            ? 'Sync failed'
-            : hasSuccess
-                ? syncState.successMessage!
-                : 'Ready when you are';
-
-    String serialNumber = 'Unknown';
-    if (sensorConfigState.isSuccess) {
-      final data = (sensorConfigState as AsyncSuccess).data;
-      if (data is DeviceSensorConfigData) {
-        serialNumber = data.serialNumber;
-      }
-    } else if (sensorConfigState.isInProgress) {
-      serialNumber = 'Fetching...';
-    } else if (sensorConfigState.isFailure) {
-      serialNumber = 'Error';
-    }
-
-    return PopScope(
-      canPop: !syncState.isLoading,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
-
-        final shouldPop = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Sync in Progress'),
-            content: const Text(
-                'Leaving this page will cancel the sync process. Are you sure?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Stay'),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.primaryColor.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
               ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Leave'),
+              child: Icon(
+                Icons.cloud_off_outlined,
+                size: 48,
+                color: AppColors.primaryColor,
               ),
-            ],
-          ),
-        );
-
-        if (shouldPop == true && context.mounted) {
-          Navigator.of(context).pop();
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Cloud Sync'),
-        ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CloudSyncHero(
-                  isSyncing: isSyncing,
-                  hasError: hasError,
-                  hasSuccess: hasSuccess,
-                  primaryStatus: primaryStatus,
-                  statusMessage: syncState.statusMessage,
-                ),
-                const SizedBox(height: 16),
-                CloudSyncStatusWrap(
-                  isConnected: isConnected,
-                  serialNumber: serialNumber,
-                  userEmail: user?.email,
-                  lastSyncedDate: lastSyncedDate,
-                ),
-                const SizedBox(height: 16),
-                CloudSyncControls(
-                  userEmail: user?.email,
-                  isSyncing: isSyncing,
-                  isConnected: isConnected,
-                  serialReady: serialNumber != 'Unknown' &&
-                      serialNumber != 'Fetching...' &&
-                      serialNumber != 'Error',
-                  selectedDuration: _selectedDuration,
-                  lastSyncedDate: lastSyncedDate,
-                  onSignIn: () async {
-                    try {
-                      await _supabaseService.signInWithGoogle();
-                      setState(() {});
-                    } catch (e) {
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Sign in failed: $e')),
-                      );
-                    }
-                  },
-                  onSignOut: () async {
-                    await _supabaseService.signOut();
-                    if (mounted) setState(() {});
-                  },
-                  onRangeSelected: (range) {
-                    setState(() {
-                      _selectedDuration = range;
-                    });
-                  },
-                  onSync: () {
-                    ref
-                        .read(cloudSyncProvider(widget.deviceId).notifier)
-                        .sync(duration: _selectedDuration);
-                  },
-                ),
-              ],
             ),
-          ),
+            const SizedBox(height: 20),
+            Text(
+              'Sign in to sync',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Sign in with your Google account to sync device data to the cloud.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 14,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _signingIn ? null : _signIn,
+                icon: const Icon(Icons.login, size: 18),
+                label: const Text('Sign in with Google'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryColor,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
-  }
-
-  void _maybeAutoSelectDuration(DateTime lastSyncedDate) {
-    if (_autoDurationSet) return;
-    final now = DateTime.now();
-    final start = DateTime(
-      lastSyncedDate.year,
-      lastSyncedDate.month,
-      lastSyncedDate.day,
-    );
-    final range = DateTimeRange(start: start, end: now);
-    setState(() {
-      _selectedDuration = GraphDataDuration.custom(range);
-      _autoDurationSet = true;
-    });
   }
 }

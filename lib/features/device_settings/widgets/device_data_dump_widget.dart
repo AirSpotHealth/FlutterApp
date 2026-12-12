@@ -6,7 +6,7 @@ import 'package:airspothealth/features/device_settings/models/progress_model.dar
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
 import 'package:airspothealth/features/device_settings/providers/device_data_dump_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -67,8 +67,7 @@ class _DataDumpSheetWidgetState extends ConsumerState<DataDumpSheetWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncProgressValue dataDumpState =
-        ref.watch(deviceDataDumpProvider(widget.deviceId));
+    final dataDumpState = ref.watch(deviceDataDumpProvider(widget.deviceId));
 
     return Padding(
       padding: EdgeInsets.only(
@@ -82,7 +81,7 @@ class _DataDumpSheetWidgetState extends ConsumerState<DataDumpSheetWidget> {
           Text('Device data dump',
               style: context.textTheme.bodyMedium?.weight700),
           const SizedBox(height: 16),
-          if (dataDumpState is AsyncNone) ...[
+          if (dataDumpState is AsyncNone<bool>) ...[
             TextFormField(
               controller: _numberOfPagesController,
               decoration: const InputDecoration(
@@ -121,10 +120,11 @@ class _DataDumpSheetWidgetState extends ConsumerState<DataDumpSheetWidget> {
               child: const Text('Start Data Dump'),
             ),
           ],
-          if (dataDumpState is AsyncInProgress)
+          if (dataDumpState is AsyncInProgress<bool>)
             _buildProgressWidget(dataDumpState),
-          if (dataDumpState is AsyncFailure) _buildErrorWidget(dataDumpState),
-          if (dataDumpState is AsyncSuccess) _buildSuccessWidget(dataDumpState),
+          if (dataDumpState is AsyncFailure<bool>)
+            _buildErrorWidget(dataDumpState),
+          if (dataDumpState is AsyncSuccess<bool>) _buildSuccessWidget(),
         ],
       ),
     );
@@ -143,7 +143,7 @@ class _DataDumpSheetWidgetState extends ConsumerState<DataDumpSheetWidget> {
     }
   }
 
-  Widget _buildProgressWidget(AsyncInProgress progress) {
+  Widget _buildProgressWidget(AsyncInProgress<bool> progress) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -154,12 +154,13 @@ class _DataDumpSheetWidgetState extends ConsumerState<DataDumpSheetWidget> {
     );
   }
 
-  Widget _buildErrorWidget(AsyncFailure failure) {
+  Widget _buildErrorWidget(AsyncFailure<bool> failure) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Failed to dump device data: ${failure.error}'),
+        Text(
+            'Could not export device data. Reconnect to your device and try again.'),
         const SizedBox(height: 16),
         Button(
           wrapWidth: true,
@@ -174,7 +175,7 @@ class _DataDumpSheetWidgetState extends ConsumerState<DataDumpSheetWidget> {
     );
   }
 
-  Widget _buildSuccessWidget(AsyncSuccess success) {
+  Widget _buildSuccessWidget() {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

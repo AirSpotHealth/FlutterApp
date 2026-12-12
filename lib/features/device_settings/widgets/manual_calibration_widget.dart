@@ -1,20 +1,23 @@
+import 'package:airspothealth/core/widgets/button.dart';
 import 'package:airspothealth/core/utils/assets.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_settings/providers/recalibration_time_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/calibration_target_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ManualCalibrationWidget extends ConsumerWidget {
   const ManualCalibrationWidget({
     required this.deviceId,
     required this.calibrationTarget,
+    this.nativeFrc = false,
     super.key,
   });
 
   final String deviceId;
 
   final int calibrationTarget;
+  final bool nativeFrc;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,43 +28,60 @@ class ManualCalibrationWidget extends ConsumerWidget {
       child: Column(
         children: [
           ListTile(
-            title: const Text('Manual Calibration',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-            subtitle: const Text(
-              'To calibrate this AirSpot, place the device outdoors for at least 5 minutes, away from any people or CO2 sources, then tap the icon below. See full manual for details.',
-              style: TextStyle(fontSize: 12, color: Colors.black),
+            title: Text(
+                nativeFrc ? 'Forced recalibration' : 'Manual Calibration',
+                style: context.textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+            subtitle: Text(
+              nativeFrc
+                  ? 'Use air with a known CO₂ concentration. Let the readings, temperature and humidity stabilise, then enter the reference value below. Keep conditions stable during the 60-second recalibration. Auto-calibration stays on, and your measurement mode is restored afterwards.'
+                  : 'To calibrate this AirSpot, place the device outdoors for at least 5 minutes, away from any people or CO2 sources, then tap the icon below. See full manual for details.',
+              style: context.textTheme.bodySmall,
             ),
             contentPadding: EdgeInsets.zero,
           ),
           const SizedBox(height: 16),
-          GestureDetector(
-            onTap: () {
-              ref
-                  .read(recalibrationTimeProvider(deviceId).notifier)
-                  .startRecalibration();
-            },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Tap to start calibration',
-                  style: context.textTheme.bodyMedium?.weight500,
-                ),
-                const SizedBox(height: 8),
-                Image.asset(
-                  Assets.recalibrateImage,
-                  height: 80,
-                  fit: BoxFit.cover,
-                ),
-                const SizedBox(height: 12)
-              ],
+          if (nativeFrc) ...[
+            CalibrationTargetWidget(
+                nativeFrc: true,
+                deviceId: deviceId,
+                calibrationTarget: calibrationTarget),
+            const SizedBox(height: 16),
+            Button(
+                label: 'Start forced recalibration',
+                onPressed: () => ref
+                    .read(recalibrationTimeProvider(deviceId).notifier)
+                    .startRecalibration()),
+          ] else
+            GestureDetector(
+              onTap: () {
+                ref
+                    .read(recalibrationTimeProvider(deviceId).notifier)
+                    .startRecalibration();
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Tap to start calibration',
+                    style: context.textTheme.bodyMedium?.weight500,
+                  ),
+                  const SizedBox(height: 8),
+                  Image.asset(
+                    Assets.recalibrateImage,
+                    height: 80,
+                    fit: BoxFit.cover,
+                  ),
+                  const SizedBox(height: 12)
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 16),
-          CalibrationTargetWidget(
-            deviceId: deviceId,
-            calibrationTarget: calibrationTarget,
-          ),
+          if (!nativeFrc)
+            CalibrationTargetWidget(
+              deviceId: deviceId,
+              calibrationTarget: calibrationTarget,
+            ),
         ],
       ),
     );

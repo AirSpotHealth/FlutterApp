@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'report_form_controls.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Optional email field for follow-up contact.
 class EmailField extends StatelessWidget {
@@ -13,32 +14,12 @@ class EmailField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return ReportFieldSurface(
       child: TextFormField(
         controller: controller,
         keyboardType: TextInputType.emailAddress,
-        decoration: const InputDecoration(
-          contentPadding: EdgeInsets.all(16),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(8)),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: Colors.white,
-          hintText: 'your@email.com',
-          prefixIcon: Icon(Icons.email_outlined),
-        ),
+        decoration:
+            reportTextDecoration('your@email.com', icon: Icons.email_outlined),
         onChanged: (value) {
           onChanged(value.isEmpty ? null : value);
         },

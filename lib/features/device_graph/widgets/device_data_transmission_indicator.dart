@@ -3,7 +3,7 @@ import 'package:airspothealth/core/widgets/button.dart';
 import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/graph_range_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeviceDataTransmissionIndicator extends ConsumerWidget {
@@ -13,8 +13,7 @@ class DeviceDataTransmissionIndicator extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue progress =
-        ref.watch(deviceHistoryDataRequestProvider(deviceId));
+    final progress = ref.watch(deviceHistoryDataRequestProvider(deviceId));
 
     if (progress is AsyncInProgress) {
       return Container(
@@ -53,7 +52,8 @@ class DeviceDataTransmissionIndicator extends ConsumerWidget {
             const Icon(Icons.error, color: Colors.white),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(progress.error.toString(),
+              child: Text(
+                  'Could not sync readings. Reconnect to your device and try again.',
                   style: const TextStyle(color: Colors.white)),
             ),
             const SizedBox(width: 8),
@@ -62,7 +62,7 @@ class DeviceDataTransmissionIndicator extends ConsumerWidget {
               onPressed: () {
                 ref
                     .read(deviceHistoryDataRequestProvider(deviceId).notifier)
-                    .request(ref.read(graphDurationProvider));
+                    .requestForRange(ref.read(graphDurationProvider));
               },
               child: const Text('Retry now'),
             ),

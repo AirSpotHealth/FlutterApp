@@ -6,7 +6,7 @@ import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
 import 'package:airspothealth/features/device_graph/providers/device_historical_data_provider.dart';
 import 'package:airspothealth/features/device_graph/providers/graph_range_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeviceDataAggregateCard extends ConsumerWidget {
@@ -20,13 +20,7 @@ class DeviceDataAggregateCard extends ConsumerWidget {
     final DeviceHistoryDataRequest request =
         DeviceHistoryDataRequest(deviceId, selectedDuration);
 
-    ref.watch(deviceHistoricalDataProvider(request));
-
-    final DeviceData? minValue =
-        ref.read(deviceHistoricalDataProvider(request).notifier).minValue;
-
-    final DeviceData? maxValue =
-        ref.read(deviceHistoricalDataProvider(request).notifier).maxValue;
+    final (:min, :max) = ref.watch(deviceReadingExtremaProvider(request));
 
     final DeviceSettings deviceSettings =
         ref.watch(deviceSettingsProvider(deviceId));
@@ -45,13 +39,13 @@ class DeviceDataAggregateCard extends ConsumerWidget {
             const SizedBox(height: 4),
             _buildDataRow(context,
                 label: 'Highest',
-                data: maxValue,
-                color: deviceSettings.getValueColor(maxValue?.value)),
+                data: max,
+                color: deviceSettings.getValueColor(max?.value)),
             const SizedBox(height: 4),
             _buildDataRow(context,
                 label: 'Lowest',
-                data: minValue,
-                color: deviceSettings.getValueColor(minValue?.value)),
+                data: min,
+                color: deviceSettings.getValueColor(min?.value)),
           ],
         ),
       ),

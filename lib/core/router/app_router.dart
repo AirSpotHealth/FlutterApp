@@ -1,3 +1,4 @@
+import 'package:airspothealth/features/device_settings/pages/advanced_device_settings_page.dart';
 import 'package:airspothealth/core/router/redirect_handler.dart';
 import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/features/add_device/add_device_page.dart';
@@ -14,20 +15,40 @@ import 'package:airspothealth/features/device_settings/pages/device_update_page.
 import 'package:airspothealth/features/device_settings/pages/dnd_settings_page.dart';
 import 'package:airspothealth/features/device_settings/pages/power_mode_settings_page.dart';
 import 'package:airspothealth/features/device_settings/pages/recalibrate_device_page.dart';
+import 'package:airspothealth/features/device_settings/pages/slim_status_page.dart';
+import 'package:airspothealth/features/device_settings/pages/slim_led_settings_page.dart';
 import 'package:airspothealth/features/device_settings/pages/time_settings_page.dart';
 import 'package:airspothealth/features/device_settings/widgets/sensor_configuration_page.dart';
 import 'package:airspothealth/features/devices/devices_page.dart';
 import 'package:airspothealth/features/factory_test/factory_test_wrapper.dart';
 import 'package:airspothealth/features/find_my_device/find_my_device_page.dart';
 import 'package:airspothealth/features/home/homepage.dart';
+import 'package:airspothealth/features/notification_settings/notification_advanced_settings_page.dart';
+import 'package:airspothealth/features/notification_settings/notification_history_page.dart';
 import 'package:airspothealth/features/notification_settings/notification_settings_page.dart';
+import 'package:airspothealth/features/notification_settings/ventilation_event_detail_page.dart';
 import 'package:airspothealth/features/report_issue/report_issue_page.dart';
 import 'package:airspothealth/features/solutions/solutions_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:go_router/go_router.dart';
 
 class AppRouter {
   static final navigatorKey = GlobalKey<NavigatorState>();
+
+  static String? _requireDeveloperMode(
+      BuildContext context, GoRouterState state) {
+    if (ProviderScope.containerOf(context, listen: false)
+        .read(devModeProvider)) {
+      return null;
+    }
+    final deviceId = state.pathParameters['deviceId'];
+    return deviceId == null
+        ? RouteNames.home
+        : state.namedLocation(RouteNames.deviceDetails,
+            pathParameters: {'deviceId': deviceId});
+  }
 
   static final router = GoRouter(
     navigatorKey: navigatorKey,
@@ -80,6 +101,7 @@ class AppRouter {
               GoRoute(
                 path: RouteNames.dataLog,
                 name: RouteNames.dataLog,
+                redirect: _requireDeveloperMode,
                 builder: (context, state) {
                   final String deviceId = state.pathParameters['deviceId']!;
                   return DeviceLogPage(deviceId: deviceId);
@@ -88,6 +110,7 @@ class AppRouter {
               GoRoute(
                 path: RouteNames.sensorConfiguration,
                 name: RouteNames.sensorConfiguration,
+                redirect: _requireDeveloperMode,
                 builder: (context, state) {
                   final String deviceId = state.pathParameters['deviceId']!;
                   return SensorConfigurationPage(deviceId: deviceId);
@@ -105,6 +128,12 @@ class AppRouter {
                   return DeviceSettingsPage(deviceId: deviceId);
                 },
                 routes: [
+                  GoRoute(
+                    path: 'advanced',
+                    name: RouteNames.advancedDeviceSettings,
+                    builder: (_, state) => AdvancedDeviceSettingsPage(
+                        deviceId: state.pathParameters['deviceId']!),
+                  ),
                   // Route for time settings within device settings
                   GoRoute(
                     path: 'time-settings',
@@ -139,6 +168,28 @@ class AppRouter {
                         throw ErrorDescription('Device ID is required');
                       }
                       return DeviceScreenSettingsPage(deviceId: deviceId);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'slim-led-settings',
+                    name: RouteNames.slimLedSettings,
+                    builder: (context, state) {
+                      final deviceId = state.pathParameters['deviceId'];
+                      if (deviceId == null) {
+                        throw ErrorDescription('Device ID is required');
+                      }
+                      return SlimLedSettingsPage(deviceId: deviceId);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'slim-status-led',
+                    name: RouteNames.slimStatusLed,
+                    builder: (context, state) {
+                      final deviceId = state.pathParameters['deviceId'];
+                      if (deviceId == null) {
+                        throw ErrorDescription('Device ID is required');
+                      }
+                      return SlimStatusPage(deviceId: deviceId);
                     },
                   ),
                   // Route for recalibrate settings within device settings
@@ -202,6 +253,38 @@ class AppRouter {
                       }
                       return NotificationSettingsPage(deviceId: deviceId);
                     },
+                    routes: [
+                      GoRoute(
+                        path: 'advanced',
+                        name: RouteNames.notificationAdvancedSettings,
+                        builder: (context, state) {
+                          final deviceId = state.pathParameters['deviceId']!;
+                          return NotificationAdvancedSettingsPage(
+                              deviceId: deviceId);
+                        },
+                      ),
+                    ],
+                  ),
+                  // Notification history and event detail
+                  GoRoute(
+                    path: 'notification-history',
+                    name: RouteNames.notificationHistory,
+                    builder: (context, state) {
+                      final deviceId = state.pathParameters['deviceId']!;
+                      return NotificationHistoryPage(deviceId: deviceId);
+                    },
+                    routes: [
+                      GoRoute(
+                        path: ':eventId',
+                        name: RouteNames.ventilationEventDetail,
+                        builder: (context, state) {
+                          final deviceId = state.pathParameters['deviceId']!;
+                          final eventId = state.pathParameters['eventId']!;
+                          return VentilationEventDetailPage(
+                              deviceId: deviceId, eventId: eventId);
+                        },
+                      ),
+                    ],
                   ),
                   // Route for find my device settings within device settings
                   GoRoute(
@@ -272,6 +355,7 @@ class AppRouter {
       // Factory Test route (hidden)
       GoRoute(
         name: RouteNames.factoryTest,
+        redirect: _requireDeveloperMode,
         path: RouteNames.factoryTest,
         builder: (context, state) => const FactoryTestWrapper(),
       ),

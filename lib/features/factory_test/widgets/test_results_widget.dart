@@ -1,8 +1,9 @@
+import 'factory_result_section.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/factory_test/models/factory_test_models.dart';
 import 'package:airspothealth/features/factory_test/providers/factory_test_provider.dart';
 import 'package:airspothealth/features/factory_test/widgets/result_export_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TestResultsWidget extends ConsumerWidget {
@@ -25,31 +26,10 @@ class TestResultsWidget extends ConsumerWidget {
   Widget _buildDeviceInfo(DeviceFactoryTestState state, BuildContext context) {
     final device = state.selectedDevice.name;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return FactoryResultSection(
+        title: 'Device Information',
+        spacing: 12,
         children: [
-          Text(
-            'Device Information',
-            style: context.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade800,
-            ),
-          ),
-          const SizedBox(height: 12),
           Row(
             children: [
               Icon(Icons.devices, size: 18, color: Colors.grey.shade600),
@@ -78,50 +58,19 @@ class TestResultsWidget extends ConsumerWidget {
               ],
             ),
           ],
-        ],
-      ),
-    );
+        ]);
   }
 
   Widget _buildResultsSummary(
       DeviceFactoryTestState state, BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return FactoryResultSection(
+        title: 'Test Summary',
+        action: ResultExportButton(deviceId: deviceId),
         children: [
-          Row(
-            children: [
-              Text(
-                'Test Summary',
-                style: context.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade800,
-                ),
-              ),
-              const Spacer(),
-              ResultExportButton(deviceId: deviceId),
-            ],
-          ),
-          const SizedBox(height: 16),
           _buildTestCategory('Automatic Tests', state.automaticTests.tests),
           const SizedBox(height: 12),
           _buildTestCategory('Manual Tests', state.manualTests.tests),
-        ],
-      ),
-    );
+        ]);
   }
 
   Widget _buildTestCategory(String title, List<TestResult> tests) {

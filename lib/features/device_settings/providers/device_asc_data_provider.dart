@@ -2,16 +2,14 @@ import 'package:airspothealth/core/providers/ble_device_communication_provider.d
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/device_settings/models/asc_data.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceASCDataProvider = NotifierProvider.family
-    .autoDispose<_DeviceASCDataNotifierNotifier, AsyncProgressValue, String>(
-        _DeviceASCDataNotifierNotifier.new);
+part 'device_asc_data_provider.g.dart';
 
-class _DeviceASCDataNotifierNotifier
-    extends AutoDisposeFamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'deviceASCDataProvider')
+class DeviceASCDataNotifierNotifier extends _$DeviceASCDataNotifierNotifier {
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<AscData> build(String arg) {
     request();
     return AsyncNone();
   }

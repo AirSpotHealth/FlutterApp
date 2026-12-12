@@ -3,7 +3,7 @@ import 'package:airspothealth/features/device_settings/models/progress_model.dar
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
 import 'package:airspothealth/features/device_settings/providers/device_variant_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeviceVariantWidget extends ConsumerWidget {
@@ -23,7 +23,7 @@ class DeviceVariantWidget extends ConsumerWidget {
           inProgress: (progress, message) =>
               CircularProgressIndicator.adaptive(),
           success: (data) => Text(data.name),
-          failure: (error) => Text(error.toString()),
+          failure: (error) => const Text('Tap to retry'),
         ),
         leadingWidget: IconBgWidget(
             backgroundColor: Colors.teal,

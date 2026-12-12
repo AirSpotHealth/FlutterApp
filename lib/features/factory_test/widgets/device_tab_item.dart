@@ -1,6 +1,6 @@
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/factory_test/models/factory_test_models.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DeviceTabItem extends StatelessWidget {
   const DeviceTabItem({

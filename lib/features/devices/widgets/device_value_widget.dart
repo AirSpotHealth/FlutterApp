@@ -1,10 +1,11 @@
+import 'package:airspothealth/features/device_settings/providers/sensor_error_provider.dart';
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/device_settings_provider.dart';
 import 'package:airspothealth/core/utils/app_utils.dart';
 import 'package:airspothealth/core/utils/constants.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeviceValueWidget extends ConsumerWidget {
@@ -14,7 +15,10 @@ class DeviceValueWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final deviceValue = ref.watch(bleDeviceCommunicationProvider(deviceId));
+    final isPreparing =
+        ref.watch(sensorErrorProvider(deviceId))?.isPreparing == true;
+    final liveValue = ref.watch(bleDeviceCommunicationProvider(deviceId));
+    final deviceValue = isPreparing ? null : liveValue;
     final DeviceSettings deviceSettings =
         ref.watch(deviceSettingsProvider(deviceId));
 
@@ -35,7 +39,7 @@ class DeviceValueWidget extends ConsumerWidget {
           },
           child: Text(
             deviceValue != null
-                ? "${AppUtils.getDisplayCO2Value(deviceValue!)} ppm"
+                ? "${AppUtils.getDisplayCO2Value(deviceValue)} ppm"
                 : '------',
             key: ValueKey<String>(deviceValue?.toString() ?? '------'),
             style: context.textTheme.titleLarge?.copyWith(

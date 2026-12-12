@@ -1,7 +1,8 @@
+import 'package:airspothealth/features/app_setup/providers/dev_mode_provider.dart';
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
 import 'package:airspothealth/features/device_settings/pages/cloud_sync_page.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class CloudSyncSettingWidget extends ConsumerWidget {
@@ -14,6 +15,7 @@ class CloudSyncSettingWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(devModeProvider)) return const SizedBox.shrink();
     return SettingItemWidget(
       item: SettingItem(
         title: 'Cloud Sync',

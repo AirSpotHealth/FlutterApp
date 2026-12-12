@@ -1,5 +1,6 @@
+import 'report_form_controls.dart';
 import 'package:airspothealth/features/report_issue/models/issue_report.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Dropdown selector for choosing an issue type.
 class IssueTypeSelector extends StatelessWidget {
@@ -14,95 +15,43 @@ class IssueTypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: DropdownButtonFormField<IssueType>(
-        initialValue: value,
-        isExpanded: true,
-        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.grey),
-        decoration: InputDecoration(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-          filled: true,
-          fillColor: Colors.white,
-          hintText: 'Select issue type',
-          hintStyle: TextStyle(color: Colors.grey[400], fontSize: 15),
-        ),
-        style: const TextStyle(
-          color: Colors.black87,
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-        ),
-        dropdownColor: Colors.white,
-        // Show simpler text-only display when selected to avoid icon clipping
-        selectedItemBuilder: (context) {
-          return IssueType.values.map((type) {
-            return Align(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    type == IssueType.device
-                        ? Icons.bluetooth
-                        : Icons.phone_android,
-                    size: 18,
-                    color: type == IssueType.device
-                        ? Colors.blue.shade600
-                        : Colors.green.shade600,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(type.displayName),
-                ],
-              ),
-            );
-          }).toList();
-        },
-        items: IssueType.values.map((type) {
-          return DropdownMenuItem(
-            value: type,
-            child: Row(
-              children: [
-                Container(
+    Widget option(IssueType type, {required bool selected}) {
+      final color = type == IssueType.device ? Colors.blue : Colors.green;
+      final icon = Icon(
+          type == IssueType.device ? Icons.bluetooth : Icons.phone_android,
+          size: 18,
+          color: color.shade600);
+      return Row(
+          mainAxisSize: selected ? MainAxisSize.min : MainAxisSize.max,
+          children: [
+            if (selected)
+              icon
+            else
+              Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: type == IssueType.device
-                        ? Colors.blue.shade50
-                        : Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    type == IssueType.device
-                        ? Icons.bluetooth
-                        : Icons.phone_android,
-                    size: 18,
-                    color: type == IssueType.device
-                        ? Colors.blue.shade600
-                        : Colors.green.shade600,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(type.displayName),
-              ],
-            ),
-          );
-        }).toList(),
-        onChanged: onChanged,
-      ),
+                      color: color.shade50,
+                      borderRadius: BorderRadius.circular(8)),
+                  child: icon),
+            SizedBox(width: selected ? 8 : 12),
+            Text(type.displayName),
+          ]);
+    }
+
+    return ReportDropdown<IssueType>(
+      value: value,
+      hint: 'Select issue type',
+      onChanged: onChanged,
+      items: [
+        for (final type in IssueType.values)
+          DropdownMenuItem(value: type, child: option(type, selected: false))
+      ],
+      selectedItemBuilder: (_) => [
+        for (final type in IssueType.values)
+          Align(
+              alignment: Alignment.centerLeft,
+              child: option(type, selected: true))
+      ],
     );
   }
 }

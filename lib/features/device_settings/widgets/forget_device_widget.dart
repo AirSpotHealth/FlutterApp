@@ -1,9 +1,10 @@
+import 'package:airspothealth/core/router/route_names.dart';
 import 'package:airspothealth/core/utils/assets.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_settings/models/setting_item.dart';
 import 'package:airspothealth/features/device_settings/providers/device_forget_status_provider.dart';
 import 'package:airspothealth/features/device_settings/widgets/setting_item_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,9 +19,12 @@ class ForgetDeviceWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(deviceForgetStatusProvider(deviceId), (_, forgetStatus) {
+      if (forgetStatus.hasError) {
+        context.showSnackBar(forgetDeviceErrorMessage(forgetStatus.error));
+      }
       if (forgetStatus == const AsyncValue.data(true)) {
         context.showSnackBar('Device removed successfully');
-        context.pop();
+        context.goNamed(RouteNames.devices);
       }
     });
 

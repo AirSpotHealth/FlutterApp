@@ -1,4 +1,6 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'graph_view_mode_provider.g.dart';
 
 enum GraphViewMode {
   graph,
@@ -6,8 +8,10 @@ enum GraphViewMode {
 }
 
 /// Provider to manage the current graph view mode (graph vs pie chart)
-class GraphViewModeNotifier extends StateNotifier<GraphViewMode> {
-  GraphViewModeNotifier() : super(GraphViewMode.graph);
+@Riverpod(name: 'graphViewModeProvider', keepAlive: true)
+class GraphViewModeNotifier extends _$GraphViewModeNotifier {
+  @override
+  GraphViewMode build() => GraphViewMode.graph;
 
   /// Toggle between graph and pie chart view
   void toggleViewMode() {
@@ -27,8 +31,3 @@ class GraphViewModeNotifier extends StateNotifier<GraphViewMode> {
   /// Check if currently showing pie chart
   bool get isPieChartMode => state == GraphViewMode.pieChart;
 }
-
-final graphViewModeProvider =
-    StateNotifierProvider<GraphViewModeNotifier, GraphViewMode>(
-  (ref) => GraphViewModeNotifier(),
-);

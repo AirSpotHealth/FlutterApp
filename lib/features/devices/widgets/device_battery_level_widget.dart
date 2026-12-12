@@ -1,5 +1,7 @@
+import 'package:airspothealth/core/models/device_model.dart';
+import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeviceBatteryLevelWidget extends ConsumerWidget {
@@ -23,28 +25,54 @@ class DeviceBatteryLevelWidget extends ConsumerWidget {
     debugPrint(
         'Battery level: ${batteryState.level}, isCharging: ${batteryState.isCharging}');
 
-    return Tooltip(
-      message: batteryState.isCharging
-          ? 'Charging'
+    final isSlim = ref.watch(bleSavedDevicesProvider).any((device) =>
+        device.deviceId == deviceId &&
+        device.deviceModel == DeviceModel.airspotSlim);
+    final status = batteryState.chargeStatus;
+    final percent =
+        batteryState.level != null ? ' (${batteryState.level}%)' : '';
+    final String message = switch (status) {
+      SlimChargeStatus.charging => 'Charging$percent',
+      SlimChargeStatus.onChargerNotCharging => (batteryState.level ?? 0) >= 95
+          ? 'On charger — fully charged$percent'
+          : 'On charger — not charging$percent',
+      SlimChargeStatus.fault =>
+        'Charger fault$percent. Lift Slim off the pad and place it back; '
+            'if it keeps happening, let it cool down and contact support.',
+      SlimChargeStatus.offCharger || null => batteryState.isCharging
+          ? (isSlim ? 'Charging pad detected$percent' : 'Charging')
           : batteryState.level != null
               ? "${batteryState.level}%"
               : "Unknown",
+    };
+    // Full green fill only when actually charging; otherwise show real level.
+    final fillAsCharging = status == null
+        ? batteryState.isCharging
+        : status == SlimChargeStatus.charging;
+    final Widget? badge = switch (status) {
+      SlimChargeStatus.fault =>
+        const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 16),
+      SlimChargeStatus.onChargerNotCharging =>
+        const Icon(Icons.bolt, color: Colors.grey, size: 16),
+      SlimChargeStatus.charging =>
+        const Icon(Icons.bolt, color: Colors.amberAccent, size: 16),
+      SlimChargeStatus.offCharger => null,
+      null => batteryState.isCharging
+          ? const Icon(Icons.bolt, color: Colors.amberAccent, size: 16)
+          : null,
+    };
+    return Tooltip(
+      message: message,
       triggerMode: TooltipTriggerMode.tap,
       child: CustomPaint(
-        painter: BatteryLevelIndicatorPainter(
-            batteryState.level, batteryState.isCharging),
+        painter:
+            BatteryLevelIndicatorPainter(batteryState.level, fillAsCharging),
         child: Container(
           alignment: Alignment.topCenter,
           width: 40,
           height: 25,
           padding: EdgeInsets.only(top: 1, right: 4),
-          child: batteryState.isCharging
-              ? const Icon(
-                  Icons.bolt,
-                  color: Colors.amberAccent,
-                  size: 16,
-                )
-              : null,
+          child: badge,
         ),
       ),
     );

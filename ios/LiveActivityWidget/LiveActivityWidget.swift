@@ -358,7 +358,7 @@ struct WidgetContentView: View {
                             .lineLimit(1)
                     }
                     // Update interval note
-                    Text("Widget updates\nevery 15 min")
+                    Text("Updates periodically\nor on demand")
                         .font(.system(size: fontSize - 2, weight: .regular))
                         .foregroundColor(.white)
                         .minimumScaleFactor(0.8)
@@ -507,7 +507,7 @@ struct SmallWidgetView: View {
                 }
                 
                 // Update interval note at bottom
-                Text("Widget updates\nevery 15 min")
+                Text("Updates periodically\nor on demand")
                     .font(.system(size: 9, weight: .regular))
                     .foregroundColor(.white)
                     .multilineTextAlignment(.center)
@@ -736,10 +736,7 @@ struct Co2Widget: Widget {
 
 // MARK: - Helper Functions
 private func co2Color(for value: Int) -> Color {
-    if value == 0 { return .white }
-    if value <= 800 { return .green }
-    if value <= 1000 { return .orange }
-    return .red
+    value == 0 ? .white : widgetZoneColor(value, green: 800, yellow: 1000)
 }
 
 private func batteryIcon(for level: Int, isCharging: Bool) -> String {

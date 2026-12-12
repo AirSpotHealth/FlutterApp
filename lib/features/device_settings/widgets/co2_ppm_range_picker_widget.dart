@@ -1,58 +1,59 @@
-import 'package:airspothealth/core/models/device_settings.dart';
-import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
-import 'package:airspothealth/core/providers/device_settings_provider.dart';
+import 'ppm_dropdown.dart';
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/utils/constants.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/button.dart';
-import 'package:flutter/material.dart';
+import 'package:airspothealth/features/device_settings/providers/co2_zone_settings_provider.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// Define constants at the file level so they're accessible to all classes
 const int kMinValue = 400;
 const int kMaxValue = 4000;
 const int kStepSize = 50;
 
-class Co2PpmRangePickerWidget extends ConsumerStatefulWidget {
-  const Co2PpmRangePickerWidget({required this.deviceId, super.key});
+class Co2PpmRangePickerWidget extends ConsumerWidget {
+  const Co2PpmRangePickerWidget({
+    required this.deviceId,
+    this.useAmberLabels = false,
+    super.key,
+  });
 
   final String deviceId;
 
-  @override
-  ConsumerState<Co2PpmRangePickerWidget> createState() =>
-      _Co2PpmRangePickerWidgetState();
-}
+  final bool useAmberLabels;
 
-class _Co2PpmRangePickerWidgetState
-    extends ConsumerState<Co2PpmRangePickerWidget> {
-  // Generate the list of values for the pickers
-  final List<int> _ppmValues = List<int>.generate(
+  static final _ppmValues = List<int>.generate(
     ((kMaxValue - kMinValue) ~/ kStepSize) + 1,
-    (index) => kMinValue + (index * kStepSize),
+    (index) => kMinValue + index * kStepSize,
   );
 
-  // Selected values
-  late int _selectedGreenValue;
-  late int _selectedYellowValue;
-
   @override
-  void initState() {
-    super.initState();
-    _selectedGreenValue =
-        ref.read(deviceSettingsProvider(widget.deviceId)).greenUpperLimit;
-    _selectedYellowValue =
-        ref.read(deviceSettingsProvider(widget.deviceId)).yellowUpperLimit;
-  }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final editor = co2ZoneSettingsProvider(deviceId);
+    final state = ref.watch(editor);
+    final actions = ref.read(editor.notifier);
+    final green = state.draft.greenUpperLimit;
+    final yellow = state.draft.yellowUpperLimit;
+    Future<void> save() async {
+      try {
+        await actions.save();
+        if (context.mounted) {
+          context.showSnackBar('CO₂ PPM Zones updated successfully');
+        }
+      } on ArgumentError {
+        if (context.mounted) {
+          context.showSnackBar(
+              'Green ${Constants.co2Text} must be less than ${useAmberLabels ? 'amber' : 'yellow'} ${Constants.co2Text}');
+        }
+      } catch (_) {
+        if (context.mounted) {
+          context.showSnackBar(
+              'Could not save CO₂ zones. Reconnect and try again.');
+        }
+      }
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    final DeviceSettings deviceSettings =
-        ref.watch(deviceSettingsProvider(widget.deviceId));
-
-    // Check if values have changed
-    final bool hasChanged =
-        _selectedGreenValue != deviceSettings.greenUpperLimit ||
-            _selectedYellowValue != deviceSettings.yellowUpperLimit;
+    final submit = state.saving || state.draft == state.saved ? null : save;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,8 +72,8 @@ class _Co2PpmRangePickerWidgetState
           height: 30,
           child: CustomPaint(
             painter: _CO2PPMRangePainter(
-              yellowValue: _selectedGreenValue,
-              redValue: _selectedYellowValue,
+              yellowValue: green,
+              redValue: yellow,
             ),
           ),
         ),
@@ -83,28 +84,29 @@ class _Co2PpmRangePickerWidgetState
           children: [
             Expanded(
               child: _ZoneValueDropdown(
-                deviceId: widget.deviceId,
-                currentValue: _selectedGreenValue,
-                label: 'Green Zone (Up to)',
+                currentValue: green,
+                label: useAmberLabels
+                    ? 'Green → amber limit'
+                    : 'Green Zone (Up to)',
                 values: _ppmValues,
                 valueColor: AppColors.brandColorGreen,
-                onValueChanged: (int newValue) {
-                  if (newValue >= _selectedYellowValue) {
-                    context.showSnackBar(
-                        'Green zone cannot be greater than yellow zone');
-                    return;
-                  }
+                onValueChanged: state.saving
+                    ? null
+                    : (int newValue) {
+                        if (newValue >= yellow) {
+                          context.showSnackBar(
+                              'Green zone must be below the ${useAmberLabels ? 'amber' : 'yellow'} zone');
+                          return;
+                        }
 
-                  setState(() {
-                    _selectedGreenValue = newValue;
-                  });
-                },
+                        actions.edit(greenUpperLimit: newValue);
+                      },
               ),
             ),
             const SizedBox(width: 12),
             Button(
               wrapWidth: true,
-              onPressed: hasChanged ? () => _updateValues() : null,
+              onPressed: submit,
               child: const Text('Set'),
             ),
           ],
@@ -115,28 +117,29 @@ class _Co2PpmRangePickerWidgetState
           children: [
             Expanded(
               child: _ZoneValueDropdown(
-                deviceId: widget.deviceId,
-                currentValue: _selectedYellowValue,
-                label: 'Yellow Zone (Up to)',
+                currentValue: yellow,
+                label: useAmberLabels
+                    ? 'Amber → red limit'
+                    : 'Yellow Zone (Up to)',
                 values: _ppmValues,
                 valueColor: AppColors.brandColorAmber,
-                onValueChanged: (int newValue) {
-                  if (newValue < _selectedGreenValue) {
-                    context.showSnackBar(
-                        'Yellow zone cannot be less than green zone');
-                    return;
-                  }
+                onValueChanged: state.saving
+                    ? null
+                    : (int newValue) {
+                        if (newValue <= green) {
+                          context.showSnackBar(
+                              '${useAmberLabels ? 'Amber' : 'Yellow'} zone must be above the green zone');
+                          return;
+                        }
 
-                  setState(() {
-                    _selectedYellowValue = newValue;
-                  });
-                },
+                        actions.edit(yellowUpperLimit: newValue);
+                      },
               ),
             ),
             const SizedBox(width: 12),
             Button(
               wrapWidth: true,
-              onPressed: hasChanged ? () => _updateValues() : null,
+              onPressed: submit,
               child: const Text('Set'),
             ),
           ],
@@ -146,40 +149,6 @@ class _Co2PpmRangePickerWidgetState
         _buildLegend(),
       ],
     );
-  }
-
-  void _updateValues() {
-    // Simple validation: ensure green is less than yellow
-    if (_selectedGreenValue >= _selectedYellowValue) {
-      context.showSnackBar(
-          'Green ${Constants.co2Text} must be less than yellow ${Constants.co2Text}');
-      return;
-    }
-
-    // Get the current settings
-    final DeviceSettings deviceSettings =
-        ref.read(deviceSettingsProvider(widget.deviceId));
-
-    // Create updated settings
-    final updatedSettings = deviceSettings.copyWith(
-      thresholds: DeviceThresholds(
-        greenUpperLimit: _selectedGreenValue,
-        yellowUpperLimit: _selectedYellowValue,
-      ),
-    );
-
-    // Update the settings
-    ref
-        .read(deviceSettingsProvider(widget.deviceId).notifier)
-        .updateSettings(updatedSettings);
-
-    // Send the command
-    ref
-        .read(bleDeviceCommunicationProvider(widget.deviceId).notifier)
-        .sendCommand(updatedSettings.thresholdsCmd);
-
-    // Show feedback to the user
-    context.showSnackBar('CO₂ PPM Zones updated successfully');
   }
 
   Widget _buildLegend() {
@@ -218,16 +187,14 @@ class _Co2PpmRangePickerWidgetState
   }
 }
 
-class _ZoneValueDropdown extends ConsumerWidget {
-  final String deviceId;
+class _ZoneValueDropdown extends StatelessWidget {
   final int currentValue;
   final String label;
   final List<int> values;
   final Color valueColor;
-  final Function(int) onValueChanged;
+  final ValueChanged<int>? onValueChanged;
 
   const _ZoneValueDropdown({
-    required this.deviceId,
     required this.currentValue,
     required this.label,
     required this.values,
@@ -236,7 +203,7 @@ class _ZoneValueDropdown extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -258,33 +225,8 @@ class _ZoneValueDropdown extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<int>(
-              value:
-                  values.contains(currentValue) ? currentValue : values.first,
-              isExpanded: true,
-              icon: const Icon(Icons.arrow_drop_down),
-              style: context.textTheme.bodyMedium,
-              items: values.map<DropdownMenuItem<int>>((int value) {
-                return DropdownMenuItem<int>(
-                  value: value,
-                  child: Text('$value ppm'),
-                );
-              }).toList(),
-              onChanged: (int? newValue) {
-                if (newValue != null) {
-                  onValueChanged(newValue);
-                }
-              },
-            ),
-          ),
-        ),
+        PpmDropdown(
+            value: currentValue, values: values, onChanged: onValueChanged),
         const SizedBox(height: 8),
         Text(
           'Select a value between $kMinValue and $kMaxValue ppm',
@@ -386,7 +328,8 @@ class _CO2PPMRangePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return oldDelegate != this;
+  bool shouldRepaint(_CO2PPMRangePainter oldDelegate) {
+    return yellowValue != oldDelegate.yellowValue ||
+        redValue != oldDelegate.redValue;
   }
 }

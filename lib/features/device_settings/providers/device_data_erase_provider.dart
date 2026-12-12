@@ -1,21 +1,19 @@
+import 'package:airspothealth/core/utils/user_facing_error.dart';
 import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
 import 'package:airspothealth/core/providers/ble_saved_devices_provider.dart';
 import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceDataEraseProvider = NotifierProvider.family<
-    _DeviceDataEraseNotifier,
-    AsyncProgressValue,
-    String>(_DeviceDataEraseNotifier.new);
+part 'device_data_erase_provider.g.dart';
 
-class _DeviceDataEraseNotifier
-    extends FamilyNotifier<AsyncProgressValue, String> {
+@Riverpod(name: 'deviceDataEraseProvider', keepAlive: true)
+class DeviceDataEraseNotifier extends _$DeviceDataEraseNotifier {
   String get deviceId => arg;
 
   @override
-  AsyncProgressValue build(String arg) {
+  AsyncProgressValue<bool> build(String arg) {
     return AsyncNone();
   }
 
@@ -32,7 +30,9 @@ class _DeviceDataEraseNotifier
         .sendCommand(DeviceCmdUtils.eraseData())
         .then((_) {})
         .catchError((error) {
-      state = AsyncFailure(error.toString());
+      state = AsyncFailure(userErrorMessage(error,
+          fallback:
+              'Saved readings could not be erased. Reconnect to your device and try again.'));
 
       // wait for 1 minutes so that data can be erased
       // if the state is not updated to success, then show failure

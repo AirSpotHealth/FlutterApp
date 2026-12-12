@@ -2,6 +2,8 @@ import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/models/device_data.dart';
 import 'package:airspothealth/core/models/device_settings.dart';
 import 'package:airspothealth/core/models/notification_preferences.dart';
+import 'package:airspothealth/core/models/ventilation_event.dart';
+import 'package:airspothealth/core/models/history_coverage.dart';
 import 'package:isar_plus/isar_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -15,18 +17,32 @@ class IsarService {
   /// Singleton instance of [IsarService].
   static final IsarService _instance = IsarService._();
 
+  // Allow headroom for copy-on-write transactions when removing large histories.
+  // This is a ceiling, not an up-front disk allocation.
+  static const maxSizeMiB = 512;
+  static const compactCondition = CompactCondition(
+    minFileSize: 64 * 1024 * 1024,
+    minBytes: 32 * 1024 * 1024,
+    minRatio: 2,
+  );
+  static final schemas = [
+    BleDeviceSchema,
+    DeviceDataSchema,
+    DeviceSettingsSchema,
+    NotificationPreferencesSchema,
+    VentilationEventSchema,
+    HistoryCoverageSchema,
+  ];
+
   late final Isar _isar;
 
   /// Initializes the Isar instance.
   Future<void> initialize() async {
     final dir = await getApplicationDocumentsDirectory();
     _isar = Isar.open(
-      schemas: [
-        BleDeviceSchema,
-        DeviceDataSchema,
-        DeviceSettingsSchema,
-        NotificationPreferencesSchema,
-      ],
+      schemas: schemas,
+      maxSizeMiB: maxSizeMiB,
+      compactOnLaunch: compactCondition,
       directory: dir.path,
     );
   }
@@ -65,16 +81,34 @@ class IsarService {
     });
   }
 
-  /// clear all data
-  void clearAllData() {
-    _isar.write((isar) {
-      isar.clear();
-    });
-  }
-
   /// expose the schemas
   IsarCollection<String, BleDevice> get bleDevices => _isar.bleDevices;
   IsarCollection<String, DeviceData> get deviceDatas => _isar.deviceDatas;
   IsarCollection<String, DeviceSettings> get deviceSettings =>
       _isar.deviceSettings;
+  IsarCollection<String, VentilationEvent> get ventilationEvents =>
+      _isar.ventilationEvents;
+}
+
+// Shared catalog and cross-device queries. Keep Isar transactions in this layer.
+extension DeviceCatalogQueries on IsarService {
+  List<BleDevice> savedDevices() =>
+      read((isar) => isar.bleDevices.where().findAll());
+
+  List<VentilationEvent> ventilationHistory(String deviceId) =>
+      read((isar) => isar.ventilationEvents
+          .where()
+          .deviceIdEqualTo(deviceId)
+          .sortByStartedAtDesc()
+          .findAll());
+
+  VentilationEvent? ventilationEvent(String id) =>
+      read((isar) => isar.ventilationEvents.get(id));
+
+  Future<int> countUnsynced(String deviceId) =>
+      readAsync((isar) => isar.deviceDatas
+          .where()
+          .deviceIdEqualTo(deviceId)
+          .syncedEqualTo(false)
+          .count());
 }

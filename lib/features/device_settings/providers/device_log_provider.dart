@@ -1,5 +1,8 @@
 import 'package:airspothealth/core/services/data_logger_service.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final deviceLogProvider = FutureProvider.family<String, String>(
-    (ref, arg) => DataLoggerService().readLogData(arg));
+part 'device_log_provider.g.dart';
+
+@Riverpod(keepAlive: true)
+Future<String> deviceLog(Ref ref, String arg) =>
+    DataLoggerService().readLogData(arg);

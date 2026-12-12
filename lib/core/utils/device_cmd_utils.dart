@@ -1,11 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:airspothealth/core/models/device_settings.dart';
-import 'package:airspothealth/core/utils/constants.dart';
-import 'package:flutter/material.dart';
-
 class DeviceCmdUtils {
+  static const int maxFlashPageCount = 16383;
+  static const int maxFlashPageIndex = maxFlashPageCount - 1;
   static const int prefixHigh = 0xFF;
   static const int prefixLow = 0xAA;
 
@@ -46,10 +44,6 @@ class DeviceCmdUtils {
     final int adjustedSeconds =
         (localTime.millisecondsSinceEpoch ~/ 1000) + timezoneOffsetSeconds;
 
-    debugPrint('Local time: ${localTime.toIso8601String()}');
-    debugPrint('Timezone offset (seconds): $timezoneOffsetSeconds');
-    debugPrint('Adjusted timestamp: $adjustedSeconds');
-
     // Convert to bytes
     final bytes = Uint8List(4);
     bytes[0] = (adjustedSeconds >> 24) & 0xFF;
@@ -70,6 +64,15 @@ class DeviceCmdUtils {
   static Uint8List getAlias() {
     return _buildCommand([prefixHigh, prefixLow, 0x09, 1, 1]);
   }
+
+  static Uint8List resetNativeCalibration() =>
+      _buildCommand([prefixHigh, prefixLow, 0x3a, 3, 0x52, 0x53, 0x54]);
+
+  static Uint8List getNativeAsc() =>
+      _buildCommand([prefixHigh, prefixLow, 0x38, 0]);
+
+  static Uint8List setNativeAsc(bool enabled) =>
+      _buildCommand([prefixHigh, prefixLow, 0x38, 1, enabled ? 1 : 0]);
 
   static Uint8List getDeviceSensorConfig() {
     return _buildCommand([prefixHigh, prefixLow, 0x30, 1, 1]);
@@ -130,6 +133,10 @@ class DeviceCmdUtils {
     return _buildCommand([prefixHigh, prefixLow, 5, 1, 3]);
   }
 
+  static Uint8List setPowerSingleShotSleep() {
+    return _buildCommand([prefixHigh, prefixLow, 5, 1, 4]);
+  }
+
   // ======= Bluetooth Commands =======
   static Uint8List openBluetooth() {
     return _buildCommand([prefixHigh, prefixLow, 6, 1, 1]);
@@ -186,9 +193,8 @@ class DeviceCmdUtils {
   }
 
   static Uint8List getCo2History(int pageNumber) {
-    if (pageNumber < 0 || pageNumber > Constants.maxFlashPageCount - 1) {
-      throw Exception(
-          'Page offset must be between 0 and ${Constants.maxFlashPageCount - 1}');
+    if (pageNumber < 0 || pageNumber > maxFlashPageIndex) {
+      throw Exception('Page offset must be between 0 and $maxFlashPageIndex');
     }
 
     var byteArray = ByteData(2)..setInt16(0, pageNumber, Endian.big);
@@ -233,8 +239,6 @@ class DeviceCmdUtils {
     if (startTime == null || endTime == null) {
       throw Exception('Start and end time must be provided');
     }
-
-    debugPrint('Start Time: $startTime, End Time: $endTime');
 
     // format should be h,m, h,m
     return _buildCommand([
@@ -316,18 +320,21 @@ class DeviceCmdUtils {
   }
 
   // ======= Advanced Alarm Settings Commands =======
-  static Uint8List setAdvancedAlarmLevels(int index, AlarmLevel alarmLevel) {
+  static Uint8List setAdvancedAlarmLevels(int index,
+      {required int co2Threshold,
+      required int repeatCount,
+      required bool enabled}) {
     if (index < 0 || index > 9) {
       throw Exception('Index must be between 0 and 9');
     }
 
-    var thresholdBytes = _getHex2Bytes(alarmLevel.co2Threshold);
+    var thresholdBytes = _getHex2Bytes(co2Threshold);
 
     // repeatCount should be a single byte
-    int repeatCountByte = alarmLevel.repeatCount & 0xFF;
+    int repeatCountByte = repeatCount & 0xFF;
 
     // enabled should be a single byte (0 or 1)
-    int enabledByte = alarmLevel.enabled ? 1 : 0;
+    int enabledByte = enabled ? 1 : 0;
 
     return _buildCommand([
       prefixHigh,
@@ -415,6 +422,11 @@ class DeviceCmdUtils {
 
   static Uint8List eraseData() {
     return _buildCommand([prefixHigh, prefixLow, 0xFD, 1, 1]);
+  }
+
+  /// Slim requires an empty 0xFA request; Screen uses the legacy payload.
+  static Uint8List slimFactoryReset() {
+    return _buildCommand([prefixHigh, prefixLow, 0xFA, 0]);
   }
 
   static Uint8List factoryReset() {

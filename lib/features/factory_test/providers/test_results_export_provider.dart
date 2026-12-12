@@ -7,21 +7,17 @@ import 'dart:ui';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/factory_test/providers/factory_test_provider.dart';
 import 'package:file_saver/file_saver.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final testResultsExportProvider = NotifierProvider.family
-    .autoDispose<TestResultsExportNotifier, AsyncProgressValue<bool>, String>(
-        TestResultsExportNotifier.new);
+part 'test_results_export_provider.g.dart';
 
-class TestResultsExportNotifier
-    extends AutoDisposeFamilyNotifier<AsyncProgressValue<bool>, String> {
+@Riverpod(name: 'testResultsExportProvider')
+class TestResultsExportNotifier extends _$TestResultsExportNotifier {
   final String _testedByText = '';
   final String _commentText = '';
-
-  String get deviceId => arg;
 
   @override
   AsyncProgressValue<bool> build(String deviceId) {

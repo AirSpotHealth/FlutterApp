@@ -11,7 +11,7 @@ import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/core/widgets/tappable_widget.dart';
 import 'package:airspothealth/features/add_device/providers/ble_device_connection_provider.dart';
 import 'package:airspothealth/features/devices/providers/device_battery_level_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -122,7 +122,7 @@ class DeviceMockWidget extends ConsumerWidget {
         const Spacer(),
         Stack(
           children: [
-            const Icon(
+            const FaIcon(
               FontAwesomeIcons.batteryEmpty,
               color: Colors.white,
               size: 16,

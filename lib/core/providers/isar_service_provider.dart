@@ -1,7 +1,10 @@
 import 'package:airspothealth/core/services/isar_service.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final isarServiceProvider = Provider<IsarService>((ref) {
+part 'isar_service_provider.g.dart';
+
+@Riverpod(keepAlive: true)
+IsarService isarService(Ref ref) {
   final isarService = IsarService();
   return isarService;
-});
+}

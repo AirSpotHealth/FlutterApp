@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:airspothealth/core/theme/app_colors.dart';
 import 'package:airspothealth/core/widgets/button.dart';
-import 'package:flutter/cupertino.dart'
+import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoTimerPicker, CupertinoTimerPickerMode;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppUtils {
   /// get color from value
@@ -34,18 +34,13 @@ class AppUtils {
       return true;
     }
 
-    final List<String> currentVersionList = currentVersion.split('.');
-    final List<String> newVersionList = newVersion.split('.');
-
-    for (int i = 0; i < currentVersionList.length; i++) {
-      final int currentVersionInt = int.tryParse(currentVersionList[i]) ?? 0;
-      final int newVersionInt = int.tryParse(newVersionList[i]) ?? 0;
-
-      if (newVersionInt > currentVersionInt) {
-        return true;
-      }
+    final current = currentVersion.split('.');
+    final target = newVersion.split('.');
+    for (var i = 0; i < current.length || i < target.length; i++) {
+      final oldPart = i < current.length ? int.tryParse(current[i]) ?? 0 : 0;
+      final newPart = i < target.length ? int.tryParse(target[i]) ?? 0 : 0;
+      if (newPart != oldPart) return newPart > oldPart;
     }
-
     return false;
   }
 
@@ -54,7 +49,10 @@ class AppUtils {
       return false;
     }
 
-    // it version is less than 3.0.0 then return false
+    // Screen devices: "new" history protocol (half-page) is used from 3.0.0+.
+    // NOTE: Slim devices use the new protocol regardless of their version
+    // string and are gated separately via DeviceModel.airspotSlim (see
+    // device_historical_data_provider). Do NOT rely on this heuristic for Slim.
     final List<String> versionList = firmwareVersion.split('.');
     if (versionList.length < 3) {
       return false;
@@ -62,9 +60,12 @@ class AppUtils {
 
     debugPrint('versionList: $versionList');
 
+    final int majorVersion = int.tryParse(versionList[0]) ?? 0;
     final int minorVersion = int.tryParse(versionList[1]) ?? 0;
 
-    if (minorVersion < 3) {
+    // >= 3.0.0 → new. (The legacy `minor >= 3` check is kept as a superset so
+    // no device previously classified "new" is downgraded.)
+    if (majorVersion < 3 && minorVersion < 3) {
       return false;
     }
 

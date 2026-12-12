@@ -1,6 +1,6 @@
 import 'package:airspothealth/core/providers/services_status_provider.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ServicesBanner extends ConsumerWidget {

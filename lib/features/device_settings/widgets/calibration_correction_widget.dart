@@ -1,8 +1,8 @@
 import 'package:airspothealth/features/device_settings/models/asc_data.dart';
 import 'package:airspothealth/features/device_settings/models/progress_model.dart';
 import 'package:airspothealth/features/device_settings/providers/device_asc_data_provider.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class CalibrationCorrectionWidget extends ConsumerWidget {
@@ -12,8 +12,7 @@ class CalibrationCorrectionWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncProgressValue ascDataProgress =
-        ref.watch(deviceASCDataProvider(deviceId));
+    final ascDataProgress = ref.watch(deviceASCDataProvider(deviceId));
 
     return GestureDetector(
       onTap: () {
@@ -38,12 +37,12 @@ class CalibrationCorrectionWidget extends ConsumerWidget {
               CupertinoActivityIndicator()
             else if (ascDataProgress is AsyncFailure)
               Text(
-                'Failed to get ASC data: ${ascDataProgress.error}',
+                'Could not read calibration details. Reconnect to your device and try again.',
                 style: const TextStyle(color: Colors.red),
               )
-            else if (ascDataProgress is AsyncSuccess) ...[
+            else if (ascDataProgress is AsyncSuccess<AscData>) ...[
               Text(
-                "The last correction applied was ${(ascDataProgress.data as AscData).correction}.",
+                "The last correction applied was ${ascDataProgress.data.correction}.",
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

@@ -6,17 +6,14 @@ import 'package:airspothealth/core/utils/device_cmd_utils.dart';
 import 'package:airspothealth/features/factory_test/models/factory_test_commands.dart';
 import 'package:airspothealth/features/factory_test/models/factory_test_models.dart';
 import 'package:airspothealth/features/factory_test/providers/factory_test_devices_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-final factoryTestProvider = NotifierProvider.family<FactoryTestNotifier,
-    DeviceFactoryTestState, String>(
-  FactoryTestNotifier.new,
-);
+part 'factory_test_provider.g.dart';
 
-class FactoryTestNotifier
-    extends FamilyNotifier<DeviceFactoryTestState, String> {
+@Riverpod(name: 'factoryTestProvider', keepAlive: true)
+class FactoryTestNotifier extends _$FactoryTestNotifier {
   final BLEService _bleService = BLEService.instance;
 
   BluetoothDevice? _connectedDevice;
@@ -37,6 +34,7 @@ class FactoryTestNotifier
 
   @override
   DeviceFactoryTestState build(String deviceId) {
+    ref.onDispose(_cleanup);
     return DeviceFactoryTestState.emptyState(
       ref.read(factoryTestDevicesProvider).devices.firstWhere(
             (device) => device.deviceId == deviceId,

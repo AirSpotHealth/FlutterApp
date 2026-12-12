@@ -1,5 +1,5 @@
 import 'package:airspothealth/core/theme/app_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A robust custom bottom picker that can display a scrollable list of items
 /// for selection with various customization options.
@@ -32,7 +32,7 @@ class CustomBottomPicker<T> extends StatefulWidget {
   final List<T> items;
 
   /// The callback that is called when an item is selected and submitted.
-  final Function(T selected) onSubmit;
+  final ValueChanged<T> onSubmit;
 
   /// A builder function that takes an item and a boolean indicating whether
   /// the item is currently selected and returns a widget to display for that item.
@@ -81,7 +81,7 @@ class CustomBottomPicker<T> extends StatefulWidget {
   static Future<void> show<T>({
     required BuildContext context,
     required List<T> items,
-    required Function(T selected) onSubmit,
+    required ValueChanged<T> onSubmit,
     required Widget Function(T item, bool isSelected) itemBuilder,
     Widget? title,
     int initialIndex = 0,
@@ -135,7 +135,7 @@ class CustomBottomPicker<T> extends StatefulWidget {
     required BuildContext context,
     required int min,
     required int max,
-    required Function(int) onSubmit,
+    required ValueChanged<int> onSubmit,
     int? initialValue,
     int step = 1,
     String title = 'Select a value',
@@ -147,15 +147,8 @@ class CustomBottomPicker<T> extends StatefulWidget {
     final values =
         List.generate((max - min) ~/ step + 1, (i) => min + i * step);
 
-    int initialIndex = 0;
-    if (initialValue != null) {
-      initialIndex = values.indexOf(initialValue);
-      if (initialIndex == -1) {
-        // Find closest value
-        initialIndex = values.indexWhere((value) => value > initialValue) - 1;
-        initialIndex = initialIndex.clamp(0, values.length - 1);
-      }
-    }
+    final initialIndex =
+        (((initialValue ?? min) - min) ~/ step).clamp(0, values.length - 1);
 
     return CustomBottomPicker.show<int>(
       context: context,
@@ -180,338 +173,6 @@ class CustomBottomPicker<T> extends StatefulWidget {
         textAlign: TextAlign.center,
       ),
       submitButtonText: submitButtonText,
-    );
-  }
-
-  /// Shows a time picker with hours and minutes
-  static Future<void> showTimePicker({
-    required BuildContext context,
-    required Function(TimeOfDay) onSubmit,
-    TimeOfDay? initialTime,
-    String title = 'Select Time',
-    String submitButtonText = 'Confirm',
-    bool use24HourFormat = false,
-    Color? selectedTextColor,
-    double fontSize = 18.0,
-  }) {
-    final initialTimeValue = initialTime ?? TimeOfDay.now();
-
-    // Create lists for hours and minutes
-    final List<int> hours = use24HourFormat
-        ? List.generate(24, (i) => i) // 0-23 for 24-hour format
-        : List.generate(12, (i) => i + 1); // 1-12 for 12-hour format
-
-    final List<int> minutes = List.generate(60, (i) => i);
-    final List<String> amPm = ['AM', 'PM'];
-
-    // Find initial indices
-    final initialHourIndex = hours.indexOf(use24HourFormat
-        ? initialTimeValue.hour
-        : (initialTimeValue.hourOfPeriod == 0
-            ? 12
-            : initialTimeValue.hourOfPeriod));
-    final initialMinuteIndex = minutes.indexOf(initialTimeValue.minute);
-    final initialAmPmIndex = initialTimeValue.period == DayPeriod.am ? 0 : 1;
-
-    // Use separate controllers for hour, minute, and AM/PM
-    final hourController =
-        FixedExtentScrollController(initialItem: initialHourIndex);
-    final minuteController =
-        FixedExtentScrollController(initialItem: initialMinuteIndex);
-    final amPmController =
-        FixedExtentScrollController(initialItem: initialAmPmIndex);
-
-    // Build a stateful time picker
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-            builder: (BuildContext context, StateSetter setState) {
-          int selectedHourIndex = initialHourIndex;
-          int selectedMinuteIndex = initialMinuteIndex;
-          int selectedAmPmIndex = initialAmPmIndex;
-
-          void updateSelectedTime(int hourIdx, int minuteIdx, int amPmIdx) {
-            setState(() {
-              selectedHourIndex = hourIdx;
-              selectedMinuteIndex = minuteIdx;
-              selectedAmPmIndex = amPmIdx;
-            });
-          }
-
-          return Container(
-            height: 350,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-              ),
-            ),
-            child: Column(
-              children: [
-                // Header with handle and close button
-                Stack(
-                  children: [
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 12.0),
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: 12,
-                      top: 12,
-                      child: GestureDetector(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: CircleAvatar(
-                          radius: 14,
-                          backgroundColor: Colors.grey[200],
-                          child: const Icon(
-                            Icons.close,
-                            size: 18,
-                            color: AppColors.neutralGrey,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                // Title
-                Padding(
-                  padding: const EdgeInsets.only(top: 8.0, bottom: 16.0),
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-
-                // Time pickers - horizontally arranged
-                Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Hours
-                      SizedBox(
-                        width: 70,
-                        child: _buildWheelPicker(
-                          context: context,
-                          items: hours,
-                          controller: hourController,
-                          onSelectedItemChanged: (index) {
-                            updateSelectedTime(
-                                index, selectedMinuteIndex, selectedAmPmIndex);
-                          },
-                          selectedTextColor: selectedTextColor ??
-                              Theme.of(context).primaryColor,
-                          itemBuilder: (item, isSelected) => Center(
-                            child: Text(
-                              item.toString().padLeft(2, '0'),
-                              style: TextStyle(
-                                fontSize: fontSize,
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: isSelected
-                                    ? selectedTextColor ??
-                                        Theme.of(context).primaryColor
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const Text(':',
-                          style: TextStyle(
-                              fontSize: 24, fontWeight: FontWeight.bold)),
-
-                      // Minutes
-                      SizedBox(
-                        width: 70,
-                        child: _buildWheelPicker(
-                          context: context,
-                          items: minutes,
-                          controller: minuteController,
-                          onSelectedItemChanged: (index) {
-                            updateSelectedTime(
-                                selectedHourIndex, index, selectedAmPmIndex);
-                          },
-                          selectedTextColor: selectedTextColor ??
-                              Theme.of(context).primaryColor,
-                          itemBuilder: (item, isSelected) => Center(
-                            child: Text(
-                              item.toString().padLeft(2, '0'),
-                              style: TextStyle(
-                                fontSize: fontSize,
-                                fontWeight: isSelected
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: isSelected
-                                    ? selectedTextColor ??
-                                        Theme.of(context).primaryColor
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // AM/PM (only show if not using 24-hour format)
-                      if (!use24HourFormat) ...[
-                        const SizedBox(width: 10),
-                        SizedBox(
-                          width: 70,
-                          child: _buildWheelPicker(
-                            context: context,
-                            items: amPm,
-                            controller: amPmController,
-                            onSelectedItemChanged: (index) {
-                              updateSelectedTime(selectedHourIndex,
-                                  selectedMinuteIndex, index);
-                            },
-                            selectedTextColor: selectedTextColor ??
-                                Theme.of(context).primaryColor,
-                            itemBuilder: (item, isSelected) => Center(
-                              child: Text(
-                                item,
-                                style: TextStyle(
-                                  fontSize: fontSize,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: isSelected
-                                      ? selectedTextColor ??
-                                          Theme.of(context).primaryColor
-                                      : null,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                // Submit button
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 24.0, vertical: 16.0),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        // Convert selected indices back to TimeOfDay
-                        int hour = hours[selectedHourIndex];
-                        final minute = minutes[selectedMinuteIndex];
-
-                        // Handle 12-hour format conversion
-                        if (!use24HourFormat) {
-                          final isPm = amPm[selectedAmPmIndex] == 'PM';
-                          if (isPm && hour < 12) {
-                            hour += 12;
-                          } else if (!isPm && hour == 12) {
-                            hour = 0;
-                          }
-                        }
-
-                        Navigator.of(context).pop();
-                        onSubmit(TimeOfDay(hour: hour, minute: minute));
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        submitButtonText,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Bottom padding for safe area
-                SizedBox(
-                    height: MediaQuery.of(context).padding.bottom > 0
-                        ? MediaQuery.of(context).padding.bottom
-                        : 16.0),
-              ],
-            ),
-          );
-        });
-      },
-    );
-  }
-
-  // Helper method to build a wheel picker
-  static Widget _buildWheelPicker<T>({
-    required BuildContext context,
-    required List<T> items,
-    required FixedExtentScrollController controller,
-    required Function(int) onSelectedItemChanged,
-    required Widget Function(T item, bool isSelected) itemBuilder,
-    Color? selectedTextColor,
-    double itemHeight = 50.0,
-  }) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (ScrollNotification notification) {
-        // Not used here but could be used for additional behaviors
-        return false;
-      },
-      child: Stack(
-        children: [
-          // Selection highlight
-          Center(
-            child: Container(
-              height: itemHeight,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          ),
-
-          // Wheel
-          ListWheelScrollView.useDelegate(
-            controller: controller,
-            itemExtent: itemHeight,
-            perspective: 0.005,
-            diameterRatio: 1.5,
-            physics: const FixedExtentScrollPhysics(),
-            childDelegate: ListWheelChildBuilderDelegate(
-              childCount: items.length,
-              builder: (context, index) {
-                final isSelected = controller.selectedItem == index;
-                return Center(
-                  child: itemBuilder(items[index], isSelected),
-                );
-              },
-            ),
-            onSelectedItemChanged: onSelectedItemChanged,
-          ),
-        ],
-      ),
     );
   }
 

@@ -1,19 +1,11 @@
-import 'dart:async';
-
-import 'package:airspothealth/core/models/ble_device.dart';
 import 'package:airspothealth/core/models/device_data.dart';
-import 'package:airspothealth/core/models/device_data_type.dart';
-import 'package:airspothealth/core/providers/ble_device_communication_provider.dart';
-import 'package:airspothealth/core/services/isar_service.dart';
-import 'package:airspothealth/core/utils/app_utils.dart';
-import 'package:airspothealth/core/utils/device_cmd_utils.dart';
+import 'package:airspothealth/core/services/device_repository.dart';
 import 'package:airspothealth/core/utils/extensions.dart';
 import 'package:airspothealth/features/device_graph/models/graph_data_duration.dart';
-import 'package:airspothealth/features/device_graph/providers/ble_device_provider.dart';
-import 'package:airspothealth/features/device_graph/providers/device_history_data_request_provider.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_plus/isar_plus.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'device_historical_data_provider.g.dart';
 
 class DeviceHistoryDataRequest {
   final String deviceId;
@@ -31,198 +23,46 @@ class DeviceHistoryDataRequest {
     if (other is! DeviceHistoryDataRequest) {
       return false;
     }
-    return deviceId == other.deviceId && duration == other.duration;
+    return deviceId == other.deviceId &&
+        duration.dateTimeRange == other.duration.dateTimeRange;
   }
 
   @override
-  int get hashCode => deviceId.hashCode ^ duration.hashCode;
+  int get hashCode => Object.hash(deviceId, duration.dateTimeRange);
 }
 
-final deviceHistoricalDataProvider = AsyncNotifierProvider.family.autoDispose<
-    _DeviceHistoricalDataNotifier,
-    List<DeviceData>,
-    DeviceHistoryDataRequest>(_DeviceHistoricalDataNotifier.new);
+@riverpod
+Stream<List<DeviceData>> deviceHistoricalData(
+    Ref ref, DeviceHistoryDataRequest request) {
+  final range = request.duration.dateTimeRange;
+  final end = range.end.isToday ? DateTime.now().endOfDay : range.end;
+  final repository = ref.watch(deviceRepositoryProvider(request.deviceId));
+  return _watchQuery(repository, range.start, end, () => ref.mounted);
+}
 
-class _DeviceHistoricalDataNotifier extends AutoDisposeFamilyAsyncNotifier<
-    List<DeviceData>, DeviceHistoryDataRequest> {
-  final IsarService _isarService = IsarService();
-
-  String get deviceId => arg.deviceId;
-
-  GraphDataDuration get duration => arg.duration;
-
-  Iterable<dynamic> get values => state.value?.map((e) => e.value) ?? [];
-
-  DeviceData? get maxValue {
-    if (state.valueOrNull == null) {
-      return null;
+Stream<List<DeviceData>> _watchQuery(DeviceRepository repository,
+    DateTime start, DateTime end, bool Function() active) async* {
+  if (!active()) return;
+  final query = repository.historyQuery(start, end);
+  try {
+    await for (final _ in query.watchLazy(fireImmediately: true)) {
+      if (!active()) break;
+      yield await query.findAllAsync();
     }
-
-    if (state.valueOrNull!.isEmpty) {
-      return null;
-    }
-
-    return state.value?.reduce(
-        (value, element) => value.value > element.value ? value : element);
+  } finally {
+    query.close();
   }
+}
 
-  DeviceData? get minValue {
-    if (state.valueOrNull == null) {
-      return null;
-    }
-
-    if (state.valueOrNull!.isEmpty) {
-      return null;
-    }
-
-    return state.value?.reduce(
-        (value, element) => value.value < element.value ? value : element);
+@riverpod
+({DeviceData? min, DeviceData? max}) deviceReadingExtrema(
+    Ref ref, DeviceHistoryDataRequest request) {
+  final readings = ref.watch(deviceHistoricalDataProvider(request)).value;
+  DeviceData? min;
+  DeviceData? max;
+  for (final value in readings ?? const <DeviceData>[]) {
+    if (min == null || value.value <= min.value) min = value;
+    if (max == null || value.value >= max.value) max = value;
   }
-
-  DateTimeRange get dateTimeRange => duration.dateTimeRange;
-
-  @override
-  FutureOr<List<DeviceData>> build(arg) {
-    final endDate =
-        dateTimeRange.end.isToday ? DateTime.now().endOfDay : dateTimeRange.end;
-
-    // First, try to get data from the local database
-    _isarService.deviceDatas
-        .where()
-        .deviceIdEqualTo(deviceId)
-        .dateTimeBetween(dateTimeRange.start, endDate)
-        .typeEqualTo(DeviceDataType.co2.index)
-        .valueGreaterThan(0)
-        .sortByDateTime()
-        .watch(fireImmediately: true)
-        .listen((event) {
-      state = AsyncData(event);
-    });
-
-    final String deviceFirmwareVersion =
-        ref.read(bleDeviceProvider(deviceId)).firmwareVersion;
-
-    if (!AppUtils.isNewFirmwareVersion(deviceFirmwareVersion)) {
-      requestHistoricalDataOld();
-    } else {
-      ref.read(deviceHistoryDataRequestProvider(deviceId).notifier).request(
-          duration.name == 'today'
-              ? GraphDataDuration.today
-              : GraphDataDuration.custom(dateTimeRange));
-    }
-
-    return future;
-  }
-
-  void requestHistoricalDataOld({bool force = false}) {
-    DateTime startDate = dateTimeRange.start;
-    DateTime endDate = dateTimeRange.end;
-
-    // if start date is today then end date should be now because dateTimeRange returns the end of the day for today
-    if (startDate.isToday) {
-      endDate = DateTime.now();
-    }
-
-    // Retrieve the BLE device information from the local database
-    final bleDevice = _isarService.read<BleDevice?>((isar) =>
-        isar.bleDevices.where().deviceIdEqualTo(deviceId).findFirst());
-
-    if (bleDevice == null) {
-      return;
-    }
-
-    // ref.read(bleDeviceCommunicationProvider(deviceId).notifier).sendCommand(
-    //     DeviceCmdUtils.getCo2History(startDate: startDate, endDate: endDate));
-
-    // return;
-
-    if (force) {
-      ref.read(bleDeviceCommunicationProvider(deviceId).notifier).sendCommand(
-          DeviceCmdUtils.getCo2HistoryOld(
-              startDate: startDate, endDate: endDate));
-
-      // Update lastFetchedStartDate and lastFetchedEndDate in the local database
-      _isarService.write((isar) {
-        isar.bleDevices.put(bleDevice.copyWith(
-            lastFetchedStartDate: startDate, lastFetchedEndDate: endDate));
-      });
-
-      return;
-    }
-
-    // Check existing fetched dates
-    final lastFetchedStartDate = bleDevice.lastFetchedStartDate;
-    final lastFetchedEndDate = bleDevice.lastFetchedEndDate;
-
-    debugPrint(
-        'Last fetched start date: $lastFetchedStartDate, Last fetched end date: $lastFetchedEndDate');
-
-    if (lastFetchedStartDate == null || lastFetchedEndDate == null) {
-      // No data has been fetched yet; fetch all data
-      ref.read(bleDeviceCommunicationProvider(deviceId).notifier).sendCommand(
-          DeviceCmdUtils.getCo2HistoryOld(
-              startDate: startDate, endDate: endDate));
-
-      // Update lastFetchedStartDate and lastFetchedEndDate in the local database
-      _isarService.write((isar) {
-        isar.bleDevices.put(bleDevice.copyWith(
-            lastFetchedStartDate: startDate, lastFetchedEndDate: endDate));
-      });
-
-      return;
-    }
-
-    // Condition 1: Check if the lastFetched range fully includes the requested range
-    if (lastFetchedStartDate.isBeforeOrEqual(startDate) &&
-        lastFetchedEndDate.isAfterOrEqual(endDate)) {
-      // No need to fetch data; the required range is already covered
-      debugPrint(
-          'No need to fetch data; the required range is already covered');
-      return;
-    }
-
-    // Determine the range(s) to fetch
-    DateTime? fetchStart;
-    DateTime? fetchEnd;
-
-    if (startDate.isAfterOrEqual(lastFetchedEndDate)) {
-      // Condition 2: Requested range is after the last fetched range
-      fetchStart = startDate;
-      fetchEnd = endDate;
-    } else if (endDate.isBeforeOrEqual(lastFetchedStartDate)) {
-      // Condition 3: Requested range is before the last fetched range
-      fetchStart = startDate;
-      fetchEnd = endDate;
-    } else {
-      // Condition 4: Requested range overlaps with the last fetched range
-      if (startDate.isBefore(lastFetchedStartDate)) {
-        fetchStart = startDate;
-        fetchEnd = lastFetchedStartDate.subtract(const Duration(seconds: 1));
-      } else if (endDate.isAfter(lastFetchedEndDate)) {
-        fetchStart = lastFetchedEndDate.add(const Duration(seconds: 1));
-        fetchEnd = endDate;
-      }
-    }
-
-    debugPrint('Fetch start: $fetchStart, Fetch end: $fetchEnd');
-
-    // If fetch range is determined, send the command to the device
-    if (fetchStart != null && fetchEnd != null) {
-      ref.read(bleDeviceCommunicationProvider(deviceId).notifier).sendCommand(
-          DeviceCmdUtils.getCo2HistoryOld(
-              startDate: fetchStart, endDate: fetchEnd));
-
-      // Update lastFetchedStartDate and lastFetchedEndDate in the local database
-      _isarService.write((isar) {
-        isar.bleDevices.put(bleDevice.copyWith(
-          lastFetchedStartDate: fetchStart!.isBefore(lastFetchedStartDate)
-              ? fetchStart
-              : lastFetchedStartDate,
-          lastFetchedEndDate: fetchEnd!.isAfter(lastFetchedEndDate)
-              ? fetchEnd
-              : lastFetchedEndDate,
-        ));
-      });
-    }
-  }
+  return (min: min, max: max);
 }

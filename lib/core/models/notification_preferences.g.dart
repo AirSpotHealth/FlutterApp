@@ -30,12 +30,32 @@ final NotificationPreferencesSchema = IsarGeneratedSchema(
         type: IsarType.bool,
       ),
       IsarPropertySchema(
+        name: 'notificationVibrationEnabled',
+        type: IsarType.bool,
+      ),
+      IsarPropertySchema(
         name: 'notificationThresholds',
         type: IsarType.objectList,
         target: 'NotificationThreshold',
       ),
       IsarPropertySchema(
-        name: 'notificationVibrationEnabled',
+        name: 'smartNotificationsEnabled',
+        type: IsarType.bool,
+      ),
+      IsarPropertySchema(
+        name: 'notifyStuffy',
+        type: IsarType.bool,
+      ),
+      IsarPropertySchema(
+        name: 'notifyPoor',
+        type: IsarType.bool,
+      ),
+      IsarPropertySchema(
+        name: 'notifyImproved',
+        type: IsarType.bool,
+      ),
+      IsarPropertySchema(
+        name: 'vibrationEnabled',
         type: IsarType.bool,
       ),
       IsarPropertySchema(
@@ -43,28 +63,56 @@ final NotificationPreferencesSchema = IsarGeneratedSchema(
         type: IsarType.bool,
       ),
       IsarPropertySchema(
-        name: 'cooldownMode',
-        type: IsarType.string,
+        name: 'remindersEnabled',
+        type: IsarType.bool,
       ),
       IsarPropertySchema(
-        name: 'cooldownMinutes',
+        name: 'stuffyThreshold',
         type: IsarType.long,
       ),
       IsarPropertySchema(
-        name: 'lastNotificationTime',
+        name: 'betterThreshold',
+        type: IsarType.long,
+      ),
+      IsarPropertySchema(
+        name: 'poorThreshold',
+        type: IsarType.long,
+      ),
+      IsarPropertySchema(
+        name: 'stuffyPersistMinutes',
+        type: IsarType.long,
+      ),
+      IsarPropertySchema(
+        name: 'betterPersistMinutes',
+        type: IsarType.long,
+      ),
+      IsarPropertySchema(
+        name: 'poorPersistMinutes',
+        type: IsarType.long,
+      ),
+      IsarPropertySchema(
+        name: 'reminderMinutes',
+        type: IsarType.long,
+      ),
+      IsarPropertySchema(
+        name: 'highPriorityReminderMinutes',
+        type: IsarType.long,
+      ),
+      IsarPropertySchema(
+        name: 'recoveryMinutes',
+        type: IsarType.long,
+      ),
+      IsarPropertySchema(
+        name: 'quietHoursEnabled',
+        type: IsarType.bool,
+      ),
+      IsarPropertySchema(
+        name: 'quietHoursStart',
         type: IsarType.dateTime,
       ),
       IsarPropertySchema(
-        name: 'lastTriggeredThresholdValue',
-        type: IsarType.long,
-      ),
-      IsarPropertySchema(
-        name: 'triggeredThresholds',
-        type: IsarType.longList,
-      ),
-      IsarPropertySchema(
-        name: 'canSendNotification',
-        type: IsarType.bool,
+        name: 'quietHoursEnd',
+        type: IsarType.dateTime,
       ),
     ],
     indexes: [],
@@ -81,40 +129,66 @@ final NotificationPreferencesSchema = IsarGeneratedSchema(
 int serializeNotificationPreferences(
     IsarWriter writer, NotificationPreferences object) {
   IsarCore.writeString(writer, 1, object.deviceId);
-  IsarCore.writeBool(writer, 2, value: object.smartphoneNotificationsEnabled);
   {
-    final list = object.notificationThresholds;
-    final listWriter = IsarCore.beginList(writer, 3, list.length);
-    for (var i = 0; i < list.length; i++) {
-      {
-        final value = list[i];
-        final objectWriter = IsarCore.beginObject(listWriter, i);
-        serializeNotificationThreshold(objectWriter, value);
-        IsarCore.endObject(listWriter, objectWriter);
-      }
+    final value = object.legacyEnabled;
+    if (value == null) {
+      IsarCore.writeNull(writer, 2);
+    } else {
+      IsarCore.writeBool(writer, 2, value: value);
     }
-    IsarCore.endList(writer, listWriter);
   }
-  IsarCore.writeBool(writer, 4, value: object.notificationVibrationEnabled);
-  IsarCore.writeBool(writer, 5, value: object.showInForeground);
-  IsarCore.writeString(writer, 6, object.cooldownMode);
-  IsarCore.writeLong(writer, 7, object.cooldownMinutes);
+  {
+    final value = object.legacyVibration;
+    if (value == null) {
+      IsarCore.writeNull(writer, 3);
+    } else {
+      IsarCore.writeBool(writer, 3, value: value);
+    }
+  }
+  {
+    final list = object.legacyThresholds;
+    if (list == null) {
+      IsarCore.writeNull(writer, 4);
+    } else {
+      final listWriter = IsarCore.beginList(writer, 4, list.length);
+      for (var i = 0; i < list.length; i++) {
+        {
+          final value = list[i];
+          final objectWriter = IsarCore.beginObject(listWriter, i);
+          serializeNotificationThreshold(objectWriter, value);
+          IsarCore.endObject(listWriter, objectWriter);
+        }
+      }
+      IsarCore.endList(writer, listWriter);
+    }
+  }
+  IsarCore.writeBool(writer, 5, value: object.smartNotificationsEnabled);
+  IsarCore.writeBool(writer, 6, value: object.notifyStuffy);
+  IsarCore.writeBool(writer, 7, value: object.notifyPoor);
+  IsarCore.writeBool(writer, 8, value: object.notifyImproved);
+  IsarCore.writeBool(writer, 9, value: object.vibrationEnabled);
+  IsarCore.writeBool(writer, 10, value: object.showInForeground);
+  IsarCore.writeBool(writer, 11, value: object.remindersEnabled);
+  IsarCore.writeLong(writer, 12, object.stuffyThreshold);
+  IsarCore.writeLong(writer, 13, object.betterThreshold);
+  IsarCore.writeLong(writer, 14, object.poorThreshold);
+  IsarCore.writeLong(writer, 15, object.stuffyPersistMinutes);
+  IsarCore.writeLong(writer, 16, object.betterPersistMinutes);
+  IsarCore.writeLong(writer, 17, object.poorPersistMinutes);
+  IsarCore.writeLong(writer, 18, object.reminderMinutes);
+  IsarCore.writeLong(writer, 19, object.highPriorityReminderMinutes);
+  IsarCore.writeLong(writer, 20, object.recoveryMinutes);
+  IsarCore.writeBool(writer, 21, value: object.quietHoursEnabled);
   IsarCore.writeLong(
       writer,
-      8,
-      object.lastNotificationTime?.toUtc().microsecondsSinceEpoch ??
+      22,
+      object.quietHoursStart?.toUtc().microsecondsSinceEpoch ??
           -9223372036854775808);
   IsarCore.writeLong(
-      writer, 9, object.lastTriggeredThresholdValue ?? -9223372036854775808);
-  {
-    final list = object.triggeredThresholds;
-    final listWriter = IsarCore.beginList(writer, 10, list.length);
-    for (var i = 0; i < list.length; i++) {
-      IsarCore.writeLong(listWriter, i, list[i]);
-    }
-    IsarCore.endList(writer, listWriter);
-  }
-  IsarCore.writeBool(writer, 11, value: object.canSendNotification);
+      writer,
+      23,
+      object.quietHoursEnd?.toUtc().microsecondsSinceEpoch ??
+          -9223372036854775808);
   return Isar.fastHash(object.deviceId);
 }
 
@@ -122,15 +196,29 @@ int serializeNotificationPreferences(
 NotificationPreferences deserializeNotificationPreferences(IsarReader reader) {
   final String _deviceId;
   _deviceId = IsarCore.readString(reader, 1) ?? '';
-  final bool _smartphoneNotificationsEnabled;
-  _smartphoneNotificationsEnabled = IsarCore.readBool(reader, 2);
-  final List<NotificationThreshold> _notificationThresholds;
+  final bool? _legacyEnabled;
   {
-    final length = IsarCore.readList(reader, 3, IsarCore.readerPtrPtr);
+    if (IsarCore.readNull(reader, 2)) {
+      _legacyEnabled = null;
+    } else {
+      _legacyEnabled = IsarCore.readBool(reader, 2);
+    }
+  }
+  final bool? _legacyVibration;
+  {
+    if (IsarCore.readNull(reader, 3)) {
+      _legacyVibration = null;
+    } else {
+      _legacyVibration = IsarCore.readBool(reader, 3);
+    }
+  }
+  final List<NotificationThreshold>? _legacyThresholds;
+  {
+    final length = IsarCore.readList(reader, 4, IsarCore.readerPtrPtr);
     {
       final reader = IsarCore.readerPtr;
       if (reader.isNull) {
-        _notificationThresholds = defaultNotificationThresholds;
+        _legacyThresholds = null;
       } else {
         final list = List<NotificationThreshold>.filled(
             length,
@@ -157,85 +245,187 @@ NotificationPreferences deserializeNotificationPreferences(IsarReader reader) {
           }
         }
         IsarCore.freeReader(reader);
-        _notificationThresholds = list;
+        _legacyThresholds = list;
       }
     }
   }
-  final bool _notificationVibrationEnabled;
+  final bool _smartNotificationsEnabled;
+  _smartNotificationsEnabled = IsarCore.readBool(reader, 5);
+  final bool _notifyStuffy;
   {
-    if (IsarCore.readNull(reader, 4)) {
-      _notificationVibrationEnabled = true;
+    if (IsarCore.readNull(reader, 6)) {
+      _notifyStuffy = true;
     } else {
-      _notificationVibrationEnabled = IsarCore.readBool(reader, 4);
+      _notifyStuffy = IsarCore.readBool(reader, 6);
+    }
+  }
+  final bool _notifyPoor;
+  {
+    if (IsarCore.readNull(reader, 7)) {
+      _notifyPoor = true;
+    } else {
+      _notifyPoor = IsarCore.readBool(reader, 7);
+    }
+  }
+  final bool _notifyImproved;
+  {
+    if (IsarCore.readNull(reader, 8)) {
+      _notifyImproved = true;
+    } else {
+      _notifyImproved = IsarCore.readBool(reader, 8);
+    }
+  }
+  final bool _vibrationEnabled;
+  {
+    if (IsarCore.readNull(reader, 9)) {
+      _vibrationEnabled = true;
+    } else {
+      _vibrationEnabled = IsarCore.readBool(reader, 9);
     }
   }
   final bool _showInForeground;
   {
-    if (IsarCore.readNull(reader, 5)) {
+    if (IsarCore.readNull(reader, 10)) {
       _showInForeground = true;
     } else {
-      _showInForeground = IsarCore.readBool(reader, 5);
+      _showInForeground = IsarCore.readBool(reader, 10);
     }
   }
-  final String _cooldownMode;
-  _cooldownMode = IsarCore.readString(reader, 6) ?? 'once';
-  final int _cooldownMinutes;
+  final bool _remindersEnabled;
   {
-    final value = IsarCore.readLong(reader, 7);
-    if (value == -9223372036854775808) {
-      _cooldownMinutes = 5;
+    if (IsarCore.readNull(reader, 11)) {
+      _remindersEnabled = true;
     } else {
-      _cooldownMinutes = value;
+      _remindersEnabled = IsarCore.readBool(reader, 11);
     }
   }
-  final DateTime? _lastNotificationTime;
+  final int _stuffyThreshold;
   {
-    final value = IsarCore.readLong(reader, 8);
+    final value = IsarCore.readLong(reader, 12);
     if (value == -9223372036854775808) {
-      _lastNotificationTime = null;
+      _stuffyThreshold = 800;
     } else {
-      _lastNotificationTime =
+      _stuffyThreshold = value;
+    }
+  }
+  final int _betterThreshold;
+  {
+    final value = IsarCore.readLong(reader, 13);
+    if (value == -9223372036854775808) {
+      _betterThreshold = 1000;
+    } else {
+      _betterThreshold = value;
+    }
+  }
+  final int _poorThreshold;
+  {
+    final value = IsarCore.readLong(reader, 14);
+    if (value == -9223372036854775808) {
+      _poorThreshold = 1500;
+    } else {
+      _poorThreshold = value;
+    }
+  }
+  final int _stuffyPersistMinutes;
+  {
+    final value = IsarCore.readLong(reader, 15);
+    if (value == -9223372036854775808) {
+      _stuffyPersistMinutes = 5;
+    } else {
+      _stuffyPersistMinutes = value;
+    }
+  }
+  final int _betterPersistMinutes;
+  {
+    final value = IsarCore.readLong(reader, 16);
+    if (value == -9223372036854775808) {
+      _betterPersistMinutes = 10;
+    } else {
+      _betterPersistMinutes = value;
+    }
+  }
+  final int _poorPersistMinutes;
+  {
+    final value = IsarCore.readLong(reader, 17);
+    if (value == -9223372036854775808) {
+      _poorPersistMinutes = 10;
+    } else {
+      _poorPersistMinutes = value;
+    }
+  }
+  final int _reminderMinutes;
+  {
+    final value = IsarCore.readLong(reader, 18);
+    if (value == -9223372036854775808) {
+      _reminderMinutes = 10;
+    } else {
+      _reminderMinutes = value;
+    }
+  }
+  final int _highPriorityReminderMinutes;
+  {
+    final value = IsarCore.readLong(reader, 19);
+    if (value == -9223372036854775808) {
+      _highPriorityReminderMinutes = 5;
+    } else {
+      _highPriorityReminderMinutes = value;
+    }
+  }
+  final int _recoveryMinutes;
+  {
+    final value = IsarCore.readLong(reader, 20);
+    if (value == -9223372036854775808) {
+      _recoveryMinutes = 5;
+    } else {
+      _recoveryMinutes = value;
+    }
+  }
+  final bool _quietHoursEnabled;
+  _quietHoursEnabled = IsarCore.readBool(reader, 21);
+  final DateTime? _quietHoursStart;
+  {
+    final value = IsarCore.readLong(reader, 22);
+    if (value == -9223372036854775808) {
+      _quietHoursStart = null;
+    } else {
+      _quietHoursStart =
           DateTime.fromMicrosecondsSinceEpoch(value, isUtc: true).toLocal();
     }
   }
-  final int? _lastTriggeredThresholdValue;
+  final DateTime? _quietHoursEnd;
   {
-    final value = IsarCore.readLong(reader, 9);
+    final value = IsarCore.readLong(reader, 23);
     if (value == -9223372036854775808) {
-      _lastTriggeredThresholdValue = null;
+      _quietHoursEnd = null;
     } else {
-      _lastTriggeredThresholdValue = value;
-    }
-  }
-  final List<int> _triggeredThresholds;
-  {
-    final length = IsarCore.readList(reader, 10, IsarCore.readerPtrPtr);
-    {
-      final reader = IsarCore.readerPtr;
-      if (reader.isNull) {
-        _triggeredThresholds = const [];
-      } else {
-        final list =
-            List<int>.filled(length, -9223372036854775808, growable: true);
-        for (var i = 0; i < length; i++) {
-          list[i] = IsarCore.readLong(reader, i);
-        }
-        IsarCore.freeReader(reader);
-        _triggeredThresholds = list;
-      }
+      _quietHoursEnd =
+          DateTime.fromMicrosecondsSinceEpoch(value, isUtc: true).toLocal();
     }
   }
   final object = NotificationPreferences(
     deviceId: _deviceId,
-    smartphoneNotificationsEnabled: _smartphoneNotificationsEnabled,
-    notificationThresholds: _notificationThresholds,
-    notificationVibrationEnabled: _notificationVibrationEnabled,
+    legacyEnabled: _legacyEnabled,
+    legacyVibration: _legacyVibration,
+    legacyThresholds: _legacyThresholds,
+    smartNotificationsEnabled: _smartNotificationsEnabled,
+    notifyStuffy: _notifyStuffy,
+    notifyPoor: _notifyPoor,
+    notifyImproved: _notifyImproved,
+    vibrationEnabled: _vibrationEnabled,
     showInForeground: _showInForeground,
-    cooldownMode: _cooldownMode,
-    cooldownMinutes: _cooldownMinutes,
-    lastNotificationTime: _lastNotificationTime,
-    lastTriggeredThresholdValue: _lastTriggeredThresholdValue,
-    triggeredThresholds: _triggeredThresholds,
+    remindersEnabled: _remindersEnabled,
+    stuffyThreshold: _stuffyThreshold,
+    betterThreshold: _betterThreshold,
+    poorThreshold: _poorThreshold,
+    stuffyPersistMinutes: _stuffyPersistMinutes,
+    betterPersistMinutes: _betterPersistMinutes,
+    poorPersistMinutes: _poorPersistMinutes,
+    reminderMinutes: _reminderMinutes,
+    highPriorityReminderMinutes: _highPriorityReminderMinutes,
+    recoveryMinutes: _recoveryMinutes,
+    quietHoursEnabled: _quietHoursEnabled,
+    quietHoursStart: _quietHoursStart,
+    quietHoursEnd: _quietHoursEnd,
   );
   return object;
 }
@@ -247,14 +437,28 @@ dynamic deserializeNotificationPreferencesProp(
     case 1:
       return IsarCore.readString(reader, 1) ?? '';
     case 2:
-      return IsarCore.readBool(reader, 2);
+      {
+        if (IsarCore.readNull(reader, 2)) {
+          return null;
+        } else {
+          return IsarCore.readBool(reader, 2);
+        }
+      }
     case 3:
       {
-        final length = IsarCore.readList(reader, 3, IsarCore.readerPtrPtr);
+        if (IsarCore.readNull(reader, 3)) {
+          return null;
+        } else {
+          return IsarCore.readBool(reader, 3);
+        }
+      }
+    case 4:
+      {
+        final length = IsarCore.readList(reader, 4, IsarCore.readerPtrPtr);
         {
           final reader = IsarCore.readerPtr;
           if (reader.isNull) {
-            return defaultNotificationThresholds;
+            return null;
           } else {
             final list = List<NotificationThreshold>.filled(
                 length,
@@ -286,36 +490,142 @@ dynamic deserializeNotificationPreferencesProp(
           }
         }
       }
-    case 4:
-      {
-        if (IsarCore.readNull(reader, 4)) {
-          return true;
-        } else {
-          return IsarCore.readBool(reader, 4);
-        }
-      }
     case 5:
+      return IsarCore.readBool(reader, 5);
+    case 6:
       {
-        if (IsarCore.readNull(reader, 5)) {
+        if (IsarCore.readNull(reader, 6)) {
           return true;
         } else {
-          return IsarCore.readBool(reader, 5);
+          return IsarCore.readBool(reader, 6);
         }
       }
-    case 6:
-      return IsarCore.readString(reader, 6) ?? 'once';
     case 7:
       {
-        final value = IsarCore.readLong(reader, 7);
+        if (IsarCore.readNull(reader, 7)) {
+          return true;
+        } else {
+          return IsarCore.readBool(reader, 7);
+        }
+      }
+    case 8:
+      {
+        if (IsarCore.readNull(reader, 8)) {
+          return true;
+        } else {
+          return IsarCore.readBool(reader, 8);
+        }
+      }
+    case 9:
+      {
+        if (IsarCore.readNull(reader, 9)) {
+          return true;
+        } else {
+          return IsarCore.readBool(reader, 9);
+        }
+      }
+    case 10:
+      {
+        if (IsarCore.readNull(reader, 10)) {
+          return true;
+        } else {
+          return IsarCore.readBool(reader, 10);
+        }
+      }
+    case 11:
+      {
+        if (IsarCore.readNull(reader, 11)) {
+          return true;
+        } else {
+          return IsarCore.readBool(reader, 11);
+        }
+      }
+    case 12:
+      {
+        final value = IsarCore.readLong(reader, 12);
+        if (value == -9223372036854775808) {
+          return 800;
+        } else {
+          return value;
+        }
+      }
+    case 13:
+      {
+        final value = IsarCore.readLong(reader, 13);
+        if (value == -9223372036854775808) {
+          return 1000;
+        } else {
+          return value;
+        }
+      }
+    case 14:
+      {
+        final value = IsarCore.readLong(reader, 14);
+        if (value == -9223372036854775808) {
+          return 1500;
+        } else {
+          return value;
+        }
+      }
+    case 15:
+      {
+        final value = IsarCore.readLong(reader, 15);
         if (value == -9223372036854775808) {
           return 5;
         } else {
           return value;
         }
       }
-    case 8:
+    case 16:
       {
-        final value = IsarCore.readLong(reader, 8);
+        final value = IsarCore.readLong(reader, 16);
+        if (value == -9223372036854775808) {
+          return 10;
+        } else {
+          return value;
+        }
+      }
+    case 17:
+      {
+        final value = IsarCore.readLong(reader, 17);
+        if (value == -9223372036854775808) {
+          return 10;
+        } else {
+          return value;
+        }
+      }
+    case 18:
+      {
+        final value = IsarCore.readLong(reader, 18);
+        if (value == -9223372036854775808) {
+          return 10;
+        } else {
+          return value;
+        }
+      }
+    case 19:
+      {
+        final value = IsarCore.readLong(reader, 19);
+        if (value == -9223372036854775808) {
+          return 5;
+        } else {
+          return value;
+        }
+      }
+    case 20:
+      {
+        final value = IsarCore.readLong(reader, 20);
+        if (value == -9223372036854775808) {
+          return 5;
+        } else {
+          return value;
+        }
+      }
+    case 21:
+      return IsarCore.readBool(reader, 21);
+    case 22:
+      {
+        final value = IsarCore.readLong(reader, 22);
         if (value == -9223372036854775808) {
           return null;
         } else {
@@ -323,35 +633,16 @@ dynamic deserializeNotificationPreferencesProp(
               .toLocal();
         }
       }
-    case 9:
+    case 23:
       {
-        final value = IsarCore.readLong(reader, 9);
+        final value = IsarCore.readLong(reader, 23);
         if (value == -9223372036854775808) {
           return null;
         } else {
-          return value;
+          return DateTime.fromMicrosecondsSinceEpoch(value, isUtc: true)
+              .toLocal();
         }
       }
-    case 10:
-      {
-        final length = IsarCore.readList(reader, 10, IsarCore.readerPtrPtr);
-        {
-          final reader = IsarCore.readerPtr;
-          if (reader.isNull) {
-            return const [];
-          } else {
-            final list =
-                List<int>.filled(length, -9223372036854775808, growable: true);
-            for (var i = 0; i < length; i++) {
-              list[i] = IsarCore.readLong(reader, i);
-            }
-            IsarCore.freeReader(reader);
-            return list;
-          }
-        }
-      }
-    case 11:
-      return IsarCore.readBool(reader, 11);
     default:
       throw ArgumentError('Unknown property: $property');
   }
@@ -360,14 +651,27 @@ dynamic deserializeNotificationPreferencesProp(
 sealed class _NotificationPreferencesUpdate {
   bool call({
     required String deviceId,
-    bool? smartphoneNotificationsEnabled,
-    bool? notificationVibrationEnabled,
+    bool? legacyEnabled,
+    bool? legacyVibration,
+    bool? smartNotificationsEnabled,
+    bool? notifyStuffy,
+    bool? notifyPoor,
+    bool? notifyImproved,
+    bool? vibrationEnabled,
     bool? showInForeground,
-    String? cooldownMode,
-    int? cooldownMinutes,
-    DateTime? lastNotificationTime,
-    int? lastTriggeredThresholdValue,
-    bool? canSendNotification,
+    bool? remindersEnabled,
+    int? stuffyThreshold,
+    int? betterThreshold,
+    int? poorThreshold,
+    int? stuffyPersistMinutes,
+    int? betterPersistMinutes,
+    int? poorPersistMinutes,
+    int? reminderMinutes,
+    int? highPriorityReminderMinutes,
+    int? recoveryMinutes,
+    bool? quietHoursEnabled,
+    DateTime? quietHoursStart,
+    DateTime? quietHoursEnd,
   });
 }
 
@@ -380,30 +684,54 @@ class _NotificationPreferencesUpdateImpl
   @override
   bool call({
     required String deviceId,
-    Object? smartphoneNotificationsEnabled = ignore,
-    Object? notificationVibrationEnabled = ignore,
+    Object? legacyEnabled = ignore,
+    Object? legacyVibration = ignore,
+    Object? smartNotificationsEnabled = ignore,
+    Object? notifyStuffy = ignore,
+    Object? notifyPoor = ignore,
+    Object? notifyImproved = ignore,
+    Object? vibrationEnabled = ignore,
     Object? showInForeground = ignore,
-    Object? cooldownMode = ignore,
-    Object? cooldownMinutes = ignore,
-    Object? lastNotificationTime = ignore,
-    Object? lastTriggeredThresholdValue = ignore,
-    Object? canSendNotification = ignore,
+    Object? remindersEnabled = ignore,
+    Object? stuffyThreshold = ignore,
+    Object? betterThreshold = ignore,
+    Object? poorThreshold = ignore,
+    Object? stuffyPersistMinutes = ignore,
+    Object? betterPersistMinutes = ignore,
+    Object? poorPersistMinutes = ignore,
+    Object? reminderMinutes = ignore,
+    Object? highPriorityReminderMinutes = ignore,
+    Object? recoveryMinutes = ignore,
+    Object? quietHoursEnabled = ignore,
+    Object? quietHoursStart = ignore,
+    Object? quietHoursEnd = ignore,
   }) {
     return collection.updateProperties([
           deviceId
         ], {
-          if (smartphoneNotificationsEnabled != ignore)
-            2: smartphoneNotificationsEnabled as bool?,
-          if (notificationVibrationEnabled != ignore)
-            4: notificationVibrationEnabled as bool?,
-          if (showInForeground != ignore) 5: showInForeground as bool?,
-          if (cooldownMode != ignore) 6: cooldownMode as String?,
-          if (cooldownMinutes != ignore) 7: cooldownMinutes as int?,
-          if (lastNotificationTime != ignore)
-            8: lastNotificationTime as DateTime?,
-          if (lastTriggeredThresholdValue != ignore)
-            9: lastTriggeredThresholdValue as int?,
-          if (canSendNotification != ignore) 11: canSendNotification as bool?,
+          if (legacyEnabled != ignore) 2: legacyEnabled as bool?,
+          if (legacyVibration != ignore) 3: legacyVibration as bool?,
+          if (smartNotificationsEnabled != ignore)
+            5: smartNotificationsEnabled as bool?,
+          if (notifyStuffy != ignore) 6: notifyStuffy as bool?,
+          if (notifyPoor != ignore) 7: notifyPoor as bool?,
+          if (notifyImproved != ignore) 8: notifyImproved as bool?,
+          if (vibrationEnabled != ignore) 9: vibrationEnabled as bool?,
+          if (showInForeground != ignore) 10: showInForeground as bool?,
+          if (remindersEnabled != ignore) 11: remindersEnabled as bool?,
+          if (stuffyThreshold != ignore) 12: stuffyThreshold as int?,
+          if (betterThreshold != ignore) 13: betterThreshold as int?,
+          if (poorThreshold != ignore) 14: poorThreshold as int?,
+          if (stuffyPersistMinutes != ignore) 15: stuffyPersistMinutes as int?,
+          if (betterPersistMinutes != ignore) 16: betterPersistMinutes as int?,
+          if (poorPersistMinutes != ignore) 17: poorPersistMinutes as int?,
+          if (reminderMinutes != ignore) 18: reminderMinutes as int?,
+          if (highPriorityReminderMinutes != ignore)
+            19: highPriorityReminderMinutes as int?,
+          if (recoveryMinutes != ignore) 20: recoveryMinutes as int?,
+          if (quietHoursEnabled != ignore) 21: quietHoursEnabled as bool?,
+          if (quietHoursStart != ignore) 22: quietHoursStart as DateTime?,
+          if (quietHoursEnd != ignore) 23: quietHoursEnd as DateTime?,
         }) >
         0;
   }
@@ -412,14 +740,27 @@ class _NotificationPreferencesUpdateImpl
 sealed class _NotificationPreferencesUpdateAll {
   int call({
     required List<String> deviceId,
-    bool? smartphoneNotificationsEnabled,
-    bool? notificationVibrationEnabled,
+    bool? legacyEnabled,
+    bool? legacyVibration,
+    bool? smartNotificationsEnabled,
+    bool? notifyStuffy,
+    bool? notifyPoor,
+    bool? notifyImproved,
+    bool? vibrationEnabled,
     bool? showInForeground,
-    String? cooldownMode,
-    int? cooldownMinutes,
-    DateTime? lastNotificationTime,
-    int? lastTriggeredThresholdValue,
-    bool? canSendNotification,
+    bool? remindersEnabled,
+    int? stuffyThreshold,
+    int? betterThreshold,
+    int? poorThreshold,
+    int? stuffyPersistMinutes,
+    int? betterPersistMinutes,
+    int? poorPersistMinutes,
+    int? reminderMinutes,
+    int? highPriorityReminderMinutes,
+    int? recoveryMinutes,
+    bool? quietHoursEnabled,
+    DateTime? quietHoursStart,
+    DateTime? quietHoursEnd,
   });
 }
 
@@ -432,27 +773,52 @@ class _NotificationPreferencesUpdateAllImpl
   @override
   int call({
     required List<String> deviceId,
-    Object? smartphoneNotificationsEnabled = ignore,
-    Object? notificationVibrationEnabled = ignore,
+    Object? legacyEnabled = ignore,
+    Object? legacyVibration = ignore,
+    Object? smartNotificationsEnabled = ignore,
+    Object? notifyStuffy = ignore,
+    Object? notifyPoor = ignore,
+    Object? notifyImproved = ignore,
+    Object? vibrationEnabled = ignore,
     Object? showInForeground = ignore,
-    Object? cooldownMode = ignore,
-    Object? cooldownMinutes = ignore,
-    Object? lastNotificationTime = ignore,
-    Object? lastTriggeredThresholdValue = ignore,
-    Object? canSendNotification = ignore,
+    Object? remindersEnabled = ignore,
+    Object? stuffyThreshold = ignore,
+    Object? betterThreshold = ignore,
+    Object? poorThreshold = ignore,
+    Object? stuffyPersistMinutes = ignore,
+    Object? betterPersistMinutes = ignore,
+    Object? poorPersistMinutes = ignore,
+    Object? reminderMinutes = ignore,
+    Object? highPriorityReminderMinutes = ignore,
+    Object? recoveryMinutes = ignore,
+    Object? quietHoursEnabled = ignore,
+    Object? quietHoursStart = ignore,
+    Object? quietHoursEnd = ignore,
   }) {
     return collection.updateProperties(deviceId, {
-      if (smartphoneNotificationsEnabled != ignore)
-        2: smartphoneNotificationsEnabled as bool?,
-      if (notificationVibrationEnabled != ignore)
-        4: notificationVibrationEnabled as bool?,
-      if (showInForeground != ignore) 5: showInForeground as bool?,
-      if (cooldownMode != ignore) 6: cooldownMode as String?,
-      if (cooldownMinutes != ignore) 7: cooldownMinutes as int?,
-      if (lastNotificationTime != ignore) 8: lastNotificationTime as DateTime?,
-      if (lastTriggeredThresholdValue != ignore)
-        9: lastTriggeredThresholdValue as int?,
-      if (canSendNotification != ignore) 11: canSendNotification as bool?,
+      if (legacyEnabled != ignore) 2: legacyEnabled as bool?,
+      if (legacyVibration != ignore) 3: legacyVibration as bool?,
+      if (smartNotificationsEnabled != ignore)
+        5: smartNotificationsEnabled as bool?,
+      if (notifyStuffy != ignore) 6: notifyStuffy as bool?,
+      if (notifyPoor != ignore) 7: notifyPoor as bool?,
+      if (notifyImproved != ignore) 8: notifyImproved as bool?,
+      if (vibrationEnabled != ignore) 9: vibrationEnabled as bool?,
+      if (showInForeground != ignore) 10: showInForeground as bool?,
+      if (remindersEnabled != ignore) 11: remindersEnabled as bool?,
+      if (stuffyThreshold != ignore) 12: stuffyThreshold as int?,
+      if (betterThreshold != ignore) 13: betterThreshold as int?,
+      if (poorThreshold != ignore) 14: poorThreshold as int?,
+      if (stuffyPersistMinutes != ignore) 15: stuffyPersistMinutes as int?,
+      if (betterPersistMinutes != ignore) 16: betterPersistMinutes as int?,
+      if (poorPersistMinutes != ignore) 17: poorPersistMinutes as int?,
+      if (reminderMinutes != ignore) 18: reminderMinutes as int?,
+      if (highPriorityReminderMinutes != ignore)
+        19: highPriorityReminderMinutes as int?,
+      if (recoveryMinutes != ignore) 20: recoveryMinutes as int?,
+      if (quietHoursEnabled != ignore) 21: quietHoursEnabled as bool?,
+      if (quietHoursStart != ignore) 22: quietHoursStart as DateTime?,
+      if (quietHoursEnd != ignore) 23: quietHoursEnd as DateTime?,
     });
   }
 }
@@ -468,14 +834,27 @@ extension NotificationPreferencesUpdate
 
 sealed class _NotificationPreferencesQueryUpdate {
   int call({
-    bool? smartphoneNotificationsEnabled,
-    bool? notificationVibrationEnabled,
+    bool? legacyEnabled,
+    bool? legacyVibration,
+    bool? smartNotificationsEnabled,
+    bool? notifyStuffy,
+    bool? notifyPoor,
+    bool? notifyImproved,
+    bool? vibrationEnabled,
     bool? showInForeground,
-    String? cooldownMode,
-    int? cooldownMinutes,
-    DateTime? lastNotificationTime,
-    int? lastTriggeredThresholdValue,
-    bool? canSendNotification,
+    bool? remindersEnabled,
+    int? stuffyThreshold,
+    int? betterThreshold,
+    int? poorThreshold,
+    int? stuffyPersistMinutes,
+    int? betterPersistMinutes,
+    int? poorPersistMinutes,
+    int? reminderMinutes,
+    int? highPriorityReminderMinutes,
+    int? recoveryMinutes,
+    bool? quietHoursEnabled,
+    DateTime? quietHoursStart,
+    DateTime? quietHoursEnd,
   });
 }
 
@@ -488,27 +867,52 @@ class _NotificationPreferencesQueryUpdateImpl
 
   @override
   int call({
-    Object? smartphoneNotificationsEnabled = ignore,
-    Object? notificationVibrationEnabled = ignore,
+    Object? legacyEnabled = ignore,
+    Object? legacyVibration = ignore,
+    Object? smartNotificationsEnabled = ignore,
+    Object? notifyStuffy = ignore,
+    Object? notifyPoor = ignore,
+    Object? notifyImproved = ignore,
+    Object? vibrationEnabled = ignore,
     Object? showInForeground = ignore,
-    Object? cooldownMode = ignore,
-    Object? cooldownMinutes = ignore,
-    Object? lastNotificationTime = ignore,
-    Object? lastTriggeredThresholdValue = ignore,
-    Object? canSendNotification = ignore,
+    Object? remindersEnabled = ignore,
+    Object? stuffyThreshold = ignore,
+    Object? betterThreshold = ignore,
+    Object? poorThreshold = ignore,
+    Object? stuffyPersistMinutes = ignore,
+    Object? betterPersistMinutes = ignore,
+    Object? poorPersistMinutes = ignore,
+    Object? reminderMinutes = ignore,
+    Object? highPriorityReminderMinutes = ignore,
+    Object? recoveryMinutes = ignore,
+    Object? quietHoursEnabled = ignore,
+    Object? quietHoursStart = ignore,
+    Object? quietHoursEnd = ignore,
   }) {
     return query.updateProperties(limit: limit, {
-      if (smartphoneNotificationsEnabled != ignore)
-        2: smartphoneNotificationsEnabled as bool?,
-      if (notificationVibrationEnabled != ignore)
-        4: notificationVibrationEnabled as bool?,
-      if (showInForeground != ignore) 5: showInForeground as bool?,
-      if (cooldownMode != ignore) 6: cooldownMode as String?,
-      if (cooldownMinutes != ignore) 7: cooldownMinutes as int?,
-      if (lastNotificationTime != ignore) 8: lastNotificationTime as DateTime?,
-      if (lastTriggeredThresholdValue != ignore)
-        9: lastTriggeredThresholdValue as int?,
-      if (canSendNotification != ignore) 11: canSendNotification as bool?,
+      if (legacyEnabled != ignore) 2: legacyEnabled as bool?,
+      if (legacyVibration != ignore) 3: legacyVibration as bool?,
+      if (smartNotificationsEnabled != ignore)
+        5: smartNotificationsEnabled as bool?,
+      if (notifyStuffy != ignore) 6: notifyStuffy as bool?,
+      if (notifyPoor != ignore) 7: notifyPoor as bool?,
+      if (notifyImproved != ignore) 8: notifyImproved as bool?,
+      if (vibrationEnabled != ignore) 9: vibrationEnabled as bool?,
+      if (showInForeground != ignore) 10: showInForeground as bool?,
+      if (remindersEnabled != ignore) 11: remindersEnabled as bool?,
+      if (stuffyThreshold != ignore) 12: stuffyThreshold as int?,
+      if (betterThreshold != ignore) 13: betterThreshold as int?,
+      if (poorThreshold != ignore) 14: poorThreshold as int?,
+      if (stuffyPersistMinutes != ignore) 15: stuffyPersistMinutes as int?,
+      if (betterPersistMinutes != ignore) 16: betterPersistMinutes as int?,
+      if (poorPersistMinutes != ignore) 17: poorPersistMinutes as int?,
+      if (reminderMinutes != ignore) 18: reminderMinutes as int?,
+      if (highPriorityReminderMinutes != ignore)
+        19: highPriorityReminderMinutes as int?,
+      if (recoveryMinutes != ignore) 20: recoveryMinutes as int?,
+      if (quietHoursEnabled != ignore) 21: quietHoursEnabled as bool?,
+      if (quietHoursStart != ignore) 22: quietHoursStart as DateTime?,
+      if (quietHoursEnd != ignore) 23: quietHoursEnd as DateTime?,
     });
   }
 }
@@ -533,30 +937,54 @@ class _NotificationPreferencesQueryBuilderUpdateImpl
 
   @override
   int call({
-    Object? smartphoneNotificationsEnabled = ignore,
-    Object? notificationVibrationEnabled = ignore,
+    Object? legacyEnabled = ignore,
+    Object? legacyVibration = ignore,
+    Object? smartNotificationsEnabled = ignore,
+    Object? notifyStuffy = ignore,
+    Object? notifyPoor = ignore,
+    Object? notifyImproved = ignore,
+    Object? vibrationEnabled = ignore,
     Object? showInForeground = ignore,
-    Object? cooldownMode = ignore,
-    Object? cooldownMinutes = ignore,
-    Object? lastNotificationTime = ignore,
-    Object? lastTriggeredThresholdValue = ignore,
-    Object? canSendNotification = ignore,
+    Object? remindersEnabled = ignore,
+    Object? stuffyThreshold = ignore,
+    Object? betterThreshold = ignore,
+    Object? poorThreshold = ignore,
+    Object? stuffyPersistMinutes = ignore,
+    Object? betterPersistMinutes = ignore,
+    Object? poorPersistMinutes = ignore,
+    Object? reminderMinutes = ignore,
+    Object? highPriorityReminderMinutes = ignore,
+    Object? recoveryMinutes = ignore,
+    Object? quietHoursEnabled = ignore,
+    Object? quietHoursStart = ignore,
+    Object? quietHoursEnd = ignore,
   }) {
     final q = query.build();
     try {
       return q.updateProperties(limit: limit, {
-        if (smartphoneNotificationsEnabled != ignore)
-          2: smartphoneNotificationsEnabled as bool?,
-        if (notificationVibrationEnabled != ignore)
-          4: notificationVibrationEnabled as bool?,
-        if (showInForeground != ignore) 5: showInForeground as bool?,
-        if (cooldownMode != ignore) 6: cooldownMode as String?,
-        if (cooldownMinutes != ignore) 7: cooldownMinutes as int?,
-        if (lastNotificationTime != ignore)
-          8: lastNotificationTime as DateTime?,
-        if (lastTriggeredThresholdValue != ignore)
-          9: lastTriggeredThresholdValue as int?,
-        if (canSendNotification != ignore) 11: canSendNotification as bool?,
+        if (legacyEnabled != ignore) 2: legacyEnabled as bool?,
+        if (legacyVibration != ignore) 3: legacyVibration as bool?,
+        if (smartNotificationsEnabled != ignore)
+          5: smartNotificationsEnabled as bool?,
+        if (notifyStuffy != ignore) 6: notifyStuffy as bool?,
+        if (notifyPoor != ignore) 7: notifyPoor as bool?,
+        if (notifyImproved != ignore) 8: notifyImproved as bool?,
+        if (vibrationEnabled != ignore) 9: vibrationEnabled as bool?,
+        if (showInForeground != ignore) 10: showInForeground as bool?,
+        if (remindersEnabled != ignore) 11: remindersEnabled as bool?,
+        if (stuffyThreshold != ignore) 12: stuffyThreshold as int?,
+        if (betterThreshold != ignore) 13: betterThreshold as int?,
+        if (poorThreshold != ignore) 14: poorThreshold as int?,
+        if (stuffyPersistMinutes != ignore) 15: stuffyPersistMinutes as int?,
+        if (betterPersistMinutes != ignore) 16: betterPersistMinutes as int?,
+        if (poorPersistMinutes != ignore) 17: poorPersistMinutes as int?,
+        if (reminderMinutes != ignore) 18: reminderMinutes as int?,
+        if (highPriorityReminderMinutes != ignore)
+          19: highPriorityReminderMinutes as int?,
+        if (recoveryMinutes != ignore) 20: recoveryMinutes as int?,
+        if (quietHoursEnabled != ignore) 21: quietHoursEnabled as bool?,
+        if (quietHoursStart != ignore) 22: quietHoursStart as DateTime?,
+        if (quietHoursEnd != ignore) 23: quietHoursEnd as DateTime?,
       });
     } finally {
       q.close();
@@ -758,8 +1186,22 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> smartphoneNotificationsEnabledEqualTo(
-    bool value,
+      QAfterFilterCondition> legacyEnabledIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 2));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> legacyEnabledIsNotNull() {
+    return QueryBuilder.apply(not(), (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 2));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> legacyEnabledEqualTo(
+    bool? value,
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -772,27 +1214,27 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> notificationThresholdsIsEmpty() {
-    return not().notificationThresholdsIsNotEmpty();
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> notificationThresholdsIsNotEmpty() {
+      QAfterFilterCondition> legacyVibrationIsNull() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const GreaterOrEqualCondition(property: 3, value: null),
-      );
+      return query.addFilterCondition(const IsNullCondition(property: 3));
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> notificationVibrationEnabledEqualTo(
-    bool value,
+      QAfterFilterCondition> legacyVibrationIsNotNull() {
+    return QueryBuilder.apply(not(), (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 3));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> legacyVibrationEqualTo(
+    bool? value,
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         EqualCondition(
-          property: 4,
+          property: 3,
           value: value,
         ),
       );
@@ -800,7 +1242,37 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> showInForegroundEqualTo(
+      QAfterFilterCondition> legacyThresholdsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 4));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> legacyThresholdsIsNotNull() {
+    return QueryBuilder.apply(not(), (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 4));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> legacyThresholdsIsEmpty() {
+    return not().group(
+      (q) => q.legacyThresholdsIsNull().or().legacyThresholdsIsNotEmpty(),
+    );
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> legacyThresholdsIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const GreaterOrEqualCondition(property: 4, value: null),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> smartNotificationsEnabledEqualTo(
     bool value,
   ) {
     return QueryBuilder.apply(this, (query) {
@@ -814,190 +1286,22 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeEqualTo(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+      QAfterFilterCondition> notifyStuffyEqualTo(
+    bool value,
+  ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         EqualCondition(
           property: 6,
           value: value,
-          caseSensitive: caseSensitive,
         ),
       );
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeGreaterThan(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterCondition(
-          property: 6,
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeGreaterThanOrEqualTo(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterOrEqualCondition(
-          property: 6,
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeLessThan(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessCondition(
-          property: 6,
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeLessThanOrEqualTo(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessOrEqualCondition(
-          property: 6,
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeBetween(
-    String lower,
-    String upper, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        BetweenCondition(
-          property: 6,
-          lower: lower,
-          upper: upper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeStartsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        StartsWithCondition(
-          property: 6,
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeEndsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        EndsWithCondition(
-          property: 6,
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-          QAfterFilterCondition>
-      cooldownModeContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        ContainsCondition(
-          property: 6,
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-          QAfterFilterCondition>
-      cooldownModeMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        MatchesCondition(
-          property: 6,
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const EqualCondition(
-          property: 6,
-          value: '',
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownModeIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const GreaterCondition(
-          property: 6,
-          value: '',
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownMinutesEqualTo(
-    int value,
+      QAfterFilterCondition> notifyPoorEqualTo(
+    bool value,
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1010,94 +1314,8 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownMinutesGreaterThan(
-    int value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterCondition(
-          property: 7,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownMinutesGreaterThanOrEqualTo(
-    int value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterOrEqualCondition(
-          property: 7,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownMinutesLessThan(
-    int value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessCondition(
-          property: 7,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownMinutesLessThanOrEqualTo(
-    int value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessOrEqualCondition(
-          property: 7,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> cooldownMinutesBetween(
-    int lower,
-    int upper,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        BetweenCondition(
-          property: 7,
-          lower: lower,
-          upper: upper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastNotificationTimeIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const IsNullCondition(property: 8));
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastNotificationTimeIsNotNull() {
-    return QueryBuilder.apply(not(), (query) {
-      return query.addFilterCondition(const IsNullCondition(property: 8));
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastNotificationTimeEqualTo(
-    DateTime? value,
+      QAfterFilterCondition> notifyImprovedEqualTo(
+    bool value,
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1110,94 +1328,8 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastNotificationTimeGreaterThan(
-    DateTime? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterCondition(
-          property: 8,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastNotificationTimeGreaterThanOrEqualTo(
-    DateTime? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterOrEqualCondition(
-          property: 8,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastNotificationTimeLessThan(
-    DateTime? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessCondition(
-          property: 8,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastNotificationTimeLessThanOrEqualTo(
-    DateTime? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessOrEqualCondition(
-          property: 8,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastNotificationTimeBetween(
-    DateTime? lower,
-    DateTime? upper,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        BetweenCondition(
-          property: 8,
-          lower: lower,
-          upper: upper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastTriggeredThresholdValueIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(const IsNullCondition(property: 9));
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastTriggeredThresholdValueIsNotNull() {
-    return QueryBuilder.apply(not(), (query) {
-      return query.addFilterCondition(const IsNullCondition(property: 9));
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastTriggeredThresholdValueEqualTo(
-    int? value,
+      QAfterFilterCondition> vibrationEnabledEqualTo(
+    bool value,
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1210,80 +1342,8 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastTriggeredThresholdValueGreaterThan(
-    int? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterCondition(
-          property: 9,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastTriggeredThresholdValueGreaterThanOrEqualTo(
-    int? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterOrEqualCondition(
-          property: 9,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastTriggeredThresholdValueLessThan(
-    int? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessCondition(
-          property: 9,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastTriggeredThresholdValueLessThanOrEqualTo(
-    int? value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessOrEqualCondition(
-          property: 9,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> lastTriggeredThresholdValueBetween(
-    int? lower,
-    int? upper,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        BetweenCondition(
-          property: 9,
-          lower: lower,
-          upper: upper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> triggeredThresholdsElementEqualTo(
-    int value,
+      QAfterFilterCondition> showInForegroundEqualTo(
+    bool value,
   ) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1296,93 +1356,7 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> triggeredThresholdsElementGreaterThan(
-    int value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterCondition(
-          property: 10,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> triggeredThresholdsElementGreaterThanOrEqualTo(
-    int value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        GreaterOrEqualCondition(
-          property: 10,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> triggeredThresholdsElementLessThan(
-    int value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessCondition(
-          property: 10,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> triggeredThresholdsElementLessThanOrEqualTo(
-    int value,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        LessOrEqualCondition(
-          property: 10,
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> triggeredThresholdsElementBetween(
-    int lower,
-    int upper,
-  ) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        BetweenCondition(
-          property: 10,
-          lower: lower,
-          upper: upper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> triggeredThresholdsIsEmpty() {
-    return not().triggeredThresholdsIsNotEmpty();
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> triggeredThresholdsIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const GreaterOrEqualCondition(property: 10, value: null),
-      );
-    });
-  }
-
-  QueryBuilder<NotificationPreferences, NotificationPreferences,
-      QAfterFilterCondition> canSendNotificationEqualTo(
+      QAfterFilterCondition> remindersEnabledEqualTo(
     bool value,
   ) {
     return QueryBuilder.apply(this, (query) {
@@ -1390,6 +1364,994 @@ extension NotificationPreferencesQueryFilter on QueryBuilder<
         EqualCondition(
           property: 11,
           value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyThresholdEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 12,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyThresholdGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 12,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyThresholdGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 12,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyThresholdLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 12,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyThresholdLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 12,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyThresholdBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 12,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterThresholdEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 13,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterThresholdGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 13,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterThresholdGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 13,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterThresholdLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 13,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterThresholdLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 13,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterThresholdBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 13,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorThresholdEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 14,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorThresholdGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 14,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorThresholdGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 14,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorThresholdLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 14,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorThresholdLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 14,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorThresholdBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 14,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyPersistMinutesEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 15,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyPersistMinutesGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 15,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyPersistMinutesGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 15,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyPersistMinutesLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 15,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyPersistMinutesLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 15,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> stuffyPersistMinutesBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 15,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterPersistMinutesEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 16,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterPersistMinutesGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 16,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterPersistMinutesGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 16,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterPersistMinutesLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 16,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterPersistMinutesLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 16,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> betterPersistMinutesBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 16,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorPersistMinutesEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 17,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorPersistMinutesGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 17,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorPersistMinutesGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 17,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorPersistMinutesLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 17,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorPersistMinutesLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 17,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> poorPersistMinutesBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 17,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> reminderMinutesEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 18,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> reminderMinutesGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 18,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> reminderMinutesGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 18,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> reminderMinutesLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 18,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> reminderMinutesLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 18,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> reminderMinutesBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 18,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> highPriorityReminderMinutesEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 19,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> highPriorityReminderMinutesGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 19,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> highPriorityReminderMinutesGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 19,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> highPriorityReminderMinutesLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 19,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> highPriorityReminderMinutesLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 19,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> highPriorityReminderMinutesBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 19,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> recoveryMinutesEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 20,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> recoveryMinutesGreaterThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 20,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> recoveryMinutesGreaterThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 20,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> recoveryMinutesLessThan(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 20,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> recoveryMinutesLessThanOrEqualTo(
+    int value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 20,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> recoveryMinutesBetween(
+    int lower,
+    int upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 20,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEnabledEqualTo(
+    bool value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 21,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursStartIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 22));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursStartIsNotNull() {
+    return QueryBuilder.apply(not(), (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 22));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursStartEqualTo(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 22,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursStartGreaterThan(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 22,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursStartGreaterThanOrEqualTo(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 22,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursStartLessThan(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 22,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursStartLessThanOrEqualTo(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 22,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursStartBetween(
+    DateTime? lower,
+    DateTime? upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 22,
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEndIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 23));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEndIsNotNull() {
+    return QueryBuilder.apply(not(), (query) {
+      return query.addFilterCondition(const IsNullCondition(property: 23));
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEndEqualTo(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        EqualCondition(
+          property: 23,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEndGreaterThan(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterCondition(
+          property: 23,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEndGreaterThanOrEqualTo(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        GreaterOrEqualCondition(
+          property: 23,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEndLessThan(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessCondition(
+          property: 23,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEndLessThanOrEqualTo(
+    DateTime? value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        LessOrEqualCondition(
+          property: 23,
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences,
+      QAfterFilterCondition> quietHoursEndBetween(
+    DateTime? lower,
+    DateTime? upper,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        BetweenCondition(
+          property: 23,
+          lower: lower,
+          upper: upper,
         ),
       );
     });
@@ -1423,121 +2385,296 @@ extension NotificationPreferencesQuerySortBy
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortBySmartphoneNotificationsEnabled() {
+      sortByLegacyEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(2);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortBySmartphoneNotificationsEnabledDesc() {
+      sortByLegacyEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(2, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByNotificationVibrationEnabled() {
+      sortByLegacyVibration() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(4);
+      return query.addSortBy(3);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByNotificationVibrationEnabledDesc() {
+      sortByLegacyVibrationDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(4, sort: Sort.desc);
+      return query.addSortBy(3, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByShowInForeground() {
+      sortBySmartNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(5);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByShowInForegroundDesc() {
+      sortBySmartNotificationsEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(5, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByCooldownMode({bool caseSensitive = true}) {
+      sortByNotifyStuffy() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(
-        6,
-        caseSensitive: caseSensitive,
-      );
+      return query.addSortBy(6);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByCooldownModeDesc({bool caseSensitive = true}) {
+      sortByNotifyStuffyDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(
-        6,
-        sort: Sort.desc,
-        caseSensitive: caseSensitive,
-      );
+      return query.addSortBy(6, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByCooldownMinutes() {
+      sortByNotifyPoor() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(7);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByCooldownMinutesDesc() {
+      sortByNotifyPoorDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(7, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByLastNotificationTime() {
+      sortByNotifyImproved() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(8);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByLastNotificationTimeDesc() {
+      sortByNotifyImprovedDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(8, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByLastTriggeredThresholdValue() {
+      sortByVibrationEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(9);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByLastTriggeredThresholdValueDesc() {
+      sortByVibrationEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(9, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByCanSendNotification() {
+      sortByShowInForeground() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(10);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByShowInForegroundDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(10, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByRemindersEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(11);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      sortByCanSendNotificationDesc() {
+      sortByRemindersEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(11, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByStuffyThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(12);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByStuffyThresholdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(12, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByBetterThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(13);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByBetterThresholdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(13, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByPoorThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(14);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByPoorThresholdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(14, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByStuffyPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(15);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByStuffyPersistMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(15, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByBetterPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(16);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByBetterPersistMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(16, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByPoorPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(17);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByPoorPersistMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(17, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByReminderMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(18);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByReminderMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(18, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByHighPriorityReminderMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(19);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByHighPriorityReminderMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(19, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByRecoveryMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(20);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByRecoveryMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(20, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByQuietHoursEnabled() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(21);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByQuietHoursEnabledDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(21, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByQuietHoursStart() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(22);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByQuietHoursStartDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(22, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByQuietHoursEnd() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(23);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      sortByQuietHoursEndDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(23, sort: Sort.desc);
     });
   }
 }
@@ -1559,114 +2696,296 @@ extension NotificationPreferencesQuerySortThenBy on QueryBuilder<
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenBySmartphoneNotificationsEnabled() {
+      thenByLegacyEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(2);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenBySmartphoneNotificationsEnabledDesc() {
+      thenByLegacyEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(2, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByNotificationVibrationEnabled() {
+      thenByLegacyVibration() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(4);
+      return query.addSortBy(3);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByNotificationVibrationEnabledDesc() {
+      thenByLegacyVibrationDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(4, sort: Sort.desc);
+      return query.addSortBy(3, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByShowInForeground() {
+      thenBySmartNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(5);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByShowInForegroundDesc() {
+      thenBySmartNotificationsEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(5, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByCooldownMode({bool caseSensitive = true}) {
+      thenByNotifyStuffy() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(6, caseSensitive: caseSensitive);
+      return query.addSortBy(6);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByCooldownModeDesc({bool caseSensitive = true}) {
+      thenByNotifyStuffyDesc() {
     return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(6, sort: Sort.desc, caseSensitive: caseSensitive);
+      return query.addSortBy(6, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByCooldownMinutes() {
+      thenByNotifyPoor() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(7);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByCooldownMinutesDesc() {
+      thenByNotifyPoorDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(7, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByLastNotificationTime() {
+      thenByNotifyImproved() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(8);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByLastNotificationTimeDesc() {
+      thenByNotifyImprovedDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(8, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByLastTriggeredThresholdValue() {
+      thenByVibrationEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(9);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByLastTriggeredThresholdValueDesc() {
+      thenByVibrationEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(9, sort: Sort.desc);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByCanSendNotification() {
+      thenByShowInForeground() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(10);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByShowInForegroundDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(10, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByRemindersEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(11);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
-      thenByCanSendNotificationDesc() {
+      thenByRemindersEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(11, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByStuffyThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(12);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByStuffyThresholdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(12, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByBetterThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(13);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByBetterThresholdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(13, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByPoorThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(14);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByPoorThresholdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(14, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByStuffyPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(15);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByStuffyPersistMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(15, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByBetterPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(16);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByBetterPersistMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(16, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByPoorPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(17);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByPoorPersistMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(17, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByReminderMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(18);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByReminderMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(18, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByHighPriorityReminderMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(19);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByHighPriorityReminderMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(19, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByRecoveryMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(20);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByRecoveryMinutesDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(20, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByQuietHoursEnabled() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(21);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByQuietHoursEnabledDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(21, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByQuietHoursStart() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(22);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByQuietHoursStartDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(22, sort: Sort.desc);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByQuietHoursEnd() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(23);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterSortBy>
+      thenByQuietHoursEndDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(23, sort: Sort.desc);
     });
   }
 }
@@ -1674,65 +2993,149 @@ extension NotificationPreferencesQuerySortThenBy on QueryBuilder<
 extension NotificationPreferencesQueryWhereDistinct on QueryBuilder<
     NotificationPreferences, NotificationPreferences, QDistinct> {
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctBySmartphoneNotificationsEnabled() {
+      distinctByLegacyEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(2);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctByNotificationVibrationEnabled() {
+      distinctByLegacyVibration() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(4);
+      return query.addDistinctBy(3);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctByShowInForeground() {
+      distinctBySmartNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(5);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctByCooldownMode({bool caseSensitive = true}) {
+      distinctByNotifyStuffy() {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(6, caseSensitive: caseSensitive);
+      return query.addDistinctBy(6);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctByCooldownMinutes() {
+      distinctByNotifyPoor() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(7);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctByLastNotificationTime() {
+      distinctByNotifyImproved() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(8);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctByLastTriggeredThresholdValue() {
+      distinctByVibrationEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(9);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctByTriggeredThresholds() {
+      distinctByShowInForeground() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(10);
     });
   }
 
   QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
-      distinctByCanSendNotification() {
+      distinctByRemindersEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(11);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByStuffyThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(12);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByBetterThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(13);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByPoorThreshold() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(14);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByStuffyPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(15);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByBetterPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(16);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByPoorPersistMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(17);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByReminderMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(18);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByHighPriorityReminderMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(19);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByRecoveryMinutes() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(20);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByQuietHoursEnabled() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(21);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByQuietHoursStart() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(22);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, NotificationPreferences, QAfterDistinct>
+      distinctByQuietHoursEnd() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(23);
     });
   }
 }
@@ -1746,73 +3149,157 @@ extension NotificationPreferencesQueryProperty1 on QueryBuilder<
     });
   }
 
-  QueryBuilder<NotificationPreferences, bool, QAfterProperty>
-      smartphoneNotificationsEnabledProperty() {
+  QueryBuilder<NotificationPreferences, bool?, QAfterProperty>
+      legacyEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(2);
     });
   }
 
-  QueryBuilder<NotificationPreferences, List<NotificationThreshold>,
-      QAfterProperty> notificationThresholdsProperty() {
+  QueryBuilder<NotificationPreferences, bool?, QAfterProperty>
+      legacyVibrationProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(3);
     });
   }
 
-  QueryBuilder<NotificationPreferences, bool, QAfterProperty>
-      notificationVibrationEnabledProperty() {
+  QueryBuilder<NotificationPreferences, List<NotificationThreshold>?,
+      QAfterProperty> legacyThresholdsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(4);
     });
   }
 
   QueryBuilder<NotificationPreferences, bool, QAfterProperty>
-      showInForegroundProperty() {
+      smartNotificationsEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(5);
     });
   }
 
-  QueryBuilder<NotificationPreferences, String, QAfterProperty>
-      cooldownModeProperty() {
+  QueryBuilder<NotificationPreferences, bool, QAfterProperty>
+      notifyStuffyProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(6);
     });
   }
 
-  QueryBuilder<NotificationPreferences, int, QAfterProperty>
-      cooldownMinutesProperty() {
+  QueryBuilder<NotificationPreferences, bool, QAfterProperty>
+      notifyPoorProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(7);
     });
   }
 
-  QueryBuilder<NotificationPreferences, DateTime?, QAfterProperty>
-      lastNotificationTimeProperty() {
+  QueryBuilder<NotificationPreferences, bool, QAfterProperty>
+      notifyImprovedProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(8);
     });
   }
 
-  QueryBuilder<NotificationPreferences, int?, QAfterProperty>
-      lastTriggeredThresholdValueProperty() {
+  QueryBuilder<NotificationPreferences, bool, QAfterProperty>
+      vibrationEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(9);
     });
   }
 
-  QueryBuilder<NotificationPreferences, List<int>, QAfterProperty>
-      triggeredThresholdsProperty() {
+  QueryBuilder<NotificationPreferences, bool, QAfterProperty>
+      showInForegroundProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(10);
     });
   }
 
   QueryBuilder<NotificationPreferences, bool, QAfterProperty>
-      canSendNotificationProperty() {
+      remindersEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(11);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      stuffyThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(12);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      betterThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(13);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      poorThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(14);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      stuffyPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(15);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      betterPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(16);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      poorPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(17);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      reminderMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(18);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      highPriorityReminderMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(19);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, int, QAfterProperty>
+      recoveryMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(20);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, bool, QAfterProperty>
+      quietHoursEnabledProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(21);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, DateTime?, QAfterProperty>
+      quietHoursStartProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(22);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, DateTime?, QAfterProperty>
+      quietHoursEndProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(23);
     });
   }
 }
@@ -1826,73 +3313,157 @@ extension NotificationPreferencesQueryProperty2<R>
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
-      smartphoneNotificationsEnabledProperty() {
+  QueryBuilder<NotificationPreferences, (R, bool?), QAfterProperty>
+      legacyEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(2);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R, List<NotificationThreshold>),
-      QAfterProperty> notificationThresholdsProperty() {
+  QueryBuilder<NotificationPreferences, (R, bool?), QAfterProperty>
+      legacyVibrationProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(3);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
-      notificationVibrationEnabledProperty() {
+  QueryBuilder<NotificationPreferences, (R, List<NotificationThreshold>?),
+      QAfterProperty> legacyThresholdsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(4);
     });
   }
 
   QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
-      showInForegroundProperty() {
+      smartNotificationsEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(5);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R, String), QAfterProperty>
-      cooldownModeProperty() {
+  QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
+      notifyStuffyProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(6);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
-      cooldownMinutesProperty() {
+  QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
+      notifyPoorProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(7);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R, DateTime?), QAfterProperty>
-      lastNotificationTimeProperty() {
+  QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
+      notifyImprovedProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(8);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R, int?), QAfterProperty>
-      lastTriggeredThresholdValueProperty() {
+  QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
+      vibrationEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(9);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R, List<int>), QAfterProperty>
-      triggeredThresholdsProperty() {
+  QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
+      showInForegroundProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(10);
     });
   }
 
   QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
-      canSendNotificationProperty() {
+      remindersEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(11);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      stuffyThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(12);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      betterThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(13);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      poorThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(14);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      stuffyPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(15);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      betterPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(16);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      poorPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(17);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      reminderMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(18);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      highPriorityReminderMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(19);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, int), QAfterProperty>
+      recoveryMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(20);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, bool), QAfterProperty>
+      quietHoursEnabledProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(21);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, DateTime?), QAfterProperty>
+      quietHoursStartProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(22);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R, DateTime?), QAfterProperty>
+      quietHoursEndProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(23);
     });
   }
 }
@@ -1906,73 +3477,157 @@ extension NotificationPreferencesQueryProperty3<R1, R2>
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
-      smartphoneNotificationsEnabledProperty() {
+  QueryBuilder<NotificationPreferences, (R1, R2, bool?), QOperations>
+      legacyEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(2);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R1, R2, List<NotificationThreshold>),
-      QOperations> notificationThresholdsProperty() {
+  QueryBuilder<NotificationPreferences, (R1, R2, bool?), QOperations>
+      legacyVibrationProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(3);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
-      notificationVibrationEnabledProperty() {
+  QueryBuilder<NotificationPreferences, (R1, R2, List<NotificationThreshold>?),
+      QOperations> legacyThresholdsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(4);
     });
   }
 
   QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
-      showInForegroundProperty() {
+      smartNotificationsEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(5);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R1, R2, String), QOperations>
-      cooldownModeProperty() {
+  QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
+      notifyStuffyProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(6);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
-      cooldownMinutesProperty() {
+  QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
+      notifyPoorProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(7);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R1, R2, DateTime?), QOperations>
-      lastNotificationTimeProperty() {
+  QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
+      notifyImprovedProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(8);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R1, R2, int?), QOperations>
-      lastTriggeredThresholdValueProperty() {
+  QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
+      vibrationEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(9);
     });
   }
 
-  QueryBuilder<NotificationPreferences, (R1, R2, List<int>), QOperations>
-      triggeredThresholdsProperty() {
+  QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
+      showInForegroundProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(10);
     });
   }
 
   QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
-      canSendNotificationProperty() {
+      remindersEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addProperty(11);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      stuffyThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(12);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      betterThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(13);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      poorThresholdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(14);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      stuffyPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(15);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      betterPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(16);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      poorPersistMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(17);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      reminderMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(18);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      highPriorityReminderMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(19);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, int), QOperations>
+      recoveryMinutesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(20);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, bool), QOperations>
+      quietHoursEnabledProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(21);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, DateTime?), QOperations>
+      quietHoursStartProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(22);
+    });
+  }
+
+  QueryBuilder<NotificationPreferences, (R1, R2, DateTime?), QOperations>
+      quietHoursEndProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addProperty(23);
     });
   }
 }
