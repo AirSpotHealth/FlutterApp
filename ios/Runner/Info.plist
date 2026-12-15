@@ -102,7 +102,6 @@
 		<string>bluetooth-central</string>
 		<string>fetch</string>
 		<string>remote-notification</string>
-		<string>external-accessory</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
